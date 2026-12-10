@@ -3,12 +3,14 @@ from __future__ import annotations
 import datetime
 import json
 import re
-from typing import TYPE_CHECKING, Any, Awaitable, Callable
+from typing import TYPE_CHECKING, Any
+from collections.abc import Awaitable, Callable
 
 from jarvis.database import Database
 
 if TYPE_CHECKING:
-    from jarvis.models import LLMRequest, LLMResponse, Message
+    from jarvis.core.events import EventBus
+    from jarvis.models import LLMResponse, Message
 
 # assinatura de router.chat(request, provider_name=None) -> LLMResponse
 ChatFn = Callable[..., "Awaitable[LLMResponse]"]
@@ -16,7 +18,7 @@ ChatFn = Callable[..., "Awaitable[LLMResponse]"]
 
 class ContextualMemoryManager:
     """Gerenciador de Memória Contextual de Longo Prazo do Jarvis.
-    
+
     Aprende fatos, regras, preferências e contextos de projeto a partir
     das interações do usuário e injeta essas memórias de forma inteligente no prompt.
     """
@@ -352,7 +354,7 @@ class MemoryConsolidator:
     def __init__(self, database: Database) -> None:
         self.db = database
 
-    def _transcript(self, messages: list["Message"]) -> str:
+    def _transcript(self, messages: list[Message]) -> str:
         parts: list[str] = []
         for m in messages:
             role = getattr(m, "role", "")
@@ -391,7 +393,7 @@ class MemoryConsolidator:
 
     async def consolidate(
         self,
-        messages: list["Message"],
+        messages: list[Message],
         chat_fn: ChatFn,
         *,
         provider_name: str | None = None,
@@ -459,17 +461,39 @@ class MemoryConsolidator:
 class CognitiveEngine:
     """Motor Cognitivo Unificado do Sistema Jarvis."""
 
-    def __init__(self, database: Database) -> None:
+    def __init__(self, database: Database, event_bus: EventBus | None = None) -> None:
         self.database = database
         self.memory = ContextualMemoryManager(database)
         self.behavior = BehavioralLearner(database)
         self.proactive = ProactiveSuggestionsEngine(database)
         self.consolidator = MemoryConsolidator(database)
+        self._event_bus: EventBus | None = None
+        # Use global event_bus by default if not provided
+        if event_bus is None:
+            try:
+                from jarvis.core.events import event_bus as global_event_bus
+                self._event_bus = global_event_bus
+            except Exception:
+                self._event_bus = None
+        else:
+            self._event_bus = event_bus
 
     def process_user_turn(self, user_message: str, assistant_reply: str = "", tool_used: str | None = None) -> None:
         """Processa a fala do usuário para aprendizado contínuo (camada rápida por regex)."""
         self.memory.extract_and_learn(user_message, assistant_reply)
         self.behavior.record_interaction(user_message, tool_used)
+        # Publish cognition updated event
+        if self._event_bus is not None:
+            try:
+                from jarvis.core.events import Events
+                if self._event_bus.has_subscribers(Events.COGNITION_UPDATED):
+                    self._event_bus.publish_threadsafe(Events.COGNITION_UPDATED, {
+                        "user_message": user_message,
+                        "assistant_reply": assistant_reply,
+                        "tool_used": tool_used,
+                    })
+            except Exception:
+                pass
 
     def get_persona_prompt(self) -> str:
         """Gera as diretrizes de personalidade, tom e identidade personalizadas."""

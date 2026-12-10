@@ -11,6 +11,7 @@ Também fornece a classe `Application` para gerenciamento de ciclo de vida
 """
 
 import signal
+from pathlib import Path
 from typing import Any, TYPE_CHECKING
 
 from jarvis.core.container import Container
@@ -105,9 +106,15 @@ def create_application_container(config: AppConfig) -> Container:
     Container.register_core_service(SandboxExecutor)
 
     # 7. CognitiveEngine — depende de Database resolvido do container
+    # EventBus é opcional (usa global como fallback se não registrado)
     def _cognitive_engine_factory(c: Container) -> CognitiveEngine:
         db = c.resolve(Database)
-        return CognitiveEngine(db)
+        event_bus = None
+        try:
+            event_bus = c.resolve(EventBus)
+        except KeyError:
+            pass
+        return CognitiveEngine(db, event_bus=event_bus)
 
     container.register(CognitiveEngine, _cognitive_engine_factory, singleton=True)
 
@@ -157,6 +164,7 @@ def register_cognitive_engine_in_container(
     """Registra o CognitiveEngine no Container de DI.
 
     Requer que Database já esteja registrado no container (ou no pai).
+    EventBus é opcional - se não estiver registrado, usa o global event_bus.
 
     Args:
         container: Instância do Container (jarvis.core.container.Container)
@@ -167,7 +175,13 @@ def register_cognitive_engine_in_container(
 
     def _cognitive_engine_factory(c: Container) -> CognitiveEngine:
         db = c.resolve(Database)
-        return CognitiveEngine(db)
+        # EventBus é opcional - usa global como fallback
+        event_bus = None
+        try:
+            event_bus = c.resolve(EventBus)
+        except KeyError:
+            pass
+        return CognitiveEngine(db, event_bus=event_bus)
 
     container.register(CognitiveEngine, _cognitive_engine_factory, singleton=singleton)
 
@@ -282,7 +296,7 @@ class Application:
         if self._signal_handler_installed:
             return
 
-        def signal_handler(signum, frame):
+        def signal_handler(signum: int, frame: Any) -> None:
             # Agenda shutdown assíncrono no event loop
             import asyncio
             try:

@@ -12,12 +12,15 @@ import subprocess
 import sys
 import time
 from dataclasses import asdict, dataclass, field
-from typing import Any
+from typing import Any, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from jarvis.core.events import EventBus
 
 try:  # psutil e dependencia do extra [gui]; degrada se faltar
     import psutil
 except Exception:  # noqa: BLE001
-    psutil = None  # type: ignore[assignment]
+    psutil = None
 
 
 _NO_WINDOW = 0x08000000 if sys.platform == "win32" else 0
@@ -157,12 +160,22 @@ def _firewall_active() -> bool | None:
 class SystemMonitor:
     """Amostra o sistema. `sample()` e barato (>=1s entre chamadas ideal)."""
 
-    def __init__(self) -> None:
+    def __init__(self, event_bus: EventBus | None = None) -> None:
         self._last_net: tuple[float, float, float] | None = None
         self._gpu_cache: Metric | None = None
         self._gpu_checked_at = 0.0
         self._security_cache: Metric | None = None
         self._security_checked_at = 0.0
+        self._event_bus: EventBus | None = None
+        # Use global event_bus by default if not provided
+        if event_bus is None:
+            try:
+                from jarvis.core.events import event_bus as global_event_bus
+                self._event_bus = global_event_bus
+            except Exception:
+                self._event_bus = None
+        else:
+            self._event_bus = event_bus
         if psutil is not None:
             try:
                 psutil.cpu_percent(interval=None)  # primeira leitura zera o contador
@@ -279,7 +292,7 @@ class SystemMonitor:
                 - (0 if security.percent >= 100 else 15),
             )
 
-            return SystemStats(
+            stats = SystemStats(
                 cpu=cpu,
                 memory=mem,
                 gpu=gpu,
@@ -295,6 +308,19 @@ class SystemMonitor:
                 performance=min(100.0, performance),
                 available=True,
             )
+            # Publish telemetry sample event
+            if self._event_bus is not None:
+                try:
+                    from jarvis.core.events import Events
+                    if self._event_bus.has_subscribers(Events.TELEMETRY_SAMPLE):
+                        self._event_bus.publish_threadsafe(Events.TELEMETRY_SAMPLE, {
+                            "cpu": cpu.as_dict(),
+                            "memory": mem.as_dict(),
+                            "health": round(health),
+                        })
+                except Exception:
+                    pass
+            return stats
         except Exception:  # noqa: BLE001 - a UI nunca pode quebrar por telemetria
             return SystemStats(available=False)
 
