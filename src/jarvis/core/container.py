@@ -164,14 +164,14 @@ class Container:
             if interface in self._singletons:
                 instance = self._singletons[interface]
                 # Tenta shutdown() primeiro (preferido)
-                if hasattr(instance, 'shutdown') and callable(instance.shutdown):
+                if hasattr(instance, "shutdown") and callable(instance.shutdown):
                     try:
                         instance.shutdown()
                     except Exception:
                         # Log mas continua shutdown dos demais
                         pass
                 # Fallback para close() (context manager style)
-                elif hasattr(instance, 'close') and callable(instance.close):
+                elif hasattr(instance, "close") and callable(instance.close):
                     try:
                         instance.close()
                     except Exception:

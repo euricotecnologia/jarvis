@@ -75,9 +75,7 @@ class ReconRede(Tool):
         extra = str(args.get("extra", "")).strip()
         action_id = _REMOTE.get(acao)
         if action_id is None:
-            return ToolResult.failure(
-                f"acao invalida: {acao!r}. Use: {', '.join(_REMOTE)}."
-            )
+            return ToolResult.failure(f"acao invalida: {acao!r}. Use: {', '.join(_REMOTE)}.")
         if action_id not in ("meu_ip", "rede_local") and not alvo:
             return ToolResult.failure("Informe o 'alvo' (IP, dominio ou URL).")
         params = _params_for(action_id, alvo, extra)
@@ -115,9 +113,7 @@ class InspecaoLocal(Tool):
         acao = str(args.get("acao", "")).strip().lower()
         action_id = _LOCAL.get(acao)
         if action_id is None:
-            return ToolResult.failure(
-                f"acao invalida: {acao!r}. Use: {', '.join(_LOCAL)}."
-            )
+            return ToolResult.failure(f"acao invalida: {acao!r}. Use: {', '.join(_LOCAL)}.")
         report = await asyncio.to_thread(netsec.run_action, action_id, {})
         return ToolResult(
             ok=True,

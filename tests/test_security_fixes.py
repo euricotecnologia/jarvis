@@ -3,6 +3,7 @@ Testes de segurança para as correções de vulnerabilidades:
 1. Command Injection em code_assistant.py (ExecutarTestesLocais)
 2. Path Traversal e confinamento de leitura em context.py
 """
+
 import tempfile
 import unittest
 from pathlib import Path
@@ -96,7 +97,9 @@ class TestCommandInjectionFix(unittest.IsolatedAsyncioTestCase):
     def test_validate_test_command_blocked_powershell(self) -> None:
         """Testa que powershell é bloqueado."""
         with tempfile.TemporaryDirectory() as tmpdir:
-            valid, error = _validate_test_command("powershell", ["-Command", "Get-Process"], Path(tmpdir))
+            valid, error = _validate_test_command(
+                "powershell", ["-Command", "Get-Process"], Path(tmpdir)
+            )
             self.assertFalse(valid)
             self.assertIn("não está na lista de permitidos", error)
 
@@ -110,7 +113,9 @@ class TestCommandInjectionFix(unittest.IsolatedAsyncioTestCase):
     def test_validate_test_command_absolute_system_path_blocked(self) -> None:
         """Testa que paths absolutos para system dirs são bloqueados."""
         with tempfile.TemporaryDirectory() as tmpdir:
-            valid, error = _validate_test_command("pytest", ["C:/Windows/System32/config/SAM"], Path(tmpdir))
+            valid, error = _validate_test_command(
+                "pytest", ["C:/Windows/System32/config/SAM"], Path(tmpdir)
+            )
             self.assertFalse(valid)
             self.assertIn("sistema", error.lower())
 
@@ -123,9 +128,8 @@ class TestCommandInjectionFix(unittest.IsolatedAsyncioTestCase):
             self.assertFalse(valid)
             # Pode ser detectado como path traversal OU fora da pasta - ambos são seguros
             self.assertTrue(
-                "fora da pasta de trabalho" in error or
-                "path traversal" in error.lower(),
-                f"Erro inesperado: {error}"
+                "fora da pasta de trabalho" in error or "path traversal" in error.lower(),
+                f"Erro inesperado: {error}",
             )
 
     def test_allowed_test_commands_list(self) -> None:
@@ -186,9 +190,8 @@ class TestReadPathConfinement(unittest.TestCase):
         # Verificação de "dentro do root" acontece primeiro (defesa em profundidade)
         # Então a mensagem será "fora dos diretórios permitidos" - ainda é seguro
         self.assertTrue(
-            "sistema" in error.lower() or
-            "fora dos diretórios permitidos" in error.lower(),
-            f"Erro inesperado: {error}"
+            "sistema" in error.lower() or "fora dos diretórios permitidos" in error.lower(),
+            f"Erro inesperado: {error}",
         )
 
     def test_validate_path_confinement_path_traversal_blocked(self) -> None:
@@ -254,7 +257,7 @@ class TestContextResolveReadable(unittest.IsolatedAsyncioTestCase):
             enabled=True,
             filesystem_read=True,
             filesystem_write=True,
-            allowed_roots=(self.temp_dir,)
+            allowed_roots=(self.temp_dir,),
         )
         self.ctx = ToolContext(config=self.config)
 
@@ -268,6 +271,7 @@ class TestContextResolveReadable(unittest.IsolatedAsyncioTestCase):
     async def test_resolve_readable_outside_allowed_root_blocked(self) -> None:
         """Testa que leitura fora do root é bloqueada."""
         from jarvis.errors import PermissionDenied
+
         with self.assertRaises(PermissionDenied) as cm:
             self.ctx.resolve_readable("C:/Windows/System32/drivers/etc/hosts")
         self.assertIn("fora dos diretórios permitidos", str(cm.exception))
@@ -275,24 +279,26 @@ class TestContextResolveReadable(unittest.IsolatedAsyncioTestCase):
     async def test_resolve_readable_system_dir_blocked(self) -> None:
         """Testa que diretório de sistema é bloqueado na leitura."""
         from jarvis.errors import PermissionDenied
+
         with self.assertRaises(PermissionDenied) as cm:
             self.ctx.resolve_readable("C:/Windows/System32")
         # Verificação de "dentro do root" acontece primeiro (defesa em profundidade)
         self.assertTrue(
-            "sistema" in str(cm.exception).lower() or
-            "fora dos diretórios permitidos" in str(cm.exception).lower(),
-            f"Erro inesperado: {cm.exception}"
+            "sistema" in str(cm.exception).lower()
+            or "fora dos diretórios permitidos" in str(cm.exception).lower(),
+            f"Erro inesperado: {cm.exception}",
         )
 
     async def test_resolve_readable_path_traversal_blocked(self) -> None:
         """Testa que path traversal é bloqueado na leitura."""
         from jarvis.errors import PermissionDenied
+
         # Tenta escapar via path traversal
         with self.assertRaises(PermissionDenied) as cm:
             self.ctx.resolve_readable("../../../etc/passwd")
         self.assertTrue(
-            "path traversal" in str(cm.exception).lower() or
-            "fora dos diretórios permitidos" in str(cm.exception)
+            "path traversal" in str(cm.exception).lower()
+            or "fora dos diretórios permitidos" in str(cm.exception)
         )
 
 
@@ -305,12 +311,14 @@ class TestExecutarTestesLocaisIntegration(unittest.IsolatedAsyncioTestCase):
             enabled=True,
             filesystem_read=True,
             filesystem_write=True,
-            allowed_roots=(self.temp_dir,)
+            allowed_roots=(self.temp_dir,),
         )
         self.ctx = ToolContext(config=self.config)
 
     @patch("jarvis.tools.code_assistant.create_sandbox_executor")
-    async def test_executar_testes_locais_allowed_command(self, mock_create_executor: MagicMock) -> None:
+    async def test_executar_testes_locais_allowed_command(
+        self, mock_create_executor: MagicMock
+    ) -> None:
         """Testa execução de comando permitido."""
         # Mock do executor
         mock_executor = MagicMock()
@@ -325,32 +333,34 @@ class TestExecutarTestesLocaisIntegration(unittest.IsolatedAsyncioTestCase):
 
         tool = ExecutarTestesLocais()
         result = await tool.execute(
-            {"caminho_projeto": self.temp_dir, "comando_customizado": "pytest tests/"},
-            self.ctx
+            {"caminho_projeto": self.temp_dir, "comando_customizado": "pytest tests/"}, self.ctx
         )
         self.assertTrue(result.ok)
         mock_executor.execute.assert_called_once()
 
     @patch("jarvis.tools.code_assistant.create_sandbox_executor")
-    async def test_executar_testes_locais_blocked_command(self, mock_create_executor: MagicMock) -> None:
+    async def test_executar_testes_locais_blocked_command(
+        self, mock_create_executor: MagicMock
+    ) -> None:
         """Testa que comando não permitido é rejeitado antes do sandbox."""
         tool = ExecutarTestesLocais()
         result = await tool.execute(
-            {"caminho_projeto": self.temp_dir, "comando_customizado": "rm -rf /"},
-            self.ctx
+            {"caminho_projeto": self.temp_dir, "comando_customizado": "rm -rf /"}, self.ctx
         )
         self.assertFalse(result.ok)
         self.assertIn("não está na lista de permitidos", result.content)
         mock_create_executor.assert_not_called()
 
     @patch("jarvis.tools.code_assistant.create_sandbox_executor")
-    async def test_executar_testes_locais_shell_injection_blocked(self, mock_create_executor: MagicMock) -> None:
+    async def test_executar_testes_locais_shell_injection_blocked(
+        self, mock_create_executor: MagicMock
+    ) -> None:
         """Testa que injeção de shell é bloqueada."""
         tool = ExecutarTestesLocais()
         # Tenta injetar comando via metacaracteres
         result = await tool.execute(
             {"caminho_projeto": self.temp_dir, "comando_customizado": "pytest tests/; rm -rf /"},
-            self.ctx
+            self.ctx,
         )
         # Deve falhar na validação de argumentos (não corresponde ao padrão)
         self.assertFalse(result.ok)

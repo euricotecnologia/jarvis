@@ -67,9 +67,7 @@ class StreamingTests(unittest.IsolatedAsyncioTestCase):
         deltas = [chunk async for chunk in provider.stream_chat(REQUEST)]
         self.assertEqual(deltas, ["Ola", ", mundo"])
         self.assertTrue(http.calls[0]["payload"]["stream"])
-        self.assertEqual(
-            http.calls[0]["url"], "http://localhost:11434/v1/chat/completions"
-        )
+        self.assertEqual(http.calls[0]["url"], "http://localhost:11434/v1/chat/completions")
 
     async def test_router_stream_falls_back_before_first_token(self) -> None:
         config = SimpleNamespace(
@@ -89,9 +87,7 @@ class StreamingTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual({name for _, name, _ in collected}, {"b"})
 
     async def test_router_stream_falls_back_to_non_streaming_same_provider(self) -> None:
-        config = SimpleNamespace(
-            default_provider="a", fallback_order=("a",), providers={}
-        )
+        config = SimpleNamespace(default_provider="a", fallback_order=("a",), providers={})
 
         class StreamBroken(FakeProvider):
             async def stream_chat(self, request):
@@ -99,9 +95,7 @@ class StreamingTests(unittest.IsolatedAsyncioTestCase):
                 yield  # torna isto um gerador assincrono
 
             async def chat(self, request):
-                return LLMResponse(
-                    provider=self.name, model=self.config.model, content="via rest"
-                )
+                return LLMResponse(provider=self.name, model=self.config.model, content="via rest")
 
         router = ModelRouter(
             config,  # type: ignore[arg-type]
@@ -111,9 +105,7 @@ class StreamingTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(collected, [("via rest", "a", "a-1")])
 
     async def test_router_stream_does_not_fall_back_mid_stream(self) -> None:
-        config = SimpleNamespace(
-            default_provider="a", fallback_order=("a", "b"), providers={}
-        )
+        config = SimpleNamespace(default_provider="a", fallback_order=("a", "b"), providers={})
 
         class Breaks(FakeProvider):
             async def stream_chat(self, request):
@@ -141,12 +133,8 @@ class StreamingTests(unittest.IsolatedAsyncioTestCase):
                     for delta in ["Oi", ", ", "mundo"]:
                         yield delta, "fake", "modelo-x"
 
-            assistant = JarvisAssistant(
-                config, database=database, router=FakeRouter()
-            )
-            chunks = [
-                chunk async for chunk in assistant.ask_stream("bom dia")
-            ]
+            assistant = JarvisAssistant(config, database=database, router=FakeRouter())
+            chunks = [chunk async for chunk in assistant.ask_stream("bom dia")]
             stored = database.get_messages(assistant.active_conversation_id)
 
         self.assertEqual(chunks, ["Oi", ", ", "mundo"])

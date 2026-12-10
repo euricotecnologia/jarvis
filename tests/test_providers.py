@@ -129,9 +129,7 @@ class ProviderTests(unittest.IsolatedAsyncioTestCase):
         )
         response = await OpenAICompatibleProvider(config, http=http).chat(REQUEST)
         self.assertEqual(response.tool_calls[0].id, "call-2")
-        self.assertEqual(
-            http.calls[0]["payload"]["tools"][0]["function"]["name"], "get_time"
-        )
+        self.assertEqual(http.calls[0]["payload"]["tools"][0]["function"]["name"], "get_time")
 
     async def test_tool_result_messages_are_serialized_per_provider(self) -> None:
         from jarvis.models import ToolCall
@@ -152,7 +150,10 @@ class ProviderTests(unittest.IsolatedAsyncioTestCase):
         oc = FakeHttp({"model": "m", "choices": [{"message": {"content": "Sao 15:04."}}]})
         await OpenAICompatibleProvider(
             ProviderConfig(
-                name="ollama", kind="ollama", enabled=True, model="m",
+                name="ollama",
+                kind="ollama",
+                enabled=True,
+                model="m",
                 base_url="http://x/v1",
             ),
             http=oc,
@@ -166,8 +167,12 @@ class ProviderTests(unittest.IsolatedAsyncioTestCase):
         with patch.dict(os.environ, {"TEST_OPENAI_KEY": "k"}):
             await OpenAIProvider(
                 ProviderConfig(
-                    name="openai", kind="openai", enabled=True, model="m",
-                    base_url="https://api.openai.com/v1", api_key_env="TEST_OPENAI_KEY",
+                    name="openai",
+                    kind="openai",
+                    enabled=True,
+                    model="m",
+                    base_url="https://api.openai.com/v1",
+                    api_key_env="TEST_OPENAI_KEY",
                 ),
                 http=oa,
             ).chat(convo)
@@ -179,7 +184,10 @@ class ProviderTests(unittest.IsolatedAsyncioTestCase):
         with patch.dict(os.environ, {"TEST_ANTHROPIC_KEY": "k"}):
             await AnthropicProvider(
                 ProviderConfig(
-                    name="claude", kind="anthropic", enabled=True, model="m",
+                    name="claude",
+                    kind="anthropic",
+                    enabled=True,
+                    model="m",
                     base_url="https://api.anthropic.com/v1",
                     api_key_env="TEST_ANTHROPIC_KEY",
                 ),

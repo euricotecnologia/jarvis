@@ -31,9 +31,7 @@ def _decrypt(stored: str) -> str | None:
         if scheme == "dpapi":
             import win32crypt
 
-            _description, data = win32crypt.CryptUnprotectData(
-                blob, None, None, None, 0
-            )
+            _description, data = win32crypt.CryptUnprotectData(blob, None, None, None, 0)
             return data.decode("utf-8")
         if scheme == "b64":
             return blob.decode("utf-8")

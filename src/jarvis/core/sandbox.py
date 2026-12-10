@@ -152,8 +152,12 @@ if sys.platform == "win32":
     FWPM_CONDITION_REMOTE_ADDRESS = 1
     FWP_MATCH_EQUAL = 0
     FWP_ACTION_BLOCK = 0
-    FWPM_LAYER_ALE_AUTH_RECV_ACCEPT_V4 = (ctypes.c_ubyte * 16)(*bytes.fromhex("d7f5d1e0-2c4e-11df-b3b0-001f4f8e7c5d".replace("-", "")))
-    FWPM_LAYER_ALE_AUTH_RECV_ACCEPT_V6 = (ctypes.c_ubyte * 16)(*bytes.fromhex("e6d7f5d1-2c4e-11df-b3b0-001f4f8e7c5d".replace("-", "")))
+    FWPM_LAYER_ALE_AUTH_RECV_ACCEPT_V4 = (ctypes.c_ubyte * 16)(
+        *bytes.fromhex("d7f5d1e0-2c4e-11df-b3b0-001f4f8e7c5d".replace("-", ""))
+    )
+    FWPM_LAYER_ALE_AUTH_RECV_ACCEPT_V6 = (ctypes.c_ubyte * 16)(
+        *bytes.fromhex("e6d7f5d1-2c4e-11df-b3b0-001f4f8e7c5d".replace("-", ""))
+    )
     WFP_PROVIDER_GUID = bytes.fromhex("a1b2c3d4-e5f6-7890-abcd-ef1234567890".replace("-", ""))
     WFP_SUBLAYER_GUID = bytes.fromhex("b2c3d4e5-f678-90ab-cdef-1234567890ab".replace("-", ""))
 
@@ -290,7 +294,13 @@ if sys.platform == "win32":
     _kernel32.SetInformationJobObject.argtypes = [HANDLE, DWORD, ctypes.c_void_p, DWORD]
     _kernel32.SetInformationJobObject.restype = ctypes.c_bool
 
-    _kernel32.QueryInformationJobObject.argtypes = [HANDLE, DWORD, ctypes.c_void_p, DWORD, ctypes.POINTER(DWORD)]
+    _kernel32.QueryInformationJobObject.argtypes = [
+        HANDLE,
+        DWORD,
+        ctypes.c_void_p,
+        DWORD,
+        ctypes.POINTER(DWORD),
+    ]
     _kernel32.QueryInformationJobObject.restype = ctypes.c_bool
 
     _kernel32.CloseHandle.argtypes = [HANDLE]
@@ -437,7 +447,12 @@ if sys.platform == "win32":
     _kernel32.SetHandleInformation.argtypes = [HANDLE, DWORD, DWORD]
     _kernel32.SetHandleInformation.restype = ctypes.c_bool
 
-    _kernel32.SetFilePointer.argtypes = [HANDLE, ctypes.c_long, ctypes.POINTER(ctypes.c_long), DWORD]
+    _kernel32.SetFilePointer.argtypes = [
+        HANDLE,
+        ctypes.c_long,
+        ctypes.POINTER(ctypes.c_long),
+        DWORD,
+    ]
     _kernel32.SetFilePointer.restype = DWORD
 
     # AppContainer API function prototypes (from userenv.dll)
@@ -738,28 +753,34 @@ _logger = logging.getLogger(__name__)
 # Cross-platform exceptions
 # ---------------------------------------------------------------------------
 
+
 class SandboxError(Exception):
     """Erro base do sandbox."""
+
     pass
 
 
 class SandboxInitializationError(SandboxError):
     """Falha ao inicializar Job Object."""
+
     pass
 
 
 class SandboxExecutionError(SandboxError):
     """Falha durante execução no sandbox."""
+
     pass
 
 
 class SandboxValidationError(SandboxError):
     """Validação de capability manifest falhou."""
+
     pass
 
 
 class SandboxResourceError(SandboxError):
     """Erro de recurso (memória, CPU, processos)."""
+
     pass
 
 
@@ -767,9 +788,11 @@ class SandboxResourceError(SandboxError):
 # Cross-platform data contracts
 # ---------------------------------------------------------------------------
 
+
 @dataclass(frozen=True, slots=True)
 class SandboxLimits:
     """Limites de recursos para execução no sandbox."""
+
     timeout_seconds: float = 30.0
     max_cpu_percent: int = 50
     max_memory_mb: int = 256
@@ -794,6 +817,7 @@ class SandboxLimits:
 @dataclass(frozen=True, slots=True)
 class SandboxResult:
     """Resultado da execução no sandbox."""
+
     returncode: int
     stdout: str
     stderr: str
@@ -806,6 +830,7 @@ class SandboxResult:
 @dataclass(frozen=True, slots=True)
 class AllowedCommand:
     """Comando permitido no capability manifest."""
+
     executable: str
     args_patterns: tuple[str, ...] = ()
     description: str = ""
@@ -814,6 +839,7 @@ class AllowedCommand:
 @dataclass(frozen=True, slots=True)
 class CapabilityManifest:
     """Declaração de capacidades de uma tool para o sandbox."""
+
     tool_name: str
     allowed_commands: tuple[AllowedCommand, ...]
     defaults: SandboxLimits
@@ -823,6 +849,7 @@ class CapabilityManifest:
 # ---------------------------------------------------------------------------
 # Windows Job Object Wrapper (only functional on Windows)
 # ---------------------------------------------------------------------------
+
 
 class JobObjectSandbox:
     """
@@ -841,7 +868,12 @@ class JobObjectSandbox:
         self.create()
         return self
 
-    def __exit__(self, exc_type: type[BaseException] | None, exc_val: BaseException | None, exc_tb: object | None) -> None:
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc_val: BaseException | None,
+        exc_tb: object | None,
+    ) -> None:
         self.close()
 
     def create(self) -> None:
@@ -876,10 +908,10 @@ class JobObjectSandbox:
         extended = JOBOBJECT_EXTENDED_LIMIT_INFORMATION()
 
         extended.BasicLimitInformation.LimitFlags = (
-            JOB_OBJECT_LIMIT_PROCESS_TIME |
-            JOB_OBJECT_LIMIT_JOB_TIME |
-            JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE |
-            JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION
+            JOB_OBJECT_LIMIT_PROCESS_TIME
+            | JOB_OBJECT_LIMIT_JOB_TIME
+            | JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+            | JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION
         )
 
         timeout_100ns = int(self._limits.timeout_seconds * 10_000_000)
@@ -894,10 +926,7 @@ class JobObjectSandbox:
 
         size = ctypes.sizeof(extended)
         result = _kernel32.SetInformationJobObject(
-            self._job_handle,
-            JobObjectExtendedLimitInformation,
-            ctypes.byref(extended),
-            size
+            self._job_handle, JobObjectExtendedLimitInformation, ctypes.byref(extended), size
         )
         if not result:
             error = ctypes.GetLastError()
@@ -915,7 +944,7 @@ class JobObjectSandbox:
             JobObjectExtendedLimitInformation,
             ctypes.byref(extended),
             size,
-            ctypes.byref(returned)
+            ctypes.byref(returned),
         )
         if not result:
             error = ctypes.GetLastError()
@@ -929,10 +958,7 @@ class JobObjectSandbox:
 
         size = ctypes.sizeof(extended)
         result = _kernel32.SetInformationJobObject(
-            self._job_handle,
-            JobObjectExtendedLimitInformation,
-            ctypes.byref(extended),
-            size
+            self._job_handle, JobObjectExtendedLimitInformation, ctypes.byref(extended), size
         )
         if not result:
             error = ctypes.GetLastError()
@@ -943,7 +969,9 @@ class JobObjectSandbox:
 
     def _set_cpu_rate_control(self) -> None:
         """Configura controle de taxa de CPU (Windows 8+). Fail-safe se não disponível."""
-        if sys.getwindowsversion().major < 6 or (sys.getwindowsversion().major == 6 and sys.getwindowsversion().minor < 2):
+        if sys.getwindowsversion().major < 6 or (
+            sys.getwindowsversion().major == 6 and sys.getwindowsversion().minor < 2
+        ):
             _logger.debug("CPU rate control não disponível (Windows < 8)")
             if self._limits.max_cpu_percent < 100:
                 raise SandboxInitializationError(
@@ -957,16 +985,15 @@ class JobObjectSandbox:
             return
 
         cpu_control = JOBOBJECT_CPU_RATE_CONTROL_INFORMATION()
-        cpu_control.ControlFlags = JOB_OBJECT_CPU_RATE_CONTROL_ENABLE | JOB_OBJECT_CPU_RATE_CONTROL_HARD_CAP
+        cpu_control.ControlFlags = (
+            JOB_OBJECT_CPU_RATE_CONTROL_ENABLE | JOB_OBJECT_CPU_RATE_CONTROL_HARD_CAP
+        )
         cpu_control.CpuRate = self._limits.max_cpu_percent * 100
         cpu_control.Weight = 0
 
         size = ctypes.sizeof(cpu_control)
         result = _kernel32.SetInformationJobObject(
-            self._job_handle,
-            JobObjectCpuRateControlInformation,
-            ctypes.byref(cpu_control),
-            size
+            self._job_handle, JobObjectCpuRateControlInformation, ctypes.byref(cpu_control), size
         )
         if not result:
             error = ctypes.GetLastError()
@@ -1019,7 +1046,7 @@ class JobObjectSandbox:
             JobObjectExtendedLimitInformation,
             ctypes.byref(extended),
             size,
-            ctypes.byref(returned)
+            ctypes.byref(returned),
         )
         if result:
             peak_bytes = extended.PeakJobMemoryUsed
@@ -1030,6 +1057,7 @@ class JobObjectSandbox:
 # ---------------------------------------------------------------------------
 # Helper functions for argument validation (cross-platform)
 # ---------------------------------------------------------------------------
+
 
 def _match_args_pattern(args: list[str], patterns: tuple[str, ...]) -> bool:
     """Verifica se argumentos correspondem aos padrões permitidos."""
@@ -1049,6 +1077,7 @@ def _match_args_pattern(args: list[str], patterns: tuple[str, ...]) -> bool:
 # ---------------------------------------------------------------------------
 
 if sys.platform == "win32":
+
     def _create_wpf_filter(
         fwpuclnt: ctypes.WinDLL,
         engine_handle: ctypes.c_void_p,
@@ -1110,7 +1139,9 @@ if sys.platform == "win32":
                 addr_mask = FWP_V4_ADDR_AND_MASK()
                 addr_mask.addr = ctypes.c_uint32(ipv4_addr)
                 addr_mask.mask = ctypes.c_uint32(ipv4_mask)
-                cond2.conditionValue.uint64 = ctypes.cast(ctypes.pointer(addr_mask), ctypes.c_void_p).value
+                cond2.conditionValue.uint64 = ctypes.cast(
+                    ctypes.pointer(addr_mask), ctypes.c_void_p
+                ).value
             else:
                 return None
 
@@ -1136,10 +1167,7 @@ if sys.platform == "win32":
 
             filter_id = ctypes.c_uint64(0)
             status = fwpuclnt.FwpmFilterAdd0(
-                engine_handle,
-                ctypes.byref(filter_struct),
-                None,
-                ctypes.byref(filter_id)
+                engine_handle, ctypes.byref(filter_struct), None, ctypes.byref(filter_id)
             )
 
             if status != 0:
@@ -1153,7 +1181,6 @@ if sys.platform == "win32":
             _logger.debug("Erro ao criar filtro WFP IPv%d: %s", ip_version, e)
             return None
 
-
     def _create_wfp_loopback_filter(process_id: int) -> tuple[bool, int | None, int | None]:
         """
         Cria filtro WFP para bloquear conexões loopback (127.0.0.1, ::1) para um PID específico.
@@ -1163,10 +1190,14 @@ if sys.platform == "win32":
             return False, None, None
 
         required_funcs = [
-            'FwpmEngineOpen0', 'FwpmEngineClose0',
-            'FwpmSubLayerAdd0', 'FwpmSubLayerDeleteByKey0',
-            'FwpmFilterAdd0', 'FwpmFilterDeleteById0',
-            'FwpmProviderAdd0', 'FwpmProviderDeleteByKey0',
+            "FwpmEngineOpen0",
+            "FwpmEngineClose0",
+            "FwpmSubLayerAdd0",
+            "FwpmSubLayerDeleteByKey0",
+            "FwpmFilterAdd0",
+            "FwpmFilterDeleteById0",
+            "FwpmProviderAdd0",
+            "FwpmProviderDeleteByKey0",
         ]
         for func in required_funcs:
             if not hasattr(_fwpuclnt, func):
@@ -1182,11 +1213,7 @@ if sys.platform == "win32":
         try:
             session = ctypes.c_void_p()
             status = _fwpuclnt.FwpmEngineOpen0(
-                None,
-                0xFFFFFFFF,
-                None,
-                session,
-                ctypes.byref(engine_handle)
+                None, 0xFFFFFFFF, None, session, ctypes.byref(engine_handle)
             )
             if status != 0:
                 _logger.debug("FwpmEngineOpen0 falhou: 0x%X", status)
@@ -1216,23 +1243,29 @@ if sys.platform == "win32":
                 sublayer_added = True
 
             v4_filter_id = _create_wpf_filter(
-                _fwpuclnt, engine_handle, process_id,
+                _fwpuclnt,
+                engine_handle,
+                process_id,
                 FWPM_LAYER_ALE_AUTH_RECV_ACCEPT_V4,
-                0x7F000001, 0xFFFFFFFF, 4
+                0x7F000001,
+                0xFFFFFFFF,
+                4,
             )
             if v4_filter_id is not None:
                 filter_id_v4.value = v4_filter_id
 
             v6_filter_id = _create_wpf_filter(
-                _fwpuclnt, engine_handle, process_id,
-                FWPM_LAYER_ALE_AUTH_RECV_ACCEPT_V6,
-                0, 0, 6
+                _fwpuclnt, engine_handle, process_id, FWPM_LAYER_ALE_AUTH_RECV_ACCEPT_V6, 0, 0, 6
             )
             if v6_filter_id is not None:
                 filter_id_v6.value = v6_filter_id
 
             success = v4_filter_id is not None or v6_filter_id is not None
-            return success, filter_id_v4.value if v4_filter_id else None, filter_id_v6.value if v6_filter_id else None
+            return (
+                success,
+                filter_id_v4.value if v4_filter_id else None,
+                filter_id_v6.value if v6_filter_id else None,
+            )
 
         except Exception as e:
             _logger.debug("Erro ao criar filtro WFP loopback: %s", e)
@@ -1240,7 +1273,6 @@ if sys.platform == "win32":
         finally:
             if engine_handle:
                 _fwpuclnt.FwpmEngineClose0(engine_handle)
-
 
     def _remove_wfp_loopback_filter(filter_id_v4: int | None, filter_id_v6: int | None) -> bool:
         """Remove filtros WFP criados para bloqueio de loopback."""
@@ -1250,19 +1282,25 @@ if sys.platform == "win32":
         try:
             engine_handle = ctypes.c_void_p()
             session = ctypes.c_void_p()
-            status = _fwpuclnt.FwpmEngineOpen0(None, 0xFFFFFFFF, None, session, ctypes.byref(engine_handle))
+            status = _fwpuclnt.FwpmEngineOpen0(
+                None, 0xFFFFFFFF, None, session, ctypes.byref(engine_handle)
+            )
             if status != 0:
                 return False
 
             success = True
             if filter_id_v4 is not None:
-                status = _fwpuclnt.FwpmFilterDeleteById0(engine_handle, ctypes.c_uint64(filter_id_v4))
+                status = _fwpuclnt.FwpmFilterDeleteById0(
+                    engine_handle, ctypes.c_uint64(filter_id_v4)
+                )
                 if status != 0:
                     _logger.debug("Falha ao remover filtro WFP IPv4 %d: 0x%X", filter_id_v4, status)
                     success = False
 
             if filter_id_v6 is not None:
-                status = _fwpuclnt.FwpmFilterDeleteById0(engine_handle, ctypes.c_uint64(filter_id_v6))
+                status = _fwpuclnt.FwpmFilterDeleteById0(
+                    engine_handle, ctypes.c_uint64(filter_id_v6)
+                )
                 if status != 0:
                     _logger.debug("Falha ao remover filtro WFP IPv6 %d: 0x%X", filter_id_v6, status)
                     success = False
@@ -1272,7 +1310,6 @@ if sys.platform == "win32":
         except Exception as e:
             _logger.debug("Erro ao remover filtro WFP: %s", e)
             return False
-
 
     def _create_firewall_block_rule(
         executable_path: str,
@@ -1287,11 +1324,13 @@ if sys.platform == "win32":
             return False, None
 
         try:
-            fw_policy = win32com.client.Dispatch('HNetCfg.FwPolicy2')
+            fw_policy = win32com.client.Dispatch("HNetCfg.FwPolicy2")
 
-            fw_rule = win32com.client.Dispatch('HNetCfg.FwRule')
+            fw_rule = win32com.client.Dispatch("HNetCfg.FwRule")
             fw_rule.Name = rule_name
-            fw_rule.Description = f"Regra temporária JARVIS Sandbox - bloqueia rede para {executable_path}"
+            fw_rule.Description = (
+                f"Regra temporária JARVIS Sandbox - bloqueia rede para {executable_path}"
+            )
             fw_rule.ApplicationName = executable_path
             fw_rule.Direction = NET_FW_RULE_DIR_OUT
             fw_rule.Action = NET_FW_ACTION_BLOCK
@@ -1301,7 +1340,9 @@ if sys.platform == "win32":
             if block_loopback:
                 try:
                     fw_rule.RemoteAddresses = "127.0.0.1,::1"
-                    _logger.debug("Loopback RemoteAddresses adicionados à regra de firewall: %s", rule_name)
+                    _logger.debug(
+                        "Loopback RemoteAddresses adicionados à regra de firewall: %s", rule_name
+                    )
                 except Exception as e:
                     _logger.debug("Não foi possível definir RemoteAddresses para loopback: %s", e)
 
@@ -1311,7 +1352,7 @@ if sys.platform == "win32":
             enforcement_status = None
             try:
                 created_rule = fw_policy.Rules.Item(rule_name)
-                enforcement_status = getattr(created_rule, 'EnforcementStatus', None)
+                enforcement_status = getattr(created_rule, "EnforcementStatus", None)
                 if enforcement_status == 0:
                     _logger.warning(
                         "Regra de firewall criada mas não enforcada (EnforcementStatus=NotApplicable). "
@@ -1325,7 +1366,6 @@ if sys.platform == "win32":
             _logger.error("Falha ao criar regra de firewall: %s", e)
             return False, None
 
-
     def _remove_firewall_rule(rule_name: str) -> bool:
         """Remove regra do Windows Firewall pelo nome."""
         try:
@@ -1335,7 +1375,7 @@ if sys.platform == "win32":
             return False
 
         try:
-            fw_policy = win32com.client.Dispatch('HNetCfg.FwPolicy2')
+            fw_policy = win32com.client.Dispatch("HNetCfg.FwPolicy2")
             rule_exists = False
             try:
                 existing_rule = fw_policy.Rules.Item(rule_name)
@@ -1348,17 +1388,20 @@ if sys.platform == "win32":
                 _logger.debug("Regra de firewall removida: %s", rule_name)
                 try:
                     fw_policy.Rules.Item(rule_name)
-                    _logger.warning("Regra de firewall AINDA EXISTE após tentativa de remoção: %s", rule_name)
+                    _logger.warning(
+                        "Regra de firewall AINDA EXISTE após tentativa de remoção: %s", rule_name
+                    )
                     return False
                 except Exception:
                     pass
             else:
-                _logger.debug("Regra de firewall não existia (já removida ou nunca criada): %s", rule_name)
+                _logger.debug(
+                    "Regra de firewall não existia (já removida ou nunca criada): %s", rule_name
+                )
             return True
         except Exception as e:
             _logger.debug("Falha ao remover regra de firewall: %s", e)
             return False
-
 
     def _verify_firewall_rules_removed(rule_names: list[str]) -> tuple[bool, list[str]]:
         """Verifica se as regras de firewall foram realmente removidas."""
@@ -1369,7 +1412,7 @@ if sys.platform == "win32":
             return True, []
 
         try:
-            fw_policy = win32com.client.Dispatch('HNetCfg.FwPolicy2')
+            fw_policy = win32com.client.Dispatch("HNetCfg.FwPolicy2")
             regras_restantes = []
             for rule_name in rule_names:
                 try:
@@ -1383,7 +1426,6 @@ if sys.platform == "win32":
         except Exception as e:
             _logger.error("Falha ao verificar regras de firewall residuais: %s", e)
             return False, []
-
 
     # ---------------------------------------------------------------------------
     # AppContainer Functions (filesystem allowlist)
@@ -1418,7 +1460,7 @@ if sys.platform == "win32":
                 description,
                 capabilities_ptr,
                 capability_count,
-                ctypes.byref(sid_ptr)
+                ctypes.byref(sid_ptr),
             )
 
             if hr == 0:
@@ -1437,7 +1479,6 @@ if sys.platform == "win32":
             _logger.error(error_msg)
             return False, None, error_msg
 
-
     def _get_appcontainer_sid(profile_name: str) -> tuple[bool, ctypes.c_void_p | None, str | None]:
         """Obtém o SID de um perfil AppContainer existente."""
         if not _userenv:
@@ -1446,8 +1487,7 @@ if sys.platform == "win32":
         try:
             sid_ptr = ctypes.c_void_p()
             hr = _userenv.DeriveAppContainerSidFromAppContainerName(
-                profile_name,
-                ctypes.byref(sid_ptr)
+                profile_name, ctypes.byref(sid_ptr)
             )
             if hr == 0:
                 return True, sid_ptr, None
@@ -1455,7 +1495,6 @@ if sys.platform == "win32":
                 return False, None, f"DeriveAppContainerSid falhou (HRESULT: 0x{hr:08X})"
         except Exception as e:
             return False, None, f"Exceção ao obter SID: {e}"
-
 
     def _delete_appcontainer_profile(profile_name: str) -> bool:
         """Remove um perfil AppContainer."""
@@ -1474,11 +1513,9 @@ if sys.platform == "win32":
             _logger.debug("Exceção ao remover AppContainer profile: %s", e)
             return False
 
-
     def _create_filesystem_capability_sid(path: str) -> ctypes.c_void_p | None:
         """Cria um SID de capability para acesso a filesystem específico."""
         return None
-
 
     def _setup_appcontainer_filesystem_access(
         appcontainer_sid: ctypes.c_void_p,
@@ -1488,20 +1525,19 @@ if sys.platform == "win32":
         _logger.warning(
             "Isolamento granular de filesystem via AppContainer não totalmente implementado. "
             "Caminhos permitidos: %s. Usando fallback de Low IL.",
-            [str(p) for p in allowed_paths]
+            [str(p) for p in allowed_paths],
         )
         return False
-
 
     def _get_low_integrity_sid() -> ctypes.c_void_p | None:
         """Obtém o SID de Mandatory Label para Low Integrity Level."""
         try:
             import win32security  # type: ignore[import-untyped]
+
             sid = win32security.ConvertStringSidToSid("S-1-16-4096")
             return ctypes.c_void_p(int(sid))
         except Exception:
             return None
-
 
     def _set_process_integrity_level_low(process_handle: HANDLE) -> bool:
         """Define o nível de integridade do processo para Low."""
@@ -1509,8 +1545,7 @@ if sys.platform == "win32":
             import win32security  # type: ignore[import-untyped]
 
             token = win32security.OpenProcessToken(
-                int(process_handle),
-                win32security.TOKEN_ADJUST_DEFAULT | win32security.TOKEN_QUERY
+                int(process_handle), win32security.TOKEN_ADJUST_DEFAULT | win32security.TOKEN_QUERY
             )
 
             low_sid = win32security.ConvertStringSidToSid("S-1-16-4096")
@@ -1518,7 +1553,7 @@ if sys.platform == "win32":
             win32security.SetTokenInformation(
                 token,
                 win32security.TokenIntegrityLevel,
-                (low_sid, win32security.SE_GROUP_INTEGRITY)
+                (low_sid, win32security.SE_GROUP_INTEGRITY),
             )
 
             _logger.debug("Process integrity level definido para Low")
@@ -1583,9 +1618,11 @@ else:
 # Handle-based executable validation & Reparse point detection (Windows only)
 # ---------------------------------------------------------------------------
 
+
 @dataclass(frozen=True, slots=True)
 class VerifiedExe:
     """Executável verificado via handle, com hash e cópia segura."""
+
     original_path: Path
     temp_path: Path
     handle: HANDLE
@@ -1594,6 +1631,7 @@ class VerifiedExe:
 
 
 if sys.platform == "win32":
+
     def _is_reparse_point(path: Path) -> bool:
         """Verifica se um path é um reparse point (symlink, junction, mount point)."""
         try:
@@ -1604,7 +1642,6 @@ if sys.platform == "win32":
         except Exception:
             return False
 
-
     def _get_reparse_target(path: Path) -> str | None:
         """Obtém o target de um reparse point via DeviceIoControl."""
         handle = _kernel32.CreateFileW(
@@ -1614,7 +1651,7 @@ if sys.platform == "win32":
             None,
             OPEN_EXISTING,
             FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS,
-            None
+            None,
         )
         if handle == INVALID_HANDLE_VALUE:
             return None
@@ -1624,25 +1661,31 @@ if sys.platform == "win32":
             result = _kernel32.DeviceIoControl(
                 handle,
                 FSCTL_GET_REPARSE_POINT,
-                None, 0,
-                buffer, MAXIMUM_REPARSE_DATA_BUFFER_SIZE,
+                None,
+                0,
+                buffer,
+                MAXIMUM_REPARSE_DATA_BUFFER_SIZE,
                 ctypes.byref(bytes_returned),
-                None
+                None,
             )
             if not result:
                 return None
 
             buf = buffer.raw
-            reparse_tag = int.from_bytes(buf[0:4], 'little')
-            reparse_data_length = int.from_bytes(buf[4:6], 'little')
+            reparse_tag = int.from_bytes(buf[0:4], "little")
+            reparse_data_length = int.from_bytes(buf[4:6], "little")
             data_offset = 8
             buffer_addr = ctypes.addressof(buffer)
 
             if reparse_tag == IO_REPARSE_TAG_SYMLINK:
                 if len(buf) < data_offset + 12:
                     return None
-                substitute_name_offset = int.from_bytes(buf[data_offset:data_offset+2], 'little')
-                substitute_name_length = int.from_bytes(buf[data_offset+2:data_offset+4], 'little')
+                substitute_name_offset = int.from_bytes(
+                    buf[data_offset : data_offset + 2], "little"
+                )
+                substitute_name_length = int.from_bytes(
+                    buf[data_offset + 2 : data_offset + 4], "little"
+                )
                 path_buffer_start = buffer_addr + data_offset + 12 + substitute_name_offset
                 char_length = substitute_name_length // 2
                 path_buffer = ctypes.wstring_at(path_buffer_start, char_length)
@@ -1651,8 +1694,12 @@ if sys.platform == "win32":
             elif reparse_tag == IO_REPARSE_TAG_MOUNT_POINT:
                 if len(buf) < data_offset + 8:
                     return None
-                substitute_name_offset = int.from_bytes(buf[data_offset:data_offset+2], 'little')
-                substitute_name_length = int.from_bytes(buf[data_offset+2:data_offset+4], 'little')
+                substitute_name_offset = int.from_bytes(
+                    buf[data_offset : data_offset + 2], "little"
+                )
+                substitute_name_length = int.from_bytes(
+                    buf[data_offset + 2 : data_offset + 4], "little"
+                )
                 path_buffer_start = buffer_addr + data_offset + 8 + substitute_name_offset
                 char_length = substitute_name_length // 2
                 path_buffer = ctypes.wstring_at(path_buffer_start, char_length)
@@ -1664,8 +1711,9 @@ if sys.platform == "win32":
         finally:
             _kernel32.CloseHandle(handle)
 
-
-    def _validate_no_reparse_escape(original_path: Path, resolved_path: Path, trusted_dirs: list[Path]) -> None:
+    def _validate_no_reparse_escape(
+        original_path: Path, resolved_path: Path, trusted_dirs: list[Path]
+    ) -> None:
         """Verifica se o path original contém reparse points que escapam trusted_dirs."""
         parts = original_path.parts
         for i in range(1, len(parts) + 1):
@@ -1681,7 +1729,9 @@ if sys.platform == "win32":
                         target_in_trusted = False
                         for trusted_dir in trusted_dirs:
                             try:
-                                if target_resolved == trusted_dir or target_resolved.is_relative_to(trusted_dir):
+                                if target_resolved == trusted_dir or target_resolved.is_relative_to(
+                                    trusted_dir
+                                ):
                                     target_in_trusted = True
                                     break
                             except (ValueError, OSError):
@@ -1690,7 +1740,9 @@ if sys.platform == "win32":
                         component_in_trusted = False
                         for trusted_dir in trusted_dirs:
                             try:
-                                if component == trusted_dir or component.is_relative_to(trusted_dir):
+                                if component == trusted_dir or component.is_relative_to(
+                                    trusted_dir
+                                ):
                                     component_in_trusted = True
                                     break
                             except (ValueError, OSError):
@@ -1703,7 +1755,6 @@ if sys.platform == "win32":
                     except (OSError, RuntimeError):
                         pass
 
-
     def _sha256_by_handle(handle: HANDLE) -> str:
         """Calcula SHA256 do arquivo via handle (streaming, sem reabrir)."""
         hasher = hashlib.sha256()
@@ -1714,11 +1765,10 @@ if sys.platform == "win32":
             result = _kernel32.ReadFile(handle, buffer, 65536, ctypes.byref(read), None)
             if not result or read.value == 0:
                 break
-            hasher.update(buffer.raw[:read.value])
+            hasher.update(buffer.raw[: read.value])
 
         _kernel32.SetFilePointer(handle, 0, None, 0)
         return hasher.hexdigest()
-
 
     def _verify_all_hardlinks_in_trusted_dirs(path: Path, trusted_dirs: list[Path]) -> bool:
         """Verifica se TODOS os hardlinks de um arquivo estão em trusted_dirs."""
@@ -1734,14 +1784,11 @@ if sys.platform == "win32":
             pass
         return False
 
-
     def _is_hash_allowlisted(file_hash: str) -> bool:
         """Verifica se hash está em allowlist de hashes conhecidos."""
         return False
 
-
     _trusted_executable_hashes: dict[str, str] = {}
-
 
     def _compute_trusted_executable_hashes(manifest: CapabilityManifest) -> dict[str, str]:
         """Computa e retorna hashes dos executáveis permitidos no manifest."""
@@ -1767,8 +1814,9 @@ if sys.platform == "win32":
 
         return _trusted_executable_hashes
 
-
-    def _match_executable_by_hash(file_hash: str, manifest: CapabilityManifest) -> AllowedCommand | None:
+    def _match_executable_by_hash(
+        file_hash: str, manifest: CapabilityManifest
+    ) -> AllowedCommand | None:
         """Verifica se o hash corresponde a um executável permitido no manifest."""
         trusted_hashes = _compute_trusted_executable_hashes(manifest)
         matched_exe_name = trusted_hashes.get(file_hash.lower())
@@ -1778,20 +1826,32 @@ if sys.platform == "win32":
                     return cmd
         return None
 
-
-    def _handle_hardlink_detection(file_info: BY_HANDLE_FILE_INFORMATION, path: Path, file_hash: str, trusted_dirs: list[Path]) -> None:
+    def _handle_hardlink_detection(
+        file_info: BY_HANDLE_FILE_INFORMATION, path: Path, file_hash: str, trusted_dirs: list[Path]
+    ) -> None:
         """Auditoria de hardlinks - loga warning se nNumberOfLinks > 1."""
         if file_info.nNumberOfLinks > 1:
             all_trusted = _verify_all_hardlinks_in_trusted_dirs(path, trusted_dirs)
             hash_known = _is_hash_allowlisted(file_hash)
 
             if all_trusted and hash_known:
-                _logger.info("HARDLINK_DETECTED: %s (links=%d, trusted, hash_known)", path, file_info.nNumberOfLinks)
+                _logger.info(
+                    "HARDLINK_DETECTED: %s (links=%d, trusted, hash_known)",
+                    path,
+                    file_info.nNumberOfLinks,
+                )
             elif all_trusted:
-                _logger.warning("HARDLINK_DETECTED: %s (links=%d, trusted, hash_unknown)", path, file_info.nNumberOfLinks)
+                _logger.warning(
+                    "HARDLINK_DETECTED: %s (links=%d, trusted, hash_unknown)",
+                    path,
+                    file_info.nNumberOfLinks,
+                )
             else:
-                _logger.critical("HARDLINK_CROSS_TRUST_BOUNDARY: %s (links=%d, NOT fully trusted)", path, file_info.nNumberOfLinks)
-
+                _logger.critical(
+                    "HARDLINK_CROSS_TRUST_BOUNDARY: %s (links=%d, NOT fully trusted)",
+                    path,
+                    file_info.nNumberOfLinks,
+                )
 
     def _copy_to_secure_temp(handle: HANDLE, expected_hash: str, original_path: Path) -> Path:
         """Copia executável validado para temp dir isolado com nome aleatório."""
@@ -1804,16 +1864,18 @@ if sys.platform == "win32":
         success = _kernel32.CopyFileExW(
             str(original_path),
             str(temp_exe),
-            None, None,
+            None,
+            None,
             ctypes.byref(cancel),
-            COPY_FILE_FAIL_IF_EXISTS | COPY_FILE_RESTARTABLE
+            COPY_FILE_FAIL_IF_EXISTS | COPY_FILE_RESTARTABLE,
         )
         if not success:
             error = ctypes.GetLastError()
-            raise SandboxInitializationError(f"Falha ao copiar executável para temp seguro: {ctypes.WinError(error)}")
+            raise SandboxInitializationError(
+                f"Falha ao copiar executável para temp seguro: {ctypes.WinError(error)}"
+            )
 
         return temp_exe
-
 
     def _verify_copy(temp_exe: Path, expected_hash: str) -> None:
         """Verifica se a cópia tem o mesmo hash do original validado."""
@@ -1829,8 +1891,9 @@ if sys.platform == "win32":
                 f"Possível TOCTOU ou corrupção na cópia."
             )
 
-
-    def _open_and_verify_executable(argv: list[str], manifest: CapabilityManifest, trusted_dirs: list[Path] | None = None) -> VerifiedExe:
+    def _open_and_verify_executable(
+        argv: list[str], manifest: CapabilityManifest, trusted_dirs: list[Path] | None = None
+    ) -> VerifiedExe:
         """Abre handle do executável, valida TUDO via handle, retorna objeto verificado."""
         executable = argv[0]
         executable_path = Path(executable)
@@ -1840,6 +1903,7 @@ if sys.platform == "win32":
 
         if not executable_path.is_absolute() and len(executable_path.parts) == 1:
             import shutil
+
             which_result = shutil.which(executable)
             if which_result:
                 executable_path = Path(which_result)
@@ -1850,7 +1914,9 @@ if sys.platform == "win32":
             raise SandboxValidationError(f"Falha ao resolver executável: '{executable}' - {e}")
 
         if ".." in resolved_path.parts:
-            raise SandboxValidationError(f"Path traversal detectado após resolução: '{resolved_path}'")
+            raise SandboxValidationError(
+                f"Path traversal detectado após resolução: '{resolved_path}'"
+            )
 
         if trusted_dirs is None:
             trusted_dirs = [
@@ -1860,6 +1926,7 @@ if sys.platform == "win32":
                 Path("C:/Program Files (x86)").resolve(),
             ]
             import sys
+
             python_dir = Path(sys.executable).parent.resolve()
             if python_dir not in trusted_dirs:
                 trusted_dirs.append(python_dir)
@@ -1873,7 +1940,7 @@ if sys.platform == "win32":
             None,
             OPEN_EXISTING,
             FILE_FLAG_SEQUENTIAL_SCAN | FILE_FLAG_OPEN_REPARSE_POINT,
-            None
+            None,
         )
         if handle == INVALID_HANDLE_VALUE:
             error = ctypes.GetLastError()
@@ -1883,7 +1950,9 @@ if sys.platform == "win32":
             file_info = BY_HANDLE_FILE_INFORMATION()
             if not _kernel32.GetFileInformationByHandle(handle, ctypes.byref(file_info)):
                 error = ctypes.GetLastError()
-                raise SandboxValidationError(f"GetFileInformationByHandle falhou: {ctypes.WinError(error)}")
+                raise SandboxValidationError(
+                    f"GetFileInformationByHandle falhou: {ctypes.WinError(error)}"
+                )
 
             file_type = _kernel32.GetFileType(handle)
             if file_type != FILE_TYPE_DISK:
@@ -1906,7 +1975,8 @@ if sys.platform == "win32":
                     _logger.warning(
                         "HARDLINK_ALLOWED_FAIL_OPEN: %s (links=%d, não em dir confiável mas hardlink detectado). "
                         "Executando com aviso pois hardlink aponta para mesmo inode de arquivo legítimo.",
-                        resolved_path, file_info.nNumberOfLinks
+                        resolved_path,
+                        file_info.nNumberOfLinks,
                     )
                     file_hash = _sha256_by_handle(handle)
                     matched_command = _match_executable_by_hash(file_hash, manifest)
@@ -1916,7 +1986,9 @@ if sys.platform == "win32":
                             f"Permitidos: {[Path(c.executable).name for c in manifest.allowed_commands]}"
                         )
                 else:
-                    raise SandboxValidationError(f"Executável em diretório não confiável: '{resolved_path}'")
+                    raise SandboxValidationError(
+                        f"Executável em diretório não confiável: '{resolved_path}'"
+                    )
 
             _handle_hardlink_detection(file_info, resolved_path, "", trusted_dirs)
 
@@ -1938,7 +2010,9 @@ if sys.platform == "win32":
 
                 if not matched_command:
                     allowed_names = [Path(c.executable).name for c in manifest.allowed_commands]
-                    raise SandboxValidationError(f"Executável '{executable}' não permitido. Permitidos: {allowed_names}")
+                    raise SandboxValidationError(
+                        f"Executável '{executable}' não permitido. Permitidos: {allowed_names}"
+                    )
 
             assert matched_command is not None
 
@@ -1960,7 +2034,7 @@ if sys.platform == "win32":
                 temp_path=temp_exe,
                 handle=handle,
                 file_hash=file_hash,
-                file_info=file_info
+                file_info=file_info,
             )
         except Exception:
             _kernel32.CloseHandle(handle)
@@ -1969,7 +2043,9 @@ if sys.platform == "win32":
 
 else:
     # Non-Windows stubs
-    def _open_and_verify_executable(argv: list[str], manifest: CapabilityManifest, trusted_dirs: list[Path] | None = None) -> VerifiedExe:
+    def _open_and_verify_executable(
+        argv: list[str], manifest: CapabilityManifest, trusted_dirs: list[Path] | None = None
+    ) -> VerifiedExe:
         raise SandboxInitializationError("Handle-based validation apenas disponível no Windows")
 
 
@@ -1977,9 +2053,9 @@ else:
 # Argument validation against manifest (cross-platform, but uses Windows handle validation on Windows)
 # ---------------------------------------------------------------------------
 
+
 def _validate_argv_against_manifest(
-    argv: list[str],
-    manifest: CapabilityManifest
+    argv: list[str], manifest: CapabilityManifest
 ) -> tuple[bool, str | None]:
     """Valida argv contra capability manifest."""
     if not argv:
@@ -1995,6 +2071,7 @@ def _validate_argv_against_manifest(
 
     if not executable_path.is_absolute() and len(executable_path.parts) == 1:
         import shutil
+
         which_result = shutil.which(executable)
         if which_result:
             executable_path = Path(which_result)
@@ -2015,6 +2092,7 @@ def _validate_argv_against_manifest(
     ]
 
     import sys
+
     python_dir = Path(sys.executable).parent.resolve()
     if python_dir not in trusted_dirs:
         trusted_dirs.append(python_dir)
@@ -2044,11 +2122,14 @@ def _validate_argv_against_manifest(
         _logger.info(
             "Basename '%s' não está na allowlist mas arquivo fora de dir confiável. "
             "Deferindo para verificação baseada em hash em _open_and_verify_executable.",
-            exe_name
+            exe_name,
         )
     else:
         if not _match_args_pattern(args, matched_command.args_patterns):
-            return False, f"Argumentos não correspondem aos padrões permitidos para '{matched_command.executable}'"
+            return (
+                False,
+                f"Argumentos não correspondem aos padrões permitidos para '{matched_command.executable}'",
+            )
 
     full_cmd = " ".join(argv)
     for pattern in manifest.forbidden_patterns:
@@ -2061,6 +2142,7 @@ def _validate_argv_against_manifest(
 # ---------------------------------------------------------------------------
 # SandboxExecutor Principal
 # ---------------------------------------------------------------------------
+
 
 class SandboxExecutor:
     """
@@ -2098,7 +2180,9 @@ class SandboxExecutor:
 
         manifest = self._capabilities.get(tool_name)
         if not manifest:
-            raise SandboxValidationError(f"Tool '{tool_name}' não possui capability manifest registrado")
+            raise SandboxValidationError(
+                f"Tool '{tool_name}' não possui capability manifest registrado"
+            )
 
         valid, error = _validate_argv_against_manifest(argv, manifest)
         if not valid:
@@ -2112,7 +2196,9 @@ class SandboxExecutor:
         if env:
             base_env.update(env)
         if not effective_limits.allow_network:
-            _logger.debug("Network deny solicitado para '%s' (não enforcado por Job Object)", tool_name)
+            _logger.debug(
+                "Network deny solicitado para '%s' (não enforcado por Job Object)", tool_name
+            )
 
         return self._execute_in_jobobject(
             argv=argv,
@@ -2124,7 +2210,9 @@ class SandboxExecutor:
             start_time=start_time,
         )
 
-    def _merge_limits(self, defaults: SandboxLimits, override: SandboxLimits | None) -> SandboxLimits:
+    def _merge_limits(
+        self, defaults: SandboxLimits, override: SandboxLimits | None
+    ) -> SandboxLimits:
         """Merge limites defaults com override - APENAS RESTRINGE, nunca relaxa."""
         if override is None:
             return defaults
@@ -2154,16 +2242,19 @@ class SandboxExecutor:
         elif override.allow_filesystem is None:
             allow_filesystem = defaults.allow_filesystem
         else:
-            allow_filesystem = [p for p in defaults.allow_filesystem if p in override.allow_filesystem]
+            allow_filesystem = [
+                p for p in defaults.allow_filesystem if p in override.allow_filesystem
+            ]
 
         working_directory = override.working_directory or defaults.working_directory
 
         fail_on_firewall_enforcement_failure = (
-            defaults.fail_on_firewall_enforcement_failure or override.fail_on_firewall_enforcement_failure
+            defaults.fail_on_firewall_enforcement_failure
+            or override.fail_on_firewall_enforcement_failure
         )
 
-        low_integrity_level = (
-            defaults.low_integrity_level or (override.low_integrity_level if override else False)
+        low_integrity_level = defaults.low_integrity_level or (
+            override.low_integrity_level if override else False
         )
 
         return SandboxLimits(
@@ -2224,6 +2315,7 @@ class SandboxExecutor:
 
             if limits.allow_filesystem is not None:
                 import os as _os
+
                 appcontainer_profile_name = f"JARVIS_Sandbox_FS_{_os.getpid()}_{id(self)}"
 
                 success, appcontainer_sid, error_msg = _create_appcontainer_profile(
@@ -2234,7 +2326,9 @@ class SandboxExecutor:
                 )
 
                 if success and appcontainer_sid:
-                    fs_setup_ok = _setup_appcontainer_filesystem_access(appcontainer_sid, limits.allow_filesystem)
+                    fs_setup_ok = _setup_appcontainer_filesystem_access(
+                        appcontainer_sid, limits.allow_filesystem
+                    )
                     if not fs_setup_ok:
                         _logger.error("Filesystem isolation cannot be guaranteed (fail-safe)")
                         _safe_close_handle(stdin_read)
@@ -2269,16 +2363,22 @@ class SandboxExecutor:
                             ctypes.byref(sec_caps),
                             ctypes.sizeof(sec_caps),
                             None,
-                            None
+                            None,
                         ):
                             use_appcontainer = True
                             _logger.debug("AppContainer configurado para isolamento de filesystem")
                         else:
-                            _logger.warning("Falha ao configurar AppContainer attribute: %s", ctypes.WinError(ctypes.GetLastError()))
+                            _logger.warning(
+                                "Falha ao configurar AppContainer attribute: %s",
+                                ctypes.WinError(ctypes.GetLastError()),
+                            )
                             _kernel32.DeleteProcThreadAttributeList(attribute_list)
                             attribute_list = None
                     else:
-                        _logger.warning("Falha ao inicializar attribute list: %s", ctypes.WinError(ctypes.GetLastError()))
+                        _logger.warning(
+                            "Falha ao inicializar attribute list: %s",
+                            ctypes.WinError(ctypes.GetLastError()),
+                        )
                         attribute_list = None
                 else:
                     error_detail = error_msg or "Falha desconhecida ao criar AppContainer"
@@ -2319,6 +2419,7 @@ class SandboxExecutor:
             firewall_enforcement_status = None
             if not limits.allow_network and argv:
                 import os as _os
+
                 base_rule_name = f"JARVIS_Sandbox_Block_{_os.getpid()}_{id(self)}"
 
                 rule_name1 = base_rule_name
@@ -2358,10 +2459,12 @@ class SandboxExecutor:
                         _logger.warning(
                             "Network deny solicitado mas firewall não enforca (EnforcementStatus={}). "
                             "Executando SEM bloqueio de rede (fail_on_firewall_enforcement_failure=False).",
-                            firewall_enforcement_status
+                            firewall_enforcement_status,
                         )
 
-            _kernel32.SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_SYSTEM32 | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS)
+            _kernel32.SetDefaultDllDirectories(
+                LOAD_LIBRARY_SEARCH_SYSTEM32 | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS
+            )
 
             result = _kernel32.CreateProcessW(
                 None,
@@ -2373,7 +2476,7 @@ class SandboxExecutor:
                 env_block,
                 cwd,
                 startup_ptr,
-                ctypes.byref(proc_info)
+                ctypes.byref(proc_info),
             )
 
             if not result:
@@ -2427,7 +2530,9 @@ class SandboxExecutor:
                     _kernel32.WaitForSingleObject(proc_info.hProcess, 1000)
                 else:
                     error = ctypes.GetLastError()
-                    raise SandboxExecutionError(f"WaitForSingleObject falhou: {ctypes.WinError(error)}")
+                    raise SandboxExecutionError(
+                        f"WaitForSingleObject falhou: {ctypes.WinError(error)}"
+                    )
 
                 exit_code = DWORD()
                 _kernel32.GetExitCodeProcess(proc_info.hProcess, ctypes.byref(exit_code))
@@ -2448,7 +2553,9 @@ class SandboxExecutor:
                 )
             finally:
                 if process_created:
-                    _logger.warning("Processo suspenso não atribuído ao job - terminando (TOCTOU mitigation)")
+                    _logger.warning(
+                        "Processo suspenso não atribuído ao job - terminando (TOCTOU mitigation)"
+                    )
                     _kernel32.TerminateProcess(proc_info.hProcess, 1)
                     _kernel32.TerminateThread(proc_info.hThread, 1)
 
@@ -2471,7 +2578,7 @@ class SandboxExecutor:
                     _kernel32.DeleteProcThreadAttributeList(attribute_list)
                 if appcontainer_profile_name:
                     _delete_appcontainer_profile(appcontainer_profile_name)
-                if 'verified_exe' in locals():
+                if "verified_exe" in locals():
                     _safe_close_handle(verified_exe.handle)
                 _safe_close_handle(proc_info.hThread)
                 _safe_close_handle(proc_info.hProcess)
@@ -2484,6 +2591,7 @@ class SandboxExecutor:
 # ---------------------------------------------------------------------------
 
 if sys.platform == "win32":
+
     def _create_pipe(inherit: bool) -> tuple[HANDLE, HANDLE]:
         sa = SECURITY_ATTRIBUTES()
         sa.nLength = ctypes.sizeof(SECURITY_ATTRIBUTES)
@@ -2492,20 +2600,22 @@ if sys.platform == "win32":
 
         read_handle = HANDLE()
         write_handle = HANDLE()
-        result = _kernel32.CreatePipe(ctypes.byref(read_handle), ctypes.byref(write_handle), ctypes.byref(sa), 65536)
+        result = _kernel32.CreatePipe(
+            ctypes.byref(read_handle), ctypes.byref(write_handle), ctypes.byref(sa), 65536
+        )
         if not result:
             error = ctypes.GetLastError()
             raise SandboxExecutionError(f"CreatePipe falhou: {ctypes.WinError(error)}")
         return read_handle, write_handle
 
-
     def _set_handle_inherit(handle: HANDLE | int, inherit: bool) -> None:
-        handle_value = handle.value if hasattr(handle, 'value') else handle
+        handle_value = handle.value if hasattr(handle, "value") else handle
         flags = 1 if inherit else 0
         _kernel32.SetHandleInformation(handle_value, 1, flags)
 
 
 else:
+
     def _create_pipe(inherit: bool) -> tuple[HANDLE, HANDLE]:
         raise SandboxExecutionError("Pipes apenas disponíveis no Windows")
 
@@ -2516,11 +2626,21 @@ else:
 def _sanitize_environment(env: dict[str, str]) -> dict[str, str]:
     """V4 FIX: Sanitiza bloco de ambiente para evitar vazamento de secrets."""
     allowed_exact = {
-        "SYSTEMROOT", "WINDIR", "OS",
-        "PATH", "PATHEXT", "TEMP", "TMP", "USERPROFILE", "COMPUTERNAME",
+        "SYSTEMROOT",
+        "WINDIR",
+        "OS",
+        "PATH",
+        "PATHEXT",
+        "TEMP",
+        "TMP",
+        "USERPROFILE",
+        "COMPUTERNAME",
         "NUMBER_OF_PROCESSORS",
-        "HOMEDRIVE", "HOMEPATH", "HOME",
-        "SHELL", "COMSPEC",
+        "HOMEDRIVE",
+        "HOMEPATH",
+        "HOME",
+        "SHELL",
+        "COMSPEC",
     }
 
     allowed_prefixes = (
@@ -2551,6 +2671,7 @@ def _sanitize_path(path_str: str) -> str:
     ]
 
     import sys
+
     python_dir = Path(sys.executable).parent.resolve()
     if python_dir not in trusted_dirs:
         trusted_dirs.append(python_dir)
@@ -2596,16 +2717,12 @@ def _validate_working_directory(cwd: Path | str | None) -> str | None:
     parts = cwd_path.parts
     for part in parts:
         if part == ".." or part == ".":
-            raise SandboxValidationError(
-                f"Path traversal detectado no working directory: '{cwd}'"
-            )
+            raise SandboxValidationError(f"Path traversal detectado no working directory: '{cwd}'")
 
     try:
         resolved_path = cwd_path.resolve(strict=False)
     except (OSError, RuntimeError) as e:
-        raise SandboxValidationError(
-            f"Falha ao resolver working directory: '{cwd}' - {e}"
-        )
+        raise SandboxValidationError(f"Falha ao resolver working directory: '{cwd}' - {e}")
 
     resolved_parts = resolved_path.parts
     for part in resolved_parts:
@@ -2637,18 +2754,18 @@ def _argv_to_cmdline(argv: list[str]) -> str:
     """Converte lista de argumentos para command line Windows (com aspas corretas)."""
     parts = []
     for arg in argv:
-        if ' ' in arg or '\t' in arg or '"' in arg:
+        if " " in arg or "\t" in arg or '"' in arg:
             escaped = arg.replace('"', '\\"')
             parts.append(f'"{escaped}"')
         else:
             parts.append(arg)
-    return ' '.join(parts)
+    return " ".join(parts)
 
 
 def _create_env_block(env: dict[str, str]) -> ctypes.c_wchar_p:
     """Cria bloco de environment para CreateProcess (formato: key=value\0key=value\0\0)."""
     env_strings = [f"{k}={v}" for k, v in env.items()]
-    env_block_str = '\0'.join(env_strings) + '\0\0'
+    env_block_str = "\0".join(env_strings) + "\0\0"
     return ctypes.c_wchar_p(env_block_str)
 
 
@@ -2656,7 +2773,7 @@ def _safe_close_handle(handle: HANDLE | int | None) -> None:
     """Fecha handle se válido (aceita HANDLE ou int)."""
     if handle is None:
         return
-    handle_value = handle.value if hasattr(handle, 'value') else handle
+    handle_value = handle.value if hasattr(handle, "value") else handle
     if handle_value and handle_value != 0:
         try:
             if sys.platform == "win32" and _kernel32:
@@ -2670,7 +2787,7 @@ def _write_to_pipe(handle: HANDLE | int, data: bytes) -> None:
     if not data:
         return
     written = DWORD()
-    handle_value = handle.value if hasattr(handle, 'value') else handle
+    handle_value = handle.value if hasattr(handle, "value") else handle
     if sys.platform == "win32" and _kernel32:
         result = _kernel32.WriteFile(handle_value, data, len(data), ctypes.byref(written), None)
         if not result:
@@ -2691,13 +2808,14 @@ def _read_from_pipe(handle: HANDLE) -> bytes:
             result = _kernel32.ReadFile(handle, buffer, 8192, ctypes.byref(read), None)
             if not result or read.value == 0:
                 break
-            chunks.append(buffer.raw[:read.value])
-    return b''.join(chunks)
+            chunks.append(buffer.raw[: read.value])
+    return b"".join(chunks)
 
 
 # ---------------------------------------------------------------------------
 # Capability Manifests Pré-definidos (para uso pelas tools)
 # ---------------------------------------------------------------------------
+
 
 def create_default_capabilities() -> dict[str, CapabilityManifest]:
     """
@@ -2713,7 +2831,7 @@ def create_default_capabilities() -> dict[str, CapabilityManifest]:
                     executable="python.exe",
                     args_patterns=(
                         r"^(-c|-m|.*\.py)$",  # python -c "code" ou python -m modulo ou script.py
-                        r".*",                 # argumento do -c/-m (código ou nome do módulo)
+                        r".*",  # argumento do -c/-m (código ou nome do módulo)
                     ),
                     description="Python interpreter para execução de scripts",
                 ),

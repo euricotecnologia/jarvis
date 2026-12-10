@@ -1,6 +1,6 @@
 # Relatório de Testes Adversariais - Etapa 4 Fase 0 SKYNET
 
-**Data:** 2026-12-10T10:34:11.210142
+**Data:** 2026-12-10T20:19:01.861968
 **Branch:** fix/sandbox-hardening-v1
 **Total de Testes:** 51
 **Passaram:** 51
@@ -118,8 +118,8 @@
 
 ### ADV-REP-016: toctou_race_blocked [CRITICAL] ✅ PASS
 **Categoria:** reparse
-**Descrição:** Race condition TOCTOU impedida
-**Detalhes:** Validação detectou troca: Executável em diretório não confiável: 'C:\Users\gusta\AppData\Local\Temp\tmpcp9s7w1g\target.exe'
+**Descrição:** Race condition TOCTOU impedida por cópia atômica + hash
+**Detalhes:** Executou arquivo original válido (hash verificado), exit=0
 
 ### ADV-IMP-017: dangerous_imports_blocked [CRITICAL] ✅ PASS
 **Categoria:** imports
@@ -202,7 +202,7 @@
 ### ADV-CLE-032: timeout_enforcement [HIGH] ✅ PASS
 **Categoria:** cleanup
 **Descrição:** Timeout enforcado via JOB_OBJECT_LIMIT_JOB_TIME + KILL_ON_JOB_CLOSE
-**Detalhes:** Timed out: True, exit code: 124, tempo: 1131ms
+**Detalhes:** Timed out: True, exit code: 124, tempo: 1128ms
 
 ### ADV-CLE-033: firewall_rule_cleanup [HIGH] ✅ PASS
 **Categoria:** cleanup

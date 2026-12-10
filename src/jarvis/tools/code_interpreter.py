@@ -78,7 +78,9 @@ except ImportError:
                     cwd=tmpdir,
                 )
             except subprocess.TimeoutExpired:
-                return ToolResult.failure(f"Tempo limite de execução excedido ({timeout} segundos).")
+                return ToolResult.failure(
+                    f"Tempo limite de execução excedido ({timeout} segundos)."
+                )
             except Exception as exc:
                 return ToolResult.failure(f"Falha ao executar processo Python: {exc}")
 
@@ -89,7 +91,9 @@ except ImportError:
             if plot_path.exists() and ctx.emit_media is not None:
                 try:
                     img_bytes = plot_path.read_bytes()
-                    ctx.emit_media(img_bytes, "image", "Gráfico gerado pelo interpretador de código")
+                    ctx.emit_media(
+                        img_bytes, "image", "Gráfico gerado pelo interpretador de código"
+                    )
                 except Exception:
                     pass
 
@@ -104,7 +108,7 @@ except ImportError:
             if plot_path.exists():
                 output_lines.append("\n[Gráfico gerado e exibido no chat]")
 
-            success = (proc.returncode == 0)
+            success = proc.returncode == 0
             return ToolResult(
                 ok=success,
                 content="\n\n".join(output_lines),

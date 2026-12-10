@@ -27,16 +27,18 @@ class TestAiAgents(unittest.TestCase):
         self.assertEqual(len(agents), 0)
 
         # 2. Insert new agent
-        agent_id = self.db.save_ai_agent({
-            "name": "Suporte Técnico",
-            "provider": "Anthropic",
-            "model": "claude-3-5-sonnet-latest",
-            "api_key": "sk-ant-test",
-            "base_url": "",
-            "system_prompt": "Você é especialista em suporte.",
-            "temperature": 0.5,
-            "active": True,
-        })
+        agent_id = self.db.save_ai_agent(
+            {
+                "name": "Suporte Técnico",
+                "provider": "Anthropic",
+                "model": "claude-3-5-sonnet-latest",
+                "api_key": "sk-ant-test",
+                "base_url": "",
+                "system_prompt": "Você é especialista em suporte.",
+                "temperature": 0.5,
+                "active": True,
+            }
+        )
         self.assertGreater(agent_id, 0)
 
         # 3. Retrieve agent
@@ -49,17 +51,19 @@ class TestAiAgents(unittest.TestCase):
         self.assertEqual(retrieved["active"], 1)
 
         # 4. Update agent
-        self.db.save_ai_agent({
-            "id": agent_id,
-            "name": "Suporte Nível 2",
-            "provider": "Anthropic",
-            "model": "claude-3-7-sonnet-latest",
-            "api_key": "sk-ant-test2",
-            "base_url": "",
-            "system_prompt": "Suporte avançado.",
-            "temperature": 0.3,
-            "active": False,
-        })
+        self.db.save_ai_agent(
+            {
+                "id": agent_id,
+                "name": "Suporte Nível 2",
+                "provider": "Anthropic",
+                "model": "claude-3-7-sonnet-latest",
+                "api_key": "sk-ant-test2",
+                "base_url": "",
+                "system_prompt": "Suporte avançado.",
+                "temperature": 0.3,
+                "active": False,
+            }
+        )
         updated = self.db.get_ai_agent(agent_id)
         self.assertEqual(updated["name"], "Suporte Nível 2")
         self.assertEqual(updated["model"], "claude-3-7-sonnet-latest")
@@ -118,32 +122,34 @@ class TestAiAgents(unittest.TestCase):
         self.assertEqual(len(comm_agents), 0)
 
         # 2. Insert new Communication Agent with all company fields
-        agent_id = self.db.save_communication_agent({
-            "name": "Ana Assistente",
-            "age": "28",
-            "gender": "Feminino",
-            "role": "Consultora de Vendas",
-            "model_id": 1,
-            "model_name": "OpenAI // gpt-4o",
-            "tone": "Acolhedor",
-            "formality": "Equilibrado",
-            "emoji_level": "Normal",
-            "response_style": "Curto e objetivo",
-            "language": "Português (Brasil)",
-            "job_description": "Atender clientes interessados em produtos e serviços.",
-            "responsibilities": '["Atender WhatsApp", "Gerar orçamentos"]',
-            "company_name": "Empresa Fictícia Aurora",
-            "company_segment": "Soluções criativas",
-            "company_description": "Fale sobre a história, missão, visão, valores e diferenciais.",
-            "company_products": "Design, Consultoria, Desenvolvimento Web",
-            "company_target_audience": "Empresas, lojas, franquias e indústrias",
-            "company_regions": "Cidade Alfa e regiões próximas",
-            "company_business_hours": "Segunda a sexta, 08h às 18h",
-            "company_payment_methods": "Pix, boleto, cartão e transferência",
-            "company_policies": "Prazo de entrega em até 5 dias úteis. Garantia de 90 dias.",
-            "company_info": "Empresa Fictícia Aurora",
-            "active": True,
-        })
+        agent_id = self.db.save_communication_agent(
+            {
+                "name": "Ana Assistente",
+                "age": "28",
+                "gender": "Feminino",
+                "role": "Consultora de Vendas",
+                "model_id": 1,
+                "model_name": "OpenAI // gpt-4o",
+                "tone": "Acolhedor",
+                "formality": "Equilibrado",
+                "emoji_level": "Normal",
+                "response_style": "Curto e objetivo",
+                "language": "Português (Brasil)",
+                "job_description": "Atender clientes interessados em produtos e serviços.",
+                "responsibilities": '["Atender WhatsApp", "Gerar orçamentos"]',
+                "company_name": "Empresa Fictícia Aurora",
+                "company_segment": "Soluções criativas",
+                "company_description": "Fale sobre a história, missão, visão, valores e diferenciais.",
+                "company_products": "Design, Consultoria, Desenvolvimento Web",
+                "company_target_audience": "Empresas, lojas, franquias e indústrias",
+                "company_regions": "Cidade Alfa e regiões próximas",
+                "company_business_hours": "Segunda a sexta, 08h às 18h",
+                "company_payment_methods": "Pix, boleto, cartão e transferência",
+                "company_policies": "Prazo de entrega em até 5 dias úteis. Garantia de 90 dias.",
+                "company_info": "Empresa Fictícia Aurora",
+                "active": True,
+            }
+        )
         self.assertGreater(agent_id, 0)
 
         # 3. Retrieve
@@ -157,43 +163,55 @@ class TestAiAgents(unittest.TestCase):
         self.assertEqual(retrieved["emoji_level"], "Normal")
         self.assertEqual(retrieved["company_name"], "Empresa Fictícia Aurora")
         self.assertEqual(retrieved["company_segment"], "Soluções criativas")
-        self.assertEqual(retrieved["company_description"], "Fale sobre a história, missão, visão, valores e diferenciais.")
+        self.assertEqual(
+            retrieved["company_description"],
+            "Fale sobre a história, missão, visão, valores e diferenciais.",
+        )
         self.assertEqual(retrieved["company_products"], "Design, Consultoria, Desenvolvimento Web")
-        self.assertEqual(retrieved["company_target_audience"], "Empresas, lojas, franquias e indústrias")
+        self.assertEqual(
+            retrieved["company_target_audience"], "Empresas, lojas, franquias e indústrias"
+        )
         self.assertEqual(retrieved["company_regions"], "Cidade Alfa e regiões próximas")
         self.assertEqual(retrieved["company_business_hours"], "Segunda a sexta, 08h às 18h")
-        self.assertEqual(retrieved["company_payment_methods"], "Pix, boleto, cartão e transferência")
-        self.assertEqual(retrieved["company_policies"], "Prazo de entrega em até 5 dias úteis. Garantia de 90 dias.")
+        self.assertEqual(
+            retrieved["company_payment_methods"], "Pix, boleto, cartão e transferência"
+        )
+        self.assertEqual(
+            retrieved["company_policies"],
+            "Prazo de entrega em até 5 dias úteis. Garantia de 90 dias.",
+        )
         self.assertEqual(retrieved["active"], 1)
 
         # 4. Update
-        self.db.save_communication_agent({
-            "id": agent_id,
-            "name": "Ana Vendas Sênior",
-            "age": "29",
-            "gender": "Feminino",
-            "role": "Líder de Vendas",
-            "model_id": 1,
-            "model_name": "OpenAI // gpt-4o",
-            "tone": "Persuasivo",
-            "formality": "Formal",
-            "emoji_level": "Pouco",
-            "response_style": "Consultivo",
-            "language": "Português (Brasil)",
-            "job_description": "Fechamento de contratos corporativos.",
-            "responsibilities": '["Negociação avançada"]',
-            "company_name": "Aurora Corp",
-            "company_segment": "Tecnologia B2B",
-            "company_description": "Soluções corporativas escaláveis.",
-            "company_products": "Software Enterprise",
-            "company_target_audience": "Grandes corporações",
-            "company_regions": "Todo o Brasil",
-            "company_business_hours": "24/7",
-            "company_payment_methods": "Faturamento 30 dias",
-            "company_policies": "SLA de 99.9%",
-            "company_info": "Aurora Corp",
-            "active": False,
-        })
+        self.db.save_communication_agent(
+            {
+                "id": agent_id,
+                "name": "Ana Vendas Sênior",
+                "age": "29",
+                "gender": "Feminino",
+                "role": "Líder de Vendas",
+                "model_id": 1,
+                "model_name": "OpenAI // gpt-4o",
+                "tone": "Persuasivo",
+                "formality": "Formal",
+                "emoji_level": "Pouco",
+                "response_style": "Consultivo",
+                "language": "Português (Brasil)",
+                "job_description": "Fechamento de contratos corporativos.",
+                "responsibilities": '["Negociação avançada"]',
+                "company_name": "Aurora Corp",
+                "company_segment": "Tecnologia B2B",
+                "company_description": "Soluções corporativas escaláveis.",
+                "company_products": "Software Enterprise",
+                "company_target_audience": "Grandes corporações",
+                "company_regions": "Todo o Brasil",
+                "company_business_hours": "24/7",
+                "company_payment_methods": "Faturamento 30 dias",
+                "company_policies": "SLA de 99.9%",
+                "company_info": "Aurora Corp",
+                "active": False,
+            }
+        )
         updated = self.db.get_communication_agent(agent_id)
         self.assertEqual(updated["name"], "Ana Vendas Sênior")
         self.assertEqual(updated["role"], "Líder de Vendas")

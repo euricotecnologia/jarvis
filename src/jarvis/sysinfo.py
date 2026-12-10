@@ -27,11 +27,28 @@ _NO_WINDOW = 0x08000000 if sys.platform == "win32" else 0
 
 # Processos que não devem ser finalizados pela interface.
 PROTECTED_PROCESSES = {
-    "system", "system idle process", "registry", "smss.exe", "csrss.exe",
-    "wininit.exe", "winlogon.exe", "services.exe", "lsass.exe", "svchost.exe",
-    "dwm.exe", "explorer.exe", "fontdrvhost.exe", "spoolsv.exe", "ntoskrnl.exe",
-    "memory compression", "audiodg.exe", "sihost.exe", "ctfmon.exe",
-    "taskhostw.exe", "runtimebroker.exe", "wudfhost.exe",
+    "system",
+    "system idle process",
+    "registry",
+    "smss.exe",
+    "csrss.exe",
+    "wininit.exe",
+    "winlogon.exe",
+    "services.exe",
+    "lsass.exe",
+    "svchost.exe",
+    "dwm.exe",
+    "explorer.exe",
+    "fontdrvhost.exe",
+    "spoolsv.exe",
+    "ntoskrnl.exe",
+    "memory compression",
+    "audiodg.exe",
+    "sihost.exe",
+    "ctfmon.exe",
+    "taskhostw.exe",
+    "runtimebroker.exe",
+    "wudfhost.exe",
 }
 # PIDs do próprio Jarvis (preenchido em runtime) para nunca se auto-finalizar.
 _SELF_PIDS = {os.getpid()}
@@ -48,7 +65,10 @@ def _is_protected(name: str, pid: int) -> bool:
 def _run(args: list[str], timeout: float = 6.0) -> str:
     try:
         return subprocess.run(
-            args, capture_output=True, text=True, timeout=timeout,
+            args,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
             creationflags=_NO_WINDOW,
         ).stdout
     except (OSError, subprocess.SubprocessError):
@@ -92,7 +112,7 @@ def _powershell_hardware() -> dict[str, Any]:
         "cpu_mhz=$cpu.MaxClockSpeed;"
         "mem_speed=($mem|Measure-Object -Property Speed -Maximum).Maximum;"
         "mem_sticks=($mem|Measure-Object).Count;"
-        "board=(\"{0} {1}\" -f $bb.Manufacturer,$bb.Product);"
+        'board=("{0} {1}" -f $bb.Manufacturer,$bb.Product);'
         "bios=$bios.SMBIOSBIOSVersion;"
         "os_build=$os.BuildNumber;"
         "os_caption=$os.Caption"
@@ -109,12 +129,15 @@ def _gpu_details() -> dict[str, Any]:
     binary = shutil.which("nvidia-smi")
     if not binary:
         return {}
-    out = _run([
-        binary,
-        "--query-gpu=name,driver_version,temperature.gpu,power.draw,power.limit,"
-        "memory.total,memory.used,utilization.gpu",
-        "--format=csv,noheader,nounits",
-    ], timeout=4.0)
+    out = _run(
+        [
+            binary,
+            "--query-gpu=name,driver_version,temperature.gpu,power.draw,power.limit,"
+            "memory.total,memory.used,utilization.gpu",
+            "--format=csv,noheader,nounits",
+        ],
+        timeout=4.0,
+    )
     line = out.splitlines()[0] if out.strip() else ""
     parts = [piece.strip() for piece in line.split(",")]
     if len(parts) < 8:
@@ -161,14 +184,25 @@ def full_specs() -> dict[str, Any]:
 
     hardware = [
         row("Processador", cpu_name),
-        row("Nucleos / Threads", f"{psutil.cpu_count(logical=False)} nucleos, {psutil.cpu_count(logical=True)} threads"),
-        row("Frequencia", f"{cur_ghz:.2f} GHz agora" + (f" (base {base_ghz:.1f} GHz)" if base_ghz else "")),
-        row("Memória RAM", f"{_fmt_bytes(vmem.total)}"
+        row(
+            "Nucleos / Threads",
+            f"{psutil.cpu_count(logical=False)} nucleos, {psutil.cpu_count(logical=True)} threads",
+        ),
+        row(
+            "Frequencia",
+            f"{cur_ghz:.2f} GHz agora" + (f" (base {base_ghz:.1f} GHz)" if base_ghz else ""),
+        ),
+        row(
+            "Memória RAM",
+            f"{_fmt_bytes(vmem.total)}"
             + (f" - {hw['mem_sticks']} pente(s)" if hw.get("mem_sticks") else "")
-            + (f" @ {hw['mem_speed']} MHz" if hw.get("mem_speed") else "")),
+            + (f" @ {hw['mem_speed']} MHz" if hw.get("mem_speed") else ""),
+        ),
         row("Memória em uso", f"{_fmt_bytes(vmem.used)} ({vmem.percent:.0f}%)"),
-        row("Arquivo de paginação",
-            f"{_fmt_bytes(swap.used)} / {_fmt_bytes(swap.total)}" if swap.total else "desativado"),
+        row(
+            "Arquivo de paginação",
+            f"{_fmt_bytes(swap.used)} / {_fmt_bytes(swap.total)}" if swap.total else "desativado",
+        ),
     ]
     if hw.get("board"):
         hardware.append(row("Placa-mae", hw["board"].strip()))
@@ -226,16 +260,18 @@ def list_processes(sort_by: str = "cpu", limit: int = 40) -> list[dict[str, Any]
             continue
         if name.lower() == "system idle process":
             continue
-        rows.append({
-            "pid": proc.pid,
-            "name": name,
-            "user": user,
-            "cpu": round(cpu, 1),
-            "cpuText": f"{cpu:.1f}%",
-            "memBytes": mem,
-            "memText": _fmt_bytes(mem),
-            "protected": _is_protected(name, proc.pid),
-        })
+        rows.append(
+            {
+                "pid": proc.pid,
+                "name": name,
+                "user": user,
+                "cpu": round(cpu, 1),
+                "cpuText": f"{cpu:.1f}%",
+                "memBytes": mem,
+                "memText": _fmt_bytes(mem),
+                "protected": _is_protected(name, proc.pid),
+            }
+        )
     key = "memBytes" if sort_by == "memory" else "cpu"
     rows.sort(key=lambda item: item[key], reverse=True)
     return rows[:limit]
@@ -315,17 +351,19 @@ def disks() -> dict[str, Any]:
             usage = psutil.disk_usage(part.mountpoint)
         except OSError:
             continue
-        volumes.append({
-            "device": part.device,
-            "fstype": part.fstype,
-            "total": usage.total,
-            "used": usage.used,
-            "free": usage.free,
-            "percent": usage.percent,
-            "totalText": _fmt_bytes(usage.total),
-            "usedText": _fmt_bytes(usage.used),
-            "freeText": _fmt_bytes(usage.free),
-        })
+        volumes.append(
+            {
+                "device": part.device,
+                "fstype": part.fstype,
+                "total": usage.total,
+                "used": usage.used,
+                "free": usage.free,
+                "percent": usage.percent,
+                "totalText": _fmt_bytes(usage.total),
+                "usedText": _fmt_bytes(usage.used),
+                "freeText": _fmt_bytes(usage.free),
+            }
+        )
     temp_dir = Path(os.environ.get("TEMP") or os.environ.get("TMP") or "/tmp")
     temp_size = _dir_size(temp_dir) if temp_dir.is_dir() else 0
     rb_size, rb_items = _recycle_bin_size()

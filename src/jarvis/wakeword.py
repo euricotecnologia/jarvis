@@ -18,16 +18,40 @@ if TYPE_CHECKING:
 # dedo: NADA que colida com palavra/nome comum (fora "jarbas"/"chaves"/"larvas"
 # etc., que geravam ativação falsa com a TV e conversa ao lado).
 _JARVIS_VARIANTS = {
-    "jarvis", "jarves", "jarvez", "jarviz", "jarvys",
-    "jervis", "djarvis", "tcharvis",
+    "jarvis",
+    "jarves",
+    "jarvez",
+    "jarviz",
+    "jarvys",
+    "jervis",
+    "djarvis",
+    "tcharvis",
 }
 # So faz fuzzy (1 edição) contra a palavra base, e so em tokens compridos.
 _FUZZY_MIN_LEN = 5
 # Ruidos/interjeicoes que o Whisper as vezes poe ANTES do nome ("é o Jarvis",
 # "ei Jarvis", "hmm Jarvis"). So esses valem como enfeite na frente.
 _LEADING_FILLER = {
-    "e", "o", "a", "ei", "oi", "ai", "ah", "eh", "he", "ho", "uh", "um",
-    "hm", "hmm", "opa", "ola", "ok", "entao", "ó", "é",
+    "e",
+    "o",
+    "a",
+    "ei",
+    "oi",
+    "ai",
+    "ah",
+    "eh",
+    "he",
+    "ho",
+    "uh",
+    "um",
+    "hm",
+    "hmm",
+    "opa",
+    "ola",
+    "ok",
+    "entao",
+    "ó",
+    "é",
 }
 
 
@@ -173,9 +197,7 @@ class WakeWordListener:
             return
         self._running = True
         self._paused.clear()
-        self._thread = threading.Thread(
-            target=self._run, daemon=True, name="jarvis-wakeword"
-        )
+        self._thread = threading.Thread(target=self._run, daemon=True, name="jarvis-wakeword")
         self._thread.start()
 
     def stop(self) -> None:
@@ -297,9 +319,7 @@ class WakeWordListener:
                     self._on_status("microfone ok, estou ouvindo.")
                 if text:
                     self._on_heard(text)
-                if not matches_wake_word(
-                    text, self.config.wake_word, at_start=True
-                ):
+                if not matches_wake_word(text, self.config.wake_word, at_start=True):
                     continue
 
                 # Palavra ouvida: pausa a escuta (a thread continua viva) e
@@ -310,14 +330,10 @@ class WakeWordListener:
                 if command and hasattr(self._voice, "transcribe"):
                     try:
                         better = self._voice.transcribe(audio)
-                        command = (
-                            command_after_wake_word(better, self.config.wake_word)
-                            or command
-                        )
+                        command = command_after_wake_word(better, self.config.wake_word) or command
                     except Exception:  # noqa: BLE001
                         pass
                 self._on_wake(command)
-
 
     def _is_voice(self, segment: list, np) -> bool:  # noqa: ANN001
         """Rejeita ventilador/clique de teclado antes de gastar o Whisper:

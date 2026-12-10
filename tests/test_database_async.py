@@ -29,12 +29,28 @@ class DatabaseAsyncTests(unittest.IsolatedAsyncioTestCase):
         tables = await self.db._fetchall("SELECT name FROM sqlite_master WHERE type='table'")
         table_names = {row["name"] for row in tables}
         expected = {
-            "conversations", "messages", "memories", "tool_executions",
-            "settings", "routines", "schedules", "contacts", "appointments",
-            "servers", "ai_agents", "communication_agents", "user_memories",
-            "user_behavior_profile", "user_behavior_logs", "assistant_persona",
-            "mcp_servers", "patients", "patient_records", "patient_files",
-            "providers", "schema_version"
+            "conversations",
+            "messages",
+            "memories",
+            "tool_executions",
+            "settings",
+            "routines",
+            "schedules",
+            "contacts",
+            "appointments",
+            "servers",
+            "ai_agents",
+            "communication_agents",
+            "user_memories",
+            "user_behavior_profile",
+            "user_behavior_logs",
+            "assistant_persona",
+            "mcp_servers",
+            "patients",
+            "patient_records",
+            "patient_files",
+            "providers",
+            "schema_version",
         }
         for t in expected:
             self.assertIn(t, table_names, f"Tabela {t} não foi criada")
@@ -60,9 +76,7 @@ class DatabaseAsyncTests(unittest.IsolatedAsyncioTestCase):
     async def test_session_commits_on_success(self) -> None:
         """Transação commitada com sucesso persiste dados."""
         async with self.db.session_async() as conn:
-            await conn.execute(
-                "INSERT INTO conversations(title) VALUES (?)", ("Teste Commit",)
-            )
+            await conn.execute("INSERT INTO conversations(title) VALUES (?)", ("Teste Commit",))
             # Adicionar mensagem para que a conversa apareça na lista (turns > 0)
             cursor = await conn.execute("SELECT last_insert_rowid()")
             row = await cursor.fetchone()
@@ -127,7 +141,9 @@ class DatabaseAsyncTests(unittest.IsolatedAsyncioTestCase):
         conv_id = await self.db.create_conversation_async("Transcript Test")
         await self.db.add_message_async(conv_id, Message(role="user", content="Pergunta"))
         # Message não tem provider/model - são salvos no banco via add_message
-        await self.db.add_message_async(conv_id, Message(role="assistant", content="Resposta"), provider="openai", model="gpt-4")
+        await self.db.add_message_async(
+            conv_id, Message(role="assistant", content="Resposta"), provider="openai", model="gpt-4"
+        )
 
         transcript = await self.db.conversation_transcript_async(conv_id)
         self.assertEqual(len(transcript), 2)
@@ -173,7 +189,9 @@ class DatabaseAsyncTests(unittest.IsolatedAsyncioTestCase):
     # Rotinas
     # ------------------------------------------------------------------ #
     async def test_save_and_list_routines(self) -> None:
-        routine = Routine(name="Rotina Teste", description="Desc", steps=("passo1", "passo2"), enabled=True)
+        routine = Routine(
+            name="Rotina Teste", description="Desc", steps=("passo1", "passo2"), enabled=True
+        )
         rid = await self.db.save_routine_async(routine)
         self.assertIsInstance(rid, int)
 
@@ -199,7 +217,9 @@ class DatabaseAsyncTests(unittest.IsolatedAsyncioTestCase):
         rid = await self.db.save_routine_async(routine)
 
         # Dataclasses frozen - criar nova instância com ID
-        updated_routine = Routine(id=rid, name="Atualizada", steps=("b", "c"), description="", enabled=True)
+        updated_routine = Routine(
+            id=rid, name="Atualizada", steps=("b", "c"), description="", enabled=True
+        )
         new_id = await self.db.save_routine_async(updated_routine)
         self.assertEqual(new_id, rid)
 
@@ -237,7 +257,14 @@ class DatabaseAsyncTests(unittest.IsolatedAsyncioTestCase):
     # Contatos
     # ------------------------------------------------------------------ #
     async def test_contact_crud(self) -> None:
-        contact = Contact(name="João", phone="123", email="joao@test.com", birthday="1990-01-01", notes="amigo", tags="trabalho")
+        contact = Contact(
+            name="João",
+            phone="123",
+            email="joao@test.com",
+            birthday="1990-01-01",
+            notes="amigo",
+            tags="trabalho",
+        )
         cid = await self.db.save_contact_async(contact)
         self.assertIsInstance(cid, int)
 
@@ -251,8 +278,13 @@ class DatabaseAsyncTests(unittest.IsolatedAsyncioTestCase):
 
         # Update - criar nova instância com ID (dataclass frozen)
         updated_contact = Contact(
-            id=cid, name="João", phone="456", email="joao@test.com",
-            birthday="1990-01-01", notes="amigo", tags="trabalho"
+            id=cid,
+            name="João",
+            phone="456",
+            email="joao@test.com",
+            birthday="1990-01-01",
+            notes="amigo",
+            tags="trabalho",
         )
         await self.db.save_contact_async(updated_contact)
         got = await self.db.get_contact_async(cid)
@@ -262,8 +294,12 @@ class DatabaseAsyncTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(await self.db.list_contacts_async()), 0)
 
     async def test_find_contacts(self) -> None:
-        await self.db.save_contact_async(Contact(name="Maria Silva", phone="111", email="maria@test.com"))
-        await self.db.save_contact_async(Contact(name="José Santos", phone="222", email="jose@test.com"))
+        await self.db.save_contact_async(
+            Contact(name="Maria Silva", phone="111", email="maria@test.com")
+        )
+        await self.db.save_contact_async(
+            Contact(name="José Santos", phone="222", email="jose@test.com")
+        )
 
         results = await self.db.find_contacts_async("Maria")
         self.assertEqual(len(results), 1)
@@ -276,8 +312,14 @@ class DatabaseAsyncTests(unittest.IsolatedAsyncioTestCase):
     # Compromissos
     # ------------------------------------------------------------------ #
     async def test_appointment_crud(self) -> None:
-        appt = Appointment(title="Reunião", start_at="2025-01-15T10:00:00", end_at="2025-01-15T11:00:00",
-                          location="Sala 1", notes="Importante", reminder_minutes=15)
+        appt = Appointment(
+            title="Reunião",
+            start_at="2025-01-15T10:00:00",
+            end_at="2025-01-15T11:00:00",
+            location="Sala 1",
+            notes="Importante",
+            reminder_minutes=15,
+        )
         aid = await self.db.save_appointment_async(appt)
         self.assertIsInstance(aid, int)
 
@@ -297,7 +339,9 @@ class DatabaseAsyncTests(unittest.IsolatedAsyncioTestCase):
     # Servidores
     # ------------------------------------------------------------------ #
     async def test_server_crud(self) -> None:
-        server = Server(alias="prod", host="1.2.3.4", user="root", port=22, auth="key", key_path="/path/key")
+        server = Server(
+            alias="prod", host="1.2.3.4", user="root", port=22, auth="key", key_path="/path/key"
+        )
         sid = await self.db.save_server_async(server)
         self.assertIsInstance(sid, int)
 
@@ -316,13 +360,15 @@ class DatabaseAsyncTests(unittest.IsolatedAsyncioTestCase):
     # Memórias do Usuário
     # ------------------------------------------------------------------ #
     async def test_user_memory_crud(self) -> None:
-        mem_id = await self.db.save_user_memory_async({
-            "category": "preferencia",
-            "key": "test_key",
-            "content": "O usuário gosta de café",
-            "confidence": 0.9,
-            "source": "chat"
-        })
+        mem_id = await self.db.save_user_memory_async(
+            {
+                "category": "preferencia",
+                "key": "test_key",
+                "content": "O usuário gosta de café",
+                "confidence": 0.9,
+                "source": "chat",
+            }
+        )
         self.assertIsInstance(mem_id, int)
 
         memories = await self.db.list_user_memories_async()
@@ -330,13 +376,15 @@ class DatabaseAsyncTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(memories[0]["content"], "O usuário gosta de café")
 
         # Update via mesmo key
-        mem_id2 = await self.db.save_user_memory_async({
-            "category": "preferencia",
-            "key": "test_key",
-            "content": "O usuário AMA café",
-            "confidence": 0.95,
-            "source": "chat"
-        })
+        mem_id2 = await self.db.save_user_memory_async(
+            {
+                "category": "preferencia",
+                "key": "test_key",
+                "content": "O usuário AMA café",
+                "confidence": 0.95,
+                "source": "chat",
+            }
+        )
         self.assertEqual(mem_id2, mem_id)  # Mesmo ID
 
         memories = await self.db.list_user_memories_async()
@@ -347,15 +395,21 @@ class DatabaseAsyncTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(await self.db.list_user_memories_async()), 0)
 
     async def test_search_user_memories(self) -> None:
-        await self.db.save_user_memory_async({"category": "fato", "key": "k1", "content": "Projeto Alpha em Python"})
-        await self.db.save_user_memory_async({"category": "fato", "key": "k2", "content": "Projeto Beta em Rust"})
+        await self.db.save_user_memory_async(
+            {"category": "fato", "key": "k1", "content": "Projeto Alpha em Python"}
+        )
+        await self.db.save_user_memory_async(
+            {"category": "fato", "key": "k2", "content": "Projeto Beta em Rust"}
+        )
 
         results = await self.db.search_user_memories_async("Python")
         self.assertEqual(len(results), 1)
         self.assertIn("Python", results[0]["content"])
 
     async def test_increment_memory_access(self) -> None:
-        mem_id = await self.db.save_user_memory_async({"category": "fato", "key": "k1", "content": "Teste"})
+        mem_id = await self.db.save_user_memory_async(
+            {"category": "fato", "key": "k1", "content": "Teste"}
+        )
         await self.db.increment_memory_access_async([mem_id])
         mem = await self.db.get_user_memory_async(mem_id)
         self.assertEqual(mem["access_count"], 1)
@@ -384,13 +438,15 @@ class DatabaseAsyncTests(unittest.IsolatedAsyncioTestCase):
         persona = await self.db.get_assistant_persona_async()
         self.assertEqual(persona["name"], "Jarvis")  # Default
 
-        await self.db.save_assistant_persona_async({
-            "name": "SKYNET",
-            "personality": "Sério",
-            "tone": "Formal",
-            "accent": "Inglês",
-            "custom_instructions": "Seja direto"
-        })
+        await self.db.save_assistant_persona_async(
+            {
+                "name": "SKYNET",
+                "personality": "Sério",
+                "tone": "Formal",
+                "accent": "Inglês",
+                "custom_instructions": "Seja direto",
+            }
+        )
         persona = await self.db.get_assistant_persona_async()
         self.assertEqual(persona["name"], "SKYNET")
         self.assertEqual(persona["personality"], "Sério")
@@ -399,13 +455,15 @@ class DatabaseAsyncTests(unittest.IsolatedAsyncioTestCase):
     # MCP Servers
     # ------------------------------------------------------------------ #
     async def test_mcp_server_crud(self) -> None:
-        sid = await self.db.save_mcp_server_async({
-            "name": "server1",
-            "command": "python",
-            "args": '["-m", "server"]',
-            "env_vars": '{"KEY": "value"}',
-            "enabled": True
-        })
+        sid = await self.db.save_mcp_server_async(
+            {
+                "name": "server1",
+                "command": "python",
+                "args": '["-m", "server"]',
+                "env_vars": '{"KEY": "value"}',
+                "enabled": True,
+            }
+        )
         self.assertIsInstance(sid, int)
 
         servers = await self.db.list_mcp_servers_async()
@@ -419,14 +477,16 @@ class DatabaseAsyncTests(unittest.IsolatedAsyncioTestCase):
     # Pacientes (Setor Saúde)
     # ------------------------------------------------------------------ #
     async def test_patient_crud(self) -> None:
-        pid = await self.db.save_patient_async({
-            "name": "Paciente Teste",
-            "birthdate": "1980-05-15",
-            "sex": "M",
-            "phone": "11999999999",
-            "email": "paciente@test.com",
-            "document": "12345678900",
-        })
+        pid = await self.db.save_patient_async(
+            {
+                "name": "Paciente Teste",
+                "birthdate": "1980-05-15",
+                "sex": "M",
+                "phone": "11999999999",
+                "email": "paciente@test.com",
+                "document": "12345678900",
+            }
+        )
         self.assertIsInstance(pid, int)
 
         patients = await self.db.list_patients_async()
@@ -446,14 +506,16 @@ class DatabaseAsyncTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_patient_records(self) -> None:
         pid = await self.db.save_patient_async({"name": "Paciente Com Registro"})
-        rid = await self.db.save_patient_record_async({
-            "patient_id": pid,
-            "kind": "consulta",
-            "title": "Consulta Inicial",
-            "body": "Paciente relata dor...",
-            "occurred_at": "2025-01-15T10:00:00",
-            "vitals": "PA 120/80"
-        })
+        rid = await self.db.save_patient_record_async(
+            {
+                "patient_id": pid,
+                "kind": "consulta",
+                "title": "Consulta Inicial",
+                "body": "Paciente relata dor...",
+                "occurred_at": "2025-01-15T10:00:00",
+                "vitals": "PA 120/80",
+            }
+        )
         self.assertIsInstance(rid, int)
 
         records = await self.db.list_patient_records_async(pid)
@@ -483,6 +545,7 @@ class DatabaseAsyncTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_concurrent_writes_different_tables(self) -> None:
         """Escritas em tabelas diferentes podem ocorrer concorrentemente."""
+
         async def write_contact(i):
             return await self.db.save_contact_async(Contact(name=f"Contato {i}"))
 
@@ -495,6 +558,7 @@ class DatabaseAsyncTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_concurrent_writes_same_table_serialized(self) -> None:
         """Escritas na mesma tabela são serializadas (single-writer SQLite)."""
+
         async def write_conv(i):
             return await self.db.create_conversation_async(f"Conv {i}")
 
@@ -567,6 +631,7 @@ class DatabaseAsyncTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_sync_wrapper_list_conversations(self) -> None:
         import warnings
+
         await self.db.create_conversation_async("Async Conv")
         await self.db.add_message_async(1, Message(role="user", content="x"))
 

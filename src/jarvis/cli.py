@@ -34,10 +34,7 @@ def build_parser() -> argparse.ArgumentParser:
 def _print_providers(config: AppConfig) -> None:
     print("PROVEDOR     ATIVO  TIPO              MODELO")
     for item in config.providers.values():
-        print(
-            f"{item.name:<12} {'sim' if item.enabled else 'nao':<6} "
-            f"{item.kind:<17} {item.model}"
-        )
+        print(f"{item.name:<12} {'sim' if item.enabled else 'nao':<6} {item.kind:<17} {item.model}")
 
 
 async def _doctor(config: AppConfig) -> int:
@@ -63,9 +60,7 @@ async def _chat(config: AppConfig, prompt: str | None, provider: str | None) -> 
     conversation_id: int | None = None
 
     async def confirm(description: str) -> bool:
-        answer = await asyncio.to_thread(
-            input, f"\n[confirmar] {description}\nAprovar? (s/N) "
-        )
+        answer = await asyncio.to_thread(input, f"\n[confirmar] {description}\nAprovar? (s/N) ")
         return answer.strip().lower() in {"s", "sim", "y", "yes"}
 
     def on_event(kind: str, message: str) -> None:

@@ -123,17 +123,27 @@ class EventBus:
     def subscribe(self, event_type: str, handler: EventHandler) -> None:
         """Registra um handler para um tipo de evento."""
         if self._shutdown:
-            raise RuntimeError("EventBus já finalizado — não é possível registrar handlers após shutdown()")
+            raise RuntimeError(
+                "EventBus já finalizado — não é possível registrar handlers após shutdown()"
+            )
         with self._lock:
             self._subscribers[event_type].append(handler)
-        _logger.debug("EventBus: handler registrado para evento '%s' (total: %d)", event_type, len(self._subscribers[event_type]))
+        _logger.debug(
+            "EventBus: handler registrado para evento '%s' (total: %d)",
+            event_type,
+            len(self._subscribers[event_type]),
+        )
 
     def unsubscribe(self, event_type: str, handler: EventHandler) -> None:
         """Remove um handler registrado."""
         with self._lock:
             if handler in self._subscribers[event_type]:
                 self._subscribers[event_type].remove(handler)
-                _logger.debug("EventBus: handler removido do evento '%s' (restantes: %d)", event_type, len(self._subscribers[event_type]))
+                _logger.debug(
+                    "EventBus: handler removido do evento '%s' (restantes: %d)",
+                    event_type,
+                    len(self._subscribers[event_type]),
+                )
 
     async def publish(self, event: Event | str, payload: Any = None) -> None:
         """
@@ -146,7 +156,9 @@ class EventBus:
         Erros em handlers individuais não interrompem outros handlers.
         """
         if self._shutdown:
-            raise RuntimeError("EventBus já finalizado — não é possível publicar eventos após shutdown()")
+            raise RuntimeError(
+                "EventBus já finalizado — não é possível publicar eventos após shutdown()"
+            )
 
         # Detecta qual API está sendo usada
         if isinstance(event, Event):
@@ -159,10 +171,16 @@ class EventBus:
             handlers = list(self._subscribers.get(event_obj.type, []))
 
         if not handlers:
-            _logger.debug("EventBus: publicando evento '%s' sem subscribers (payload: %s)", event_obj.type, event_obj.payload)
+            _logger.debug(
+                "EventBus: publicando evento '%s' sem subscribers (payload: %s)",
+                event_obj.type,
+                event_obj.payload,
+            )
             return
 
-        _logger.debug("EventBus: publicando evento '%s' para %d handler(s)", event_obj.type, len(handlers))
+        _logger.debug(
+            "EventBus: publicando evento '%s' para %d handler(s)", event_obj.type, len(handlers)
+        )
         for handler in handlers:
             try:
                 # Para compatibilidade retroativa, passa payload (dict) ao handler
@@ -171,7 +189,9 @@ class EventBus:
                 if asyncio.iscoroutine(result):
                     await result
             except Exception as e:
-                _logger.warning("EventBus: erro no handler do evento '%s': %s", event_obj.type, e, exc_info=True)
+                _logger.warning(
+                    "EventBus: erro no handler do evento '%s': %s", event_obj.type, e, exc_info=True
+                )
 
     def publish_threadsafe(self, event: Event | str, payload: Any = None) -> None:
         """
@@ -184,7 +204,9 @@ class EventBus:
         Deve ser chamado após set_loop() ter sido chamado com o event loop principal.
         """
         if self._shutdown:
-            raise RuntimeError("EventBus já finalizado — não é possível publicar eventos thread-safe após shutdown()")
+            raise RuntimeError(
+                "EventBus já finalizado — não é possível publicar eventos thread-safe após shutdown()"
+            )
 
         # Detecta qual API está sendo usada
         if isinstance(event, Event):
@@ -197,12 +219,17 @@ class EventBus:
         if self._loop and self._loop.is_running():
             asyncio.run_coroutine_threadsafe(self.publish(event_obj), self._loop)
         else:
-            _logger.warning("EventBus: publish_threadsafe ignorado para '%s' — loop não configurado ou não está rodando", event_obj.type)
+            _logger.warning(
+                "EventBus: publish_threadsafe ignorado para '%s' — loop não configurado ou não está rodando",
+                event_obj.type,
+            )
 
     def set_loop(self, loop: asyncio.AbstractEventLoop) -> None:
         """Define o event loop principal para publicação thread-safe."""
         if self._shutdown:
-            raise RuntimeError("EventBus já finalizado — não é possível configurar loop após shutdown()")
+            raise RuntimeError(
+                "EventBus já finalizado — não é possível configurar loop após shutdown()"
+            )
         self._loop = loop
         _logger.debug("EventBus: event loop configurado para publish_threadsafe")
 
@@ -231,7 +258,11 @@ class EventBus:
             event_type_count = len(self._subscribers)
             self._subscribers.clear()
             self._loop = None
-        _logger.info("EventBus: shutdown completo — %d evento(s), %d handler(s) removidos", event_type_count, subscriber_count)
+        _logger.info(
+            "EventBus: shutdown completo — %d evento(s), %d handler(s) removidos",
+            event_type_count,
+            subscriber_count,
+        )
 
 
 # Instância global (singleton de processo) — mantida para compatibilidade
@@ -268,6 +299,7 @@ def register_event_bus_in_container(
 @dataclass(frozen=True, slots=True)
 class UserMessageEvent(Event):
     """Evento: mensagem do usuário recebida."""
+
     type: str = "user.message"
     content: str = ""
     conversation_id: int | None = None
@@ -276,6 +308,7 @@ class UserMessageEvent(Event):
 @dataclass(frozen=True, slots=True)
 class AssistantResponseEvent(Event):
     """Evento: resposta do assistente gerada."""
+
     type: str = "assistant.response"
     content: str = ""
     conversation_id: int | None = None
@@ -285,6 +318,7 @@ class AssistantResponseEvent(Event):
 @dataclass(frozen=True, slots=True)
 class ToolExecutedEvent(Event):
     """Evento: ferramenta executada com sucesso."""
+
     type: str = "tool.executed"
     tool_name: str = ""
     arguments: dict[str, Any] = field(default_factory=dict)
@@ -295,6 +329,7 @@ class ToolExecutedEvent(Event):
 @dataclass(frozen=True, slots=True)
 class ToolErrorEvent(Event):
     """Evento: erro na execução de ferramenta."""
+
     type: str = "tool.error"
     tool_name: str = ""
     arguments: dict[str, Any] = field(default_factory=dict)
@@ -305,6 +340,7 @@ class ToolErrorEvent(Event):
 @dataclass(frozen=True, slots=True)
 class CognitionUpdatedEvent(Event):
     """Evento: estado cognitivo atualizado."""
+
     type: str = "cognition.updated"
     context_summary: str = ""
     active_goals: tuple[str, ...] = ()
@@ -313,6 +349,7 @@ class CognitionUpdatedEvent(Event):
 @dataclass(frozen=True, slots=True)
 class VoiceSTTResultEvent(Event):
     """Evento: resultado de Speech-to-Text."""
+
     type: str = "voice.stt_result"
     text: str = ""
     confidence: float = 0.0
@@ -322,6 +359,7 @@ class VoiceSTTResultEvent(Event):
 @dataclass(frozen=True, slots=True)
 class VoiceTTSStartEvent(Event):
     """Evento: início de Text-to-Speech."""
+
     type: str = "voice.tts_start"
     text: str = ""
     voice: str | None = None
@@ -330,6 +368,7 @@ class VoiceTTSStartEvent(Event):
 @dataclass(frozen=True, slots=True)
 class TelemetrySampleEvent(Event):
     """Evento: amostra de telemetria."""
+
     type: str = "telemetry.sample"
     metrics: dict[str, float] = field(default_factory=dict)
 
@@ -337,6 +376,7 @@ class TelemetrySampleEvent(Event):
 @dataclass(frozen=True, slots=True)
 class RoutineTriggeredEvent(Event):
     """Evento: rotina disparada."""
+
     type: str = "routine.triggered"
     routine_id: int = 0
     routine_name: str = ""
@@ -346,6 +386,7 @@ class RoutineTriggeredEvent(Event):
 @dataclass(frozen=True, slots=True)
 class ScheduleDueEvent(Event):
     """Evento: agendamento vencido."""
+
     type: str = "schedule.due"
     schedule_id: int = 0
     routine_id: int = 0
@@ -354,6 +395,7 @@ class ScheduleDueEvent(Event):
 @dataclass(frozen=True, slots=True)
 class MCPToolDiscoveredEvent(Event):
     """Evento: ferramenta MCP descoberta."""
+
     type: str = "mcp.tool_discovered"
     server_name: str = ""
     tool_name: str = ""
@@ -363,6 +405,7 @@ class MCPToolDiscoveredEvent(Event):
 @dataclass(frozen=True, slots=True)
 class ConfigChangedEvent(Event):
     """Evento: configuração alterada."""
+
     type: str = "config.changed"
     key: str = ""
     old_value: Any = None
@@ -377,6 +420,7 @@ class ConfigChangedEvent(Event):
 @dataclass(frozen=True, slots=True)
 class AssistantInitializedEvent(Event):
     """Evento: assistente inicializado."""
+
     type: str = "assistant.initialized"
     version: str = ""
 
@@ -384,6 +428,7 @@ class AssistantInitializedEvent(Event):
 @dataclass(frozen=True, slots=True)
 class AssistantConversationStartedEvent(Event):
     """Evento: conversa iniciada."""
+
     type: str = "assistant.conversation.started"
     conversation_id: int = 0
 
@@ -391,6 +436,7 @@ class AssistantConversationStartedEvent(Event):
 @dataclass(frozen=True, slots=True)
 class AssistantUserMessageReceivedEvent(Event):
     """Evento: mensagem do usuário recebida na conversa."""
+
     type: str = "assistant.user_message.received"
     conversation_id: int = 0
     content: str = ""
@@ -399,6 +445,7 @@ class AssistantUserMessageReceivedEvent(Event):
 @dataclass(frozen=True, slots=True)
 class AssistantResponseStartedEvent(Event):
     """Evento: geração de resposta iniciada."""
+
     type: str = "assistant.response.started"
     conversation_id: int = 0
 
@@ -406,6 +453,7 @@ class AssistantResponseStartedEvent(Event):
 @dataclass(frozen=True, slots=True)
 class AssistantResponseCompletedEvent(Event):
     """Evento: geração de resposta concluída."""
+
     type: str = "assistant.response.completed"
     conversation_id: int = 0
     duration_ms: float = 0.0
@@ -415,6 +463,7 @@ class AssistantResponseCompletedEvent(Event):
 @dataclass(frozen=True, slots=True)
 class AssistantToolExecutingEvent(Event):
     """Evento: execução de ferramenta iniciada."""
+
     type: str = "assistant.tool.executing"
     conversation_id: int = 0
     tool_name: str = ""
@@ -424,6 +473,7 @@ class AssistantToolExecutingEvent(Event):
 @dataclass(frozen=True, slots=True)
 class AssistantToolCompletedEvent(Event):
     """Evento: execução de ferramenta concluída."""
+
     type: str = "assistant.tool.completed"
     conversation_id: int = 0
     tool_name: str = ""
@@ -433,6 +483,7 @@ class AssistantToolCompletedEvent(Event):
 @dataclass(frozen=True, slots=True)
 class AssistantToolFailedEvent(Event):
     """Evento: execução de ferramenta falhou."""
+
     type: str = "assistant.tool.failed"
     conversation_id: int = 0
     tool_name: str = ""
@@ -443,6 +494,7 @@ class AssistantToolFailedEvent(Event):
 @dataclass(frozen=True, slots=True)
 class AssistantConversationEndedEvent(Event):
     """Evento: conversa encerrada."""
+
     type: str = "assistant.conversation.ended"
     conversation_id: int = 0
     duration_ms: float = 0.0
@@ -452,6 +504,7 @@ class AssistantConversationEndedEvent(Event):
 @dataclass(frozen=True, slots=True)
 class AssistantShutdownEvent(Event):
     """Evento: assistente desligado."""
+
     type: str = "assistant.shutdown"
 
 

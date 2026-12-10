@@ -66,9 +66,7 @@ class SearchTests(unittest.TestCase):
     def test_search_in_files_finds_line(self) -> None:
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as directory:
             root = Path(directory)
-            (root / "notas.md").write_text(
-                "linha um\nsegredo aqui\nlinha tres\n", encoding="utf-8"
-            )
+            (root / "notas.md").write_text("linha um\nsegredo aqui\nlinha tres\n", encoding="utf-8")
             result = search_in_files(str(root), "segredo")
         self.assertTrue(result["ok"])
         self.assertEqual(result["matches"][0]["line"], 2)

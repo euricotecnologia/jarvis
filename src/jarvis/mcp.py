@@ -135,9 +135,7 @@ class MCPClient:
         tools = result.get("tools", []) if isinstance(result, dict) else []
         return [t for t in tools if isinstance(t, dict) and t.get("name")]
 
-    def call_tool(
-        self, name: str, arguments: dict[str, Any], *, timeout: float = 90.0
-    ) -> str:
+    def call_tool(self, name: str, arguments: dict[str, Any], *, timeout: float = 90.0) -> str:
         result = self._request(
             "tools/call", {"name": name, "arguments": arguments or {}}, timeout=timeout
         )
@@ -153,9 +151,7 @@ class MCPClient:
                     pieces.append(str(res.get("text") or res.get("uri") or res))
                 else:
                     pieces.append(json.dumps(block, ensure_ascii=False))
-        text = "\n".join(p for p in pieces if p).strip() or json.dumps(
-            result, ensure_ascii=False
-        )
+        text = "\n".join(p for p in pieces if p).strip() or json.dumps(result, ensure_ascii=False)
         if result.get("isError"):
             return f"[o servidor MCP reportou erro] {text}"
         return text
@@ -246,8 +242,7 @@ class DynamicMCPTool(Tool):
         self.remote_name = str(tool.get("name"))
         self.name = _tool_id(server, self.remote_name)
         self.description = (
-            f"[MCP:{server}] "
-            + str(tool.get("description") or f"ferramenta {self.remote_name}")
+            f"[MCP:{server}] " + str(tool.get("description") or f"ferramenta {self.remote_name}")
         )[:900]
         schema = tool.get("inputSchema") or {"type": "object", "properties": {}}
         if not isinstance(schema, dict) or schema.get("type") != "object":
@@ -272,7 +267,8 @@ class DynamicMCPTool(Tool):
             return ToolResult.failure(str(exc))
         limit = getattr(ctx.config, "max_output_chars", 12000)
         return ToolResult(
-            ok=True, content=text[:limit],
+            ok=True,
+            content=text[:limit],
             display=f"{self.server_name}:{self.remote_name}",
         )
 
@@ -311,7 +307,9 @@ class MCPManager:
                     client = self._client_for(server)
                     for meta in client.list_tools():
                         tools.append(DynamicMCPTool(self, name, meta))
-                    self._status[name] = f"ok ({sum(1 for t in tools if isinstance(t, DynamicMCPTool) and t.server_name == name)} ferramentas)"
+                    self._status[name] = (
+                        f"ok ({sum(1 for t in tools if isinstance(t, DynamicMCPTool) and t.server_name == name)} ferramentas)"
+                    )
                 except MCPError as exc:
                     self._status[name] = f"falhou: {exc}"
                 except Exception as exc:  # noqa: BLE001
@@ -351,8 +349,7 @@ class MCPManager:
                 "server": name,
                 "serverInfo": info,
                 "tools": [
-                    {"name": t.get("name"), "description": t.get("description", "")}
-                    for t in tools
+                    {"name": t.get("name"), "description": t.get("description", "")} for t in tools
                 ],
             }
         except MCPError as exc:

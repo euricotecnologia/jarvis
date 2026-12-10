@@ -29,7 +29,7 @@ class TestContainerSecurity(IsolatedAsyncioTestCase):
                     kind="openai",
                     model="test-model",
                     enabled=True,
-                    base_url="http://localhost:1234"
+                    base_url="http://localhost:1234",
                 )
             },
             agent=AgentConfig(enabled=False),
@@ -58,7 +58,9 @@ class TestContainerSecurity(IsolatedAsyncioTestCase):
                 # Deve ainda falhar porque CORE_SERVICES é imutável e verificado
                 with self.assertRaises(RuntimeError) as cm:
                     child.register(service_type, factory, singleton=True)
-                self.assertIn(f"Override de '{service_type.__name__}' não permitido", str(cm.exception))
+                self.assertIn(
+                    f"Override de '{service_type.__name__}' não permitido", str(cm.exception)
+                )
 
     def test_core_services_immutable_after_registration(self) -> None:
         """CORE_SERVICES deve ser imutável após registro (frozenset)."""
@@ -111,7 +113,9 @@ class TestContainerSecurity(IsolatedAsyncioTestCase):
         self.assertIn(ToolRegistry, Container._CORE_SERVICES)
 
         # Limpa para não afetar outros testes (cria novo frozenset sem o serviço)
-        Container._CORE_SERVICES = frozenset(s for s in Container._CORE_SERVICES if s != ToolRegistry)
+        Container._CORE_SERVICES = frozenset(
+            s for s in Container._CORE_SERVICES if s != ToolRegistry
+        )
         Container._OVERRIDE_BLOCKED.discard(ToolRegistry)
 
     def test_get_blocked_services_combines_both_sources(self) -> None:
@@ -133,7 +137,9 @@ class TestContainerSecurity(IsolatedAsyncioTestCase):
 
         # Deve conseguir registrar todos os serviços core
         root.register(Database, lambda c: Database(Path("data/test.db")), singleton=True)
-        root.register(CognitiveEngine, lambda c: CognitiveEngine(c.resolve(Database)), singleton=True)
+        root.register(
+            CognitiveEngine, lambda c: CognitiveEngine(c.resolve(Database)), singleton=True
+        )
         root.register(MCPManager, lambda c: MCPManager(c.resolve(Database)), singleton=True)
         root.register(EventBus, lambda c: EventBus(), singleton=True)
 
@@ -178,4 +184,5 @@ from jarvis.router import ModelRouter
 
 if __name__ == "__main__":
     import unittest
+
     unittest.main()

@@ -39,7 +39,7 @@ class TestContainerDatabaseRegistration(IsolatedAsyncioTestCase):
                     kind="openai",
                     model="test-model",
                     enabled=True,
-                    base_url="http://localhost:1234"
+                    base_url="http://localhost:1234",
                 )
             },
             agent=AgentConfig(enabled=False),
@@ -109,7 +109,7 @@ class TestContainerCognitiveEngineRegistration(IsolatedAsyncioTestCase):
                     kind="openai",
                     model="test-model",
                     enabled=True,
-                    base_url="http://localhost:1234"
+                    base_url="http://localhost:1234",
                 )
             },
             agent=AgentConfig(enabled=False),
@@ -182,7 +182,7 @@ class TestContainerMCPManagerRegistration(IsolatedAsyncioTestCase):
                     kind="openai",
                     model="test-model",
                     enabled=True,
-                    base_url="http://localhost:1234"
+                    base_url="http://localhost:1234",
                 )
             },
             agent=AgentConfig(enabled=False),
@@ -253,7 +253,7 @@ class TestApplicationContainerFullRegistration(IsolatedAsyncioTestCase):
                     kind="openai",
                     model="test-model",
                     enabled=True,
-                    base_url="http://localhost:1234"
+                    base_url="http://localhost:1234",
                 )
             },
             agent=AgentConfig(enabled=False),
@@ -357,7 +357,7 @@ class TestContainerChildInheritance(IsolatedAsyncioTestCase):
                     kind="openai",
                     model="test-model",
                     enabled=True,
-                    base_url="http://localhost:1234"
+                    base_url="http://localhost:1234",
                 )
             },
             agent=AgentConfig(enabled=False),
@@ -469,7 +469,7 @@ class TestContainerRegistrationIdempotency(IsolatedAsyncioTestCase):
                     kind="openai",
                     model="test-model",
                     enabled=True,
-                    base_url="http://localhost:1234"
+                    base_url="http://localhost:1234",
                 )
             },
             agent=AgentConfig(enabled=False),
@@ -500,7 +500,7 @@ class TestContainerRegistrationIdempotency(IsolatedAsyncioTestCase):
                     kind="openai",
                     model="test-model",
                     enabled=True,
-                    base_url="http://localhost:1234"
+                    base_url="http://localhost:1234",
                 )
             },
             agent=AgentConfig(enabled=False),
@@ -559,7 +559,7 @@ class TestDatabaseLifecycle(IsolatedAsyncioTestCase):
                     kind="openai",
                     model="test-model",
                     enabled=True,
-                    base_url="http://localhost:1234"
+                    base_url="http://localhost:1234",
                 )
             },
             agent=AgentConfig(enabled=False),
@@ -606,7 +606,7 @@ class TestCognitiveEngineMCPManagerLifecycle(IsolatedAsyncioTestCase):
                     kind="openai",
                     model="test-model",
                     enabled=True,
-                    base_url="http://localhost:1234"
+                    base_url="http://localhost:1234",
                 )
             },
             agent=AgentConfig(enabled=False),
@@ -619,8 +619,8 @@ class TestCognitiveEngineMCPManagerLifecycle(IsolatedAsyncioTestCase):
 
         cog = container.resolve(CognitiveEngine)
         # Não tem método close/shutdown - apenas referências
-        self.assertFalse(hasattr(cog, 'close'))
-        self.assertFalse(hasattr(cog, 'shutdown'))
+        self.assertFalse(hasattr(cog, "close"))
+        self.assertFalse(hasattr(cog, "shutdown"))
 
     @patch("jarvis.mcp.MCPManager.shutdown")
     def test_mcp_manager_has_shutdown(self, mock_shutdown) -> None:
@@ -649,7 +649,7 @@ class TestContainerResolutionPerformance(IsolatedAsyncioTestCase):
                     kind="openai",
                     model="test-model",
                     enabled=True,
-                    base_url="http://localhost:1234"
+                    base_url="http://localhost:1234",
                 )
             },
             agent=AgentConfig(enabled=False),
@@ -676,6 +676,7 @@ class TestContainerResolutionPerformance(IsolatedAsyncioTestCase):
     def test_resolution_is_fast(self) -> None:
         """Resolução deve ser rápida (apenas lookup em dict)."""
         import time
+
         config = self._minimal_app_config()
         container = create_application_container(config)
 
@@ -711,7 +712,7 @@ class TestContainerChildDatabaseOverrideBlocking(IsolatedAsyncioTestCase):
                     kind="openai",
                     model="test-model",
                     enabled=True,
-                    base_url="http://localhost:1234"
+                    base_url="http://localhost:1234",
                 )
             },
             agent=AgentConfig(enabled=False),
@@ -782,7 +783,7 @@ class TestContainerChildLegitimateOverrides(IsolatedAsyncioTestCase):
                     kind="openai",
                     model="test-model",
                     enabled=True,
-                    base_url="http://localhost:1234"
+                    base_url="http://localhost:1234",
                 )
             },
             agent=AgentConfig(enabled=False),
@@ -857,7 +858,9 @@ class TestContainerChildLegitimateOverrides(IsolatedAsyncioTestCase):
         with self.assertRaises(RuntimeError) as cm:
             child.register(CognitiveEngine, custom_cog_factory, singleton=True)
 
-        self.assertIn("Override de 'CognitiveEngine' não permitido em child container", str(cm.exception))
+        self.assertIn(
+            "Override de 'CognitiveEngine' não permitido em child container", str(cm.exception)
+        )
 
         # Herança normal continua funcionando
         cog_child = child.resolve(CognitiveEngine)
@@ -880,7 +883,9 @@ class TestContainerChildLegitimateOverrides(IsolatedAsyncioTestCase):
         with self.assertRaises(RuntimeError) as cm:
             child.register(MCPManager, custom_mcp_factory, singleton=True)
 
-        self.assertIn("Override de 'MCPManager' não permitido em child container", str(cm.exception))
+        self.assertIn(
+            "Override de 'MCPManager' não permitido em child container", str(cm.exception)
+        )
 
         # Herança normal continua funcionando
         mcp_child = child.resolve(MCPManager)
@@ -904,7 +909,7 @@ class TestAssistantContainerIntegration(IsolatedAsyncioTestCase):
                     kind="openai",
                     model="test-model",
                     enabled=True,
-                    base_url="http://localhost:1234"
+                    base_url="http://localhost:1234",
                 )
             },
             agent=AgentConfig(enabled=False),
@@ -936,6 +941,7 @@ class TestAssistantContainerIntegration(IsolatedAsyncioTestCase):
         self.assertIsInstance(assistant.router, ModelRouter)
         # ToolRegistry global é compartilhado
         from jarvis.tools.registry import tool_registry
+
         self.assertIs(assistant._tool_registry, tool_registry)
 
     def test_multiple_assistants_same_container_share_singletons(self) -> None:
@@ -990,4 +996,5 @@ class TestAssistantContainerIntegration(IsolatedAsyncioTestCase):
 
 if __name__ == "__main__":
     import unittest
+
     unittest.main()

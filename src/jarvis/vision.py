@@ -24,17 +24,50 @@ DEFAULT_PROMPT = (
 )
 
 _VISION_VERBS = (
-    "enxerg", "consegue ver", "esta vendo", "esta enxergando", "ta vendo",
-    "olha pra", "olhe pra", "olha pela", "olhe pela", "pela webcam",
-    "pela camera", "pela câmera", "na webcam", "na camera", "na câmera",
-    "a camera pra", "a câmera pra", "camera pra ver", "câmera pra ver",
-    "usar a webcam", "usa a webcam", "usar a camera", "usa a camera",
-    "ligar a webcam", "ligue a webcam", "abrir a webcam",
-    "o que voce ve", "o que voce esta vendo", "o que ha na minha frente",
-    "o que tem na minha frente", "descreve o que", "descreva o que",
-    "que cor e", "que cor é", "quantos dedos", "leia isto", "leia isso",
-    "sua visao", "sua visão", "olhe isso", "olha isso", "veja isso",
-    "veja isto", "consegue enxergar",
+    "enxerg",
+    "consegue ver",
+    "esta vendo",
+    "esta enxergando",
+    "ta vendo",
+    "olha pra",
+    "olhe pra",
+    "olha pela",
+    "olhe pela",
+    "pela webcam",
+    "pela camera",
+    "pela câmera",
+    "na webcam",
+    "na camera",
+    "na câmera",
+    "a camera pra",
+    "a câmera pra",
+    "camera pra ver",
+    "câmera pra ver",
+    "usar a webcam",
+    "usa a webcam",
+    "usar a camera",
+    "usa a camera",
+    "ligar a webcam",
+    "ligue a webcam",
+    "abrir a webcam",
+    "o que voce ve",
+    "o que voce esta vendo",
+    "o que ha na minha frente",
+    "o que tem na minha frente",
+    "descreve o que",
+    "descreva o que",
+    "que cor e",
+    "que cor é",
+    "quantos dedos",
+    "leia isto",
+    "leia isso",
+    "sua visao",
+    "sua visão",
+    "olhe isso",
+    "olha isso",
+    "veja isso",
+    "veja isto",
+    "consegue enxergar",
 )
 
 
@@ -85,8 +118,9 @@ def _open_capture(cv2, camera_index: int):
     return None
 
 
-def capture_frame(camera_index: int = 0, *, jpeg_quality: int = 85,
-                  warmup_frames: int = 10) -> Frame:
+def capture_frame(
+    camera_index: int = 0, *, jpeg_quality: int = 85, warmup_frames: int = 10
+) -> Frame:
     """Abre a webcam, pega um frame não-preto e fecha. Lanca VisionError em falha."""
     try:
         import cv2
@@ -128,9 +162,7 @@ def capture_frame(camera_index: int = 0, *, jpeg_quality: int = 85,
                 "A webcam devolveu uma imagem preta. A tampa de privacidade pode "
                 "estar fechada, ou outro programa esta usando a câmera."
             )
-        ok, buffer = cv2.imencode(
-            ".jpg", frame, [int(cv2.IMWRITE_JPEG_QUALITY), int(jpeg_quality)]
-        )
+        ok, buffer = cv2.imencode(".jpg", frame, [int(cv2.IMWRITE_JPEG_QUALITY), int(jpeg_quality)])
         if not ok:
             raise VisionError("Não consegui codificar a imagem da webcam.")
         height, width = frame.shape[:2]
@@ -157,9 +189,7 @@ def _http_json(url: str, headers: dict[str, str], payload: dict, timeout: float)
                 " (o modelo atual talvez não enxergue imagens - use gpt-4o, "
                 "gpt-4.1, claude-* ou gemini-*)"
             )
-        raise VisionError(
-            f"O provedor recusou a imagem ({exc.code}){hint}: {detail}"
-        ) from exc
+        raise VisionError(f"O provedor recusou a imagem ({exc.code}){hint}: {detail}") from exc
     except (urllib.error.URLError, OSError, TimeoutError) as exc:
         raise VisionError(f"Falha de rede ao enviar a imagem: {exc}") from exc
 
@@ -245,7 +275,5 @@ def describe_with_config(
     vision: VisionConfig,
 ) -> tuple[str, Frame]:
     frame = capture_frame(vision.camera_index, jpeg_quality=vision.jpeg_quality)
-    answer = describe_scene(
-        question, frame, provider, timeout_seconds=vision.timeout_seconds
-    )
+    answer = describe_scene(question, frame, provider, timeout_seconds=vision.timeout_seconds)
     return answer, frame

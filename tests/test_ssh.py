@@ -71,9 +71,7 @@ class RunRemoteTests(unittest.TestCase):
         self.assertEqual(captured["env"].get("SSH_ASKPASS_REQUIRE"), "force")
         self.assertTrue(captured["helper_exists"])
         # helper removido depois
-        self.assertFalse(
-            __import__("os").path.exists(captured["env"]["SSH_ASKPASS"])
-        )
+        self.assertFalse(__import__("os").path.exists(captured["env"]["SSH_ASKPASS"]))
 
     def test_password_auth_without_password_errors(self) -> None:
         with self.assertRaises(ssh.SSHError):

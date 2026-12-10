@@ -16,8 +16,7 @@ class ProfileCatalogTests(unittest.TestCase):
         for choice in profiles.profile_choices():
             self.assertEqual(
                 set(choice),
-                {"id", "name", "icon", "tagline", "description",
-                 "needsFolder", "capabilities"},
+                {"id", "name", "icon", "tagline", "description", "needsFolder", "capabilities"},
             )
 
 
@@ -46,9 +45,7 @@ class PermissionBundleTests(unittest.TestCase):
         self.assertTrue(prefs["agent_shell"])
         self.assertTrue(prefs["agent_ssh"])
         self.assertEqual(prefs["agent_allowed_roots"], ["D:/proj"])
-        self.assertEqual(
-            profile.permission_prefs(folder="")["agent_allowed_roots"], []
-        )
+        self.assertEqual(profile.permission_prefs(folder="")["agent_allowed_roots"], [])
 
     def test_only_dev_enables_ssh(self) -> None:
         self.assertFalse(profiles.get_profile("normal").permission_prefs()["agent_ssh"])
@@ -58,9 +55,7 @@ class PermissionBundleTests(unittest.TestCase):
 
 class SystemPromptTests(unittest.TestCase):
     def test_persona_appended_to_base(self) -> None:
-        out = profiles.compose_system_prompt(
-            "Voce e o Jarvis.", profiles.get_profile("seguranca")
-        )
+        out = profiles.compose_system_prompt("Voce e o Jarvis.", profiles.get_profile("seguranca"))
         self.assertTrue(out.startswith("Voce e o Jarvis."))
         self.assertIn("Ciberseguranca", out)
         self.assertIn("AUTORIZADOS", out)
@@ -73,9 +68,7 @@ class SystemPromptTests(unittest.TestCase):
         self.assertNotIn("{folder}", out)
 
     def test_dev_without_folder_has_placeholder_text(self) -> None:
-        out = profiles.compose_system_prompt(
-            "base", profiles.get_profile("desenvolvimento")
-        )
+        out = profiles.compose_system_prompt("base", profiles.get_profile("desenvolvimento"))
         self.assertIn("nenhuma pasta", out)
 
 

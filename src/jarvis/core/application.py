@@ -93,11 +93,16 @@ def create_application_container(config: AppConfig) -> Container:
     # 6. SandboxExecutor — usa factory que cria com capabilities padrão
     def _sandbox_executor_factory(c: Container) -> SandboxExecutor:
         # Obtém trusted_paths da config
-        trusted_paths = getattr(config, 'sandbox', None)
+        trusted_paths = getattr(config, "sandbox", None)
         trusted_dirs = None
-        if trusted_paths and hasattr(trusted_paths, 'trusted_paths'):
+        if trusted_paths and hasattr(trusted_paths, "trusted_paths"):
             from pathlib import Path
-            trusted_dirs = [Path(p).expanduser().resolve() for p in trusted_paths.trusted_paths if str(p).strip()]
+
+            trusted_dirs = [
+                Path(p).expanduser().resolve()
+                for p in trusted_paths.trusted_paths
+                if str(p).strip()
+            ]
         return create_sandbox_executor(trusted_dirs=trusted_dirs)
 
     container.register(SandboxExecutor, _sandbox_executor_factory, singleton=True)
@@ -281,7 +286,7 @@ class Application:
 
         # 3. Inicializa MCPManager (se tiver initialize_async)
         mcp = self.container.resolve(MCPManager)
-        if hasattr(mcp, 'initialize_async'):
+        if hasattr(mcp, "initialize_async"):
             await mcp.initialize_async()
 
         # 4. Emite evento application.initialized
@@ -299,6 +304,7 @@ class Application:
         def signal_handler(signum: int, frame: Any) -> None:
             # Agenda shutdown assíncrono no event loop
             import asyncio
+
             try:
                 loop = asyncio.get_running_loop()
                 loop.create_task(self.shutdown())

@@ -181,9 +181,7 @@ def profile_choices() -> list[dict[str, object]]:
     return [PROFILES[pid].as_dict() for pid in ORDER]
 
 
-def compose_system_prompt(
-    base_prompt: str, profile: UsageProfile, *, folder: str = ""
-) -> str:
+def compose_system_prompt(base_prompt: str, profile: UsageProfile, *, folder: str = "") -> str:
     """Junta o prompt base do config com a persona do perfil ativo."""
     persona = profile.persona.replace("{folder}", folder or "(nenhuma pasta escolhida)")
     return f"{base_prompt.strip()}\n\n{persona}"

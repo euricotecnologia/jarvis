@@ -7,9 +7,7 @@ from jarvis.providers.openai import OpenAIProvider
 from jarvis.providers.openai_compatible import OpenAICompatibleProvider
 
 
-def create_provider(
-    config: ProviderConfig, http: HttpClient | None = None
-) -> LLMProvider:
+def create_provider(config: ProviderConfig, http: HttpClient | None = None) -> LLMProvider:
     if config.kind in {"ollama", "lmstudio", "openai-compatible", "gemini"}:
         return OpenAICompatibleProvider(config, http=http)
     if config.kind == "openai":

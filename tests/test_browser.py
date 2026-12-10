@@ -10,12 +10,8 @@ from jarvis.tools.registry import build_tools
 class NormalizeUrlTests(unittest.TestCase):
     def test_alias_full_url_and_bare_domain(self) -> None:
         self.assertEqual(_normalize_url("youtube"), "https://www.youtube.com")
-        self.assertEqual(
-            _normalize_url("https://example.com/x"), "https://example.com/x"
-        )
-        self.assertEqual(
-            _normalize_url("youtube.com/feed"), "https://youtube.com/feed"
-        )
+        self.assertEqual(_normalize_url("https://example.com/x"), "https://example.com/x")
+        self.assertEqual(_normalize_url("youtube.com/feed"), "https://youtube.com/feed")
 
     def test_rejects_non_web_schemes_and_garbage(self) -> None:
         self.assertIsNone(_normalize_url("file:///etc/passwd"))
@@ -58,9 +54,7 @@ class BrowserToolTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_pesquisar_web_unknown_site_errors(self) -> None:
         with patch("jarvis.tools.browser.webbrowser.open") as opened:
-            result = await PesquisarWeb().run(
-                {"consulta": "x", "site": "orkut"}, self._ctx()
-            )
+            result = await PesquisarWeb().run({"consulta": "x", "site": "orkut"}, self._ctx())
         self.assertFalse(result.ok)
         opened.assert_not_called()
 
@@ -70,9 +64,7 @@ class RegistryTests(unittest.TestCase):
         without = {t.name for t in build_tools(AgentConfig(enabled=True))}
         self.assertNotIn("abrir_site", without)
 
-        with_browser = {
-            t.name for t in build_tools(AgentConfig(enabled=True, browser=True))
-        }
+        with_browser = {t.name for t in build_tools(AgentConfig(enabled=True, browser=True))}
         self.assertIn("abrir_site", with_browser)
         self.assertIn("pesquisar_web", with_browser)
 

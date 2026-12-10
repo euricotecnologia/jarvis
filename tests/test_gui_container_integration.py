@@ -31,7 +31,7 @@ class TestGUIContainerIntegration(IsolatedAsyncioTestCase):
                     kind="openai",
                     model="test-model",
                     enabled=True,
-                    base_url="http://localhost:1234"
+                    base_url="http://localhost:1234",
                 )
             },
             agent=AgentConfig(enabled=False),
@@ -422,9 +422,9 @@ class TestGUIContainerIntegration(IsolatedAsyncioTestCase):
 
         # Verify - verifica se _setup_event_bus_subscriptions foi chamado
         # (ele registra handlers para TELEMETRY_SAMPLE, COGNITION_UPDATED, agent.event)
-        self.assertTrue(hasattr(backend, '_on_telemetry_event'))
-        self.assertTrue(hasattr(backend, '_on_cognition_updated_event'))
-        self.assertTrue(hasattr(backend, '_on_agent_event'))
+        self.assertTrue(hasattr(backend, "_on_telemetry_event"))
+        self.assertTrue(hasattr(backend, "_on_cognition_updated_event"))
+        self.assertTrue(hasattr(backend, "_on_agent_event"))
 
 
 class TestGUIContainerSharedResolution(IsolatedAsyncioTestCase):
@@ -442,7 +442,7 @@ class TestGUIContainerSharedResolution(IsolatedAsyncioTestCase):
                     kind="openai",
                     model="test-model",
                     enabled=True,
-                    base_url="http://localhost:1234"
+                    base_url="http://localhost:1234",
                 )
             },
             agent=AgentConfig(enabled=False),
@@ -495,7 +495,7 @@ class TestGUIRegression(IsolatedAsyncioTestCase):
                     kind="openai",
                     model="test-model",
                     enabled=True,
-                    base_url="http://localhost:1234"
+                    base_url="http://localhost:1234",
                 )
             },
             agent=AgentConfig(enabled=False),
@@ -764,4 +764,5 @@ class TestGUIRegression(IsolatedAsyncioTestCase):
 
 if __name__ == "__main__":
     import unittest
+
     unittest.main()

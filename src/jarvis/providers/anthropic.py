@@ -55,9 +55,7 @@ class AnthropicProvider(LLMProvider):
                     )
                 messages.append({"role": "assistant", "content": blocks})
             elif message.role in {"user", "assistant"}:
-                messages.append(
-                    {"role": message.role, "content": message.content}
-                )
+                messages.append({"role": message.role, "content": message.content})
         payload: dict[str, Any] = {
             "model": self.config.model,
             "messages": messages,
@@ -99,9 +97,7 @@ class AnthropicProvider(LLMProvider):
                     yield delta["text"]
             elif event_type == "error":
                 error = event.get("error") or {}
-                raise ProviderError(
-                    f"Anthropic: {error.get('message', 'erro no streaming')}"
-                )
+                raise ProviderError(f"Anthropic: {error.get('message', 'erro no streaming')}")
 
     async def chat(self, request: LLMRequest) -> LLMResponse:
         payload = self._build_payload(request)
@@ -128,9 +124,7 @@ class AnthropicProvider(LLMProvider):
                 )
         usage_data = data.get("usage", {})
         usage = {
-            key: int(value)
-            for key, value in usage_data.items()
-            if isinstance(value, (int, float))
+            key: int(value) for key, value in usage_data.items() if isinstance(value, (int, float))
         }
         return LLMResponse(
             provider=self.name,
@@ -149,4 +143,3 @@ class AnthropicProvider(LLMProvider):
             timeout=min(self.config.timeout_seconds, 10),
         )
         return [str(item["id"]) for item in data.get("data", []) if "id" in item]
-

@@ -50,9 +50,7 @@ class IsDueTests(unittest.TestCase):
         self.assertFalse(is_due(s, datetime(2026, 9, 1, 9, 0)))  # terca
 
     def test_disabled_never_due(self) -> None:
-        s = Schedule(
-            routine_id=1, kind="daily", time_of_day="08:00", enabled=False
-        )
+        s = Schedule(routine_id=1, kind="daily", time_of_day="08:00", enabled=False)
         self.assertFalse(is_due(s, datetime(2026, 8, 31, 8, 1)))
 
 

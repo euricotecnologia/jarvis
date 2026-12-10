@@ -11,11 +11,7 @@ class ExtractCodeBlocksTests(unittest.TestCase):
         self.assertEqual(blocks, [])
 
     def test_html_block_becomes_previewable_artifact(self) -> None:
-        text = (
-            "Segue a pagina:\n\n"
-            "```html\n<!doctype html>\n<h1>Oi</h1>\n```\n\n"
-            "Abra no navegador."
-        )
+        text = "Segue a pagina:\n\n```html\n<!doctype html>\n<h1>Oi</h1>\n```\n\nAbra no navegador."
         clean, blocks = extract_code_blocks(text)
         self.assertEqual(len(blocks), 1)
         block = blocks[0]
@@ -54,12 +50,10 @@ class ExtractCodeBlocksTests(unittest.TestCase):
         self.assertFalse(blocks[0].previewable)
 
     def test_as_dict_shape(self) -> None:
-        text = "```json\n{\n  \"a\": 1\n}\n```"
+        text = '```json\n{\n  "a": 1\n}\n```'
         _, blocks = extract_code_blocks(text)
         data = blocks[0].as_dict()
-        self.assertEqual(
-            set(data), {"language", "code", "filename", "previewable"}
-        )
+        self.assertEqual(set(data), {"language", "code", "filename", "previewable"})
         self.assertEqual(data["filename"], "dados.json")
 
 

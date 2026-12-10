@@ -171,6 +171,7 @@ class SystemMonitor:
         if event_bus is None:
             try:
                 from jarvis.core.events import event_bus as global_event_bus
+
                 self._event_bus = global_event_bus
             except Exception:
                 self._event_bus = None
@@ -197,12 +198,16 @@ class SystemMonitor:
         self._last_net = (now, sent, recv)
         # 0-100% relativo a uma linha de 200 Mbps para animar a barra.
         percent = min(100.0, max(down, up) / 200.0 * 100.0)
-        return Metric(
-            percent=percent,
-            primary=f"\u2193 {down:.1f} Mbps",
-            secondary=f"\u2191 {up:.1f} Mbps",
-            label="REDE",
-        ), down, up
+        return (
+            Metric(
+                percent=percent,
+                primary=f"\u2193 {down:.1f} Mbps",
+                secondary=f"\u2191 {up:.1f} Mbps",
+                label="REDE",
+            ),
+            down,
+            up,
+        )
 
     # -- gpu (cache de 3s) ------------------------------------------------
     def _gpu(self) -> Metric:
@@ -312,12 +317,16 @@ class SystemMonitor:
             if self._event_bus is not None:
                 try:
                     from jarvis.core.events import Events
+
                     if self._event_bus.has_subscribers(Events.TELEMETRY_SAMPLE):
-                        self._event_bus.publish_threadsafe(Events.TELEMETRY_SAMPLE, {
-                            "cpu": cpu.as_dict(),
-                            "memory": mem.as_dict(),
-                            "health": round(health),
-                        })
+                        self._event_bus.publish_threadsafe(
+                            Events.TELEMETRY_SAMPLE,
+                            {
+                                "cpu": cpu.as_dict(),
+                                "memory": mem.as_dict(),
+                                "health": round(health),
+                            },
+                        )
                 except Exception:
                     pass
             return stats

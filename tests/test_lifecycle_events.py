@@ -30,7 +30,7 @@ class TestAssistantLifecycleEvents(IsolatedAsyncioTestCase):
                     kind="openai",
                     model="test-model",
                     enabled=True,
-                    base_url="http://localhost:1234"
+                    base_url="http://localhost:1234",
                 )
             },
             agent=AgentConfig(enabled=False),
@@ -54,6 +54,7 @@ class TestAssistantLifecycleEvents(IsolatedAsyncioTestCase):
         # Mock router.stream
         async def mock_stream(*args, **kwargs):
             yield "resposta", "test", "test-model"
+
         assistant.router.stream = mock_stream
 
         # Mock cognition
@@ -75,6 +76,7 @@ class TestAssistantLifecycleEvents(IsolatedAsyncioTestCase):
 
         # Subscribe to event BEFORE calling initialize
         received_events = []
+
         async def handler(payload):
             received_events.append(payload)
 
@@ -105,6 +107,7 @@ class TestAssistantLifecycleEvents(IsolatedAsyncioTestCase):
 
         # Subscribe to event BEFORE calling ask_stream
         received_events = []
+
         async def handler(payload):
             received_events.append(payload)
 
@@ -137,6 +140,7 @@ class TestAssistantLifecycleEvents(IsolatedAsyncioTestCase):
 
         # Subscribe to event BEFORE calling ask_stream
         received_events = []
+
         async def handler(payload):
             received_events.append(payload)
 
@@ -170,6 +174,7 @@ class TestAssistantLifecycleEvents(IsolatedAsyncioTestCase):
 
         # Subscribe to event BEFORE calling ask_stream
         received_events = []
+
         async def handler(payload):
             received_events.append(payload)
 
@@ -203,6 +208,7 @@ class TestAssistantLifecycleEvents(IsolatedAsyncioTestCase):
 
         # Subscribe to event BEFORE calling ask_stream
         received_events = []
+
         async def handler(payload):
             received_events.append(payload)
 
@@ -240,6 +246,7 @@ class TestAssistantLifecycleEvents(IsolatedAsyncioTestCase):
 
         # Subscribe to event BEFORE calling shutdown
         received_events = []
+
         async def handler(payload):
             received_events.append(payload)
 
@@ -308,7 +315,7 @@ class TestToolAgentLifecycleEvents(IsolatedAsyncioTestCase):
                     kind="openai",
                     model="test-model",
                     enabled=True,
-                    base_url="http://localhost:1234"
+                    base_url="http://localhost:1234",
                 )
             },
             agent=AgentConfig(enabled=True, shell=False, browser=False),
@@ -317,6 +324,7 @@ class TestToolAgentLifecycleEvents(IsolatedAsyncioTestCase):
     def _make_tool_call(self, name: str, call_id: str = "call_1", arguments: dict | None = None):
         """Cria um objeto tool_call compatível com o que o router retorna."""
         from types import SimpleNamespace
+
         call = SimpleNamespace()
         call.id = call_id
         call.name = name
@@ -359,15 +367,12 @@ class TestToolAgentLifecycleEvents(IsolatedAsyncioTestCase):
                     provider="test",
                     model="test-model",
                     content="",
-                    tool_calls=[self._make_tool_call("test_tool")]
+                    tool_calls=[self._make_tool_call("test_tool")],
                 )
             else:
                 # Second call: return final response
                 return LLMResponse(
-                    provider="test",
-                    model="test-model",
-                    content="Done",
-                    tool_calls=[]
+                    provider="test", model="test-model", content="Done", tool_calls=[]
                 )
 
         router.chat = mock_chat
@@ -381,6 +386,7 @@ class TestToolAgentLifecycleEvents(IsolatedAsyncioTestCase):
 
         # Subscribe to tool executing event
         received_events = []
+
         async def handler(payload):
             received_events.append(payload)
 
@@ -434,14 +440,11 @@ class TestToolAgentLifecycleEvents(IsolatedAsyncioTestCase):
                     provider="test",
                     model="test-model",
                     content="",
-                    tool_calls=[self._make_tool_call("test_tool")]
+                    tool_calls=[self._make_tool_call("test_tool")],
                 )
             else:
                 return LLMResponse(
-                    provider="test",
-                    model="test-model",
-                    content="Done",
-                    tool_calls=[]
+                    provider="test", model="test-model", content="Done", tool_calls=[]
                 )
 
         router.chat = mock_chat
@@ -453,6 +456,7 @@ class TestToolAgentLifecycleEvents(IsolatedAsyncioTestCase):
         context = ToolContext(config=config.agent)
 
         received_events = []
+
         async def handler(payload):
             received_events.append(payload)
 
@@ -506,14 +510,11 @@ class TestToolAgentLifecycleEvents(IsolatedAsyncioTestCase):
                     provider="test",
                     model="test-model",
                     content="",
-                    tool_calls=[self._make_tool_call("failing_tool")]
+                    tool_calls=[self._make_tool_call("failing_tool")],
                 )
             else:
                 return LLMResponse(
-                    provider="test",
-                    model="test-model",
-                    content="Done",
-                    tool_calls=[]
+                    provider="test", model="test-model", content="Done", tool_calls=[]
                 )
 
         router.chat = mock_chat
@@ -525,6 +526,7 @@ class TestToolAgentLifecycleEvents(IsolatedAsyncioTestCase):
         context = ToolContext(config=config.agent)
 
         received_events = []
+
         async def handler(payload):
             received_events.append(payload)
 
@@ -548,4 +550,5 @@ class TestToolAgentLifecycleEvents(IsolatedAsyncioTestCase):
 
 if __name__ == "__main__":
     import unittest
+
     unittest.main()

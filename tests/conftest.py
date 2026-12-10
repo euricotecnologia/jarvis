@@ -22,7 +22,9 @@ def _create_event_bus_with_loop():
     return bus, loop, thread
 
 
-def _teardown_event_bus_with_loop(bus: EventBus, loop: asyncio.AbstractEventLoop, thread: threading.Thread):
+def _teardown_event_bus_with_loop(
+    bus: EventBus, loop: asyncio.AbstractEventLoop, thread: threading.Thread
+):
     """Teardown garantido do EventBus com loop."""
     bus.shutdown()
     loop.call_soon_threadsafe(loop.stop)
@@ -91,8 +93,9 @@ def _global_event_bus_for_unittest(request):
     antes e depois de cada teste.
     """
     # Só aplica a classes que herdam de unittest.TestCase
-    if hasattr(request.cls, '__bases__'):
+    if hasattr(request.cls, "__bases__"):
         from unittest import TestCase
+
         if issubclass(request.cls, TestCase):
             loop, thread = _setup_global_event_bus_with_loop()
             request.instance.global_event_bus = global_event_bus
@@ -101,4 +104,5 @@ def _global_event_bus_for_unittest(request):
 
             def finalizer():
                 _teardown_global_event_bus_loop(loop, thread)
+
             request.addfinalizer(finalizer)

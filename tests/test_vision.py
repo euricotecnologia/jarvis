@@ -57,13 +57,19 @@ class DescribeSceneTests(unittest.TestCase):
 
     def test_openai_compatible(self) -> None:
         provider = ProviderConfig(
-            name="openai", kind="openai", enabled=True, model="gpt-4o",
-            base_url="https://api.openai.com/v1", api_key_env="OPENAI_API_KEY",
+            name="openai",
+            kind="openai",
+            enabled=True,
+            model="gpt-4o",
+            base_url="https://api.openai.com/v1",
+            api_key_env="OPENAI_API_KEY",
         )
         payload = {"choices": [{"message": {"content": "Vejo uma xicara azul."}}]}
         opener, captured = _fake_urlopen(payload)
-        with patch.dict("os.environ", {"OPENAI_API_KEY": "sk-x"}), \
-             patch("urllib.request.urlopen", opener):
+        with (
+            patch.dict("os.environ", {"OPENAI_API_KEY": "sk-x"}),
+            patch("urllib.request.urlopen", opener),
+        ):
             answer = describe_scene("o que ve?", self.FRAME, provider)
         self.assertEqual(answer, "Vejo uma xicara azul.")
         self.assertTrue(captured["url"].endswith("/chat/completions"))
@@ -74,13 +80,19 @@ class DescribeSceneTests(unittest.TestCase):
 
     def test_anthropic(self) -> None:
         provider = ProviderConfig(
-            name="claude", kind="anthropic", enabled=True, model="claude-sonnet-5",
-            base_url="https://api.anthropic.com/v1", api_key_env="ANTHROPIC_API_KEY",
+            name="claude",
+            kind="anthropic",
+            enabled=True,
+            model="claude-sonnet-5",
+            base_url="https://api.anthropic.com/v1",
+            api_key_env="ANTHROPIC_API_KEY",
         )
         payload = {"content": [{"type": "text", "text": "Uma sala com estante."}]}
         opener, captured = _fake_urlopen(payload)
-        with patch.dict("os.environ", {"ANTHROPIC_API_KEY": "sk-ant"}), \
-             patch("urllib.request.urlopen", opener):
+        with (
+            patch.dict("os.environ", {"ANTHROPIC_API_KEY": "sk-ant"}),
+            patch("urllib.request.urlopen", opener),
+        ):
             answer = describe_scene("", self.FRAME, provider)
         self.assertEqual(answer, "Uma sala com estante.")
         self.assertTrue(captured["url"].endswith("/messages"))
@@ -91,7 +103,10 @@ class DescribeSceneTests(unittest.TestCase):
 
     def test_http_error_is_vision_error(self) -> None:
         provider = ProviderConfig(
-            name="lmstudio", kind="lmstudio", enabled=True, model="llava",
+            name="lmstudio",
+            kind="lmstudio",
+            enabled=True,
+            model="llava",
             base_url="http://localhost:1234/v1",
         )
         import urllib.error
@@ -107,7 +122,10 @@ class DescribeSceneTests(unittest.TestCase):
 
     def test_bad_response_shape(self) -> None:
         provider = ProviderConfig(
-            name="ollama", kind="ollama", enabled=True, model="qwen3",
+            name="ollama",
+            kind="ollama",
+            enabled=True,
+            model="qwen3",
             base_url="http://localhost:11434/v1",
         )
         opener, _ = _fake_urlopen({"weird": True})
@@ -144,10 +162,12 @@ class CaptureFrameTests(unittest.TestCase):
             CAP_MSMF=1400,
             IMWRITE_JPEG_QUALITY=1,
             VideoCapture=lambda *a: FakeCapture(),
-            imencode=lambda ext, frame, params: (True, SimpleNamespace(tobytes=lambda: b"JPEGDATA")),
+            imencode=lambda ext, frame, params: (
+                True,
+                SimpleNamespace(tobytes=lambda: b"JPEGDATA"),
+            ),
         )
-        with patch.dict(sys.modules, {"cv2": fake_cv2}), \
-             patch("jarvis.vision.time.sleep"):
+        with patch.dict(sys.modules, {"cv2": fake_cv2}), patch("jarvis.vision.time.sleep"):
             from jarvis.vision import capture_frame
 
             frame = capture_frame(0, warmup_frames=4)
@@ -166,11 +186,13 @@ class CaptureFrameTests(unittest.TestCase):
                 pass
 
         fake_cv2 = SimpleNamespace(
-            CAP_DSHOW=700, CAP_MSMF=1400, IMWRITE_JPEG_QUALITY=1,
-            VideoCapture=lambda *a: DarkCapture(), imencode=lambda *a: (True, None),
+            CAP_DSHOW=700,
+            CAP_MSMF=1400,
+            IMWRITE_JPEG_QUALITY=1,
+            VideoCapture=lambda *a: DarkCapture(),
+            imencode=lambda *a: (True, None),
         )
-        with patch.dict(sys.modules, {"cv2": fake_cv2}), \
-             patch("jarvis.vision.time.sleep"):
+        with patch.dict(sys.modules, {"cv2": fake_cv2}), patch("jarvis.vision.time.sleep"):
             from jarvis.vision import capture_frame
 
             with self.assertRaisesRegex(VisionError, "preta"):
@@ -185,8 +207,11 @@ class CaptureFrameTests(unittest.TestCase):
                 pass
 
         fake_cv2 = SimpleNamespace(
-            CAP_DSHOW=700, CAP_MSMF=1400, IMWRITE_JPEG_QUALITY=1,
-            VideoCapture=lambda *a: Closed(), imencode=lambda *a: (False, None),
+            CAP_DSHOW=700,
+            CAP_MSMF=1400,
+            IMWRITE_JPEG_QUALITY=1,
+            VideoCapture=lambda *a: Closed(),
+            imencode=lambda *a: (False, None),
         )
         with patch.dict(sys.modules, {"cv2": fake_cv2}):
             from jarvis.vision import capture_frame

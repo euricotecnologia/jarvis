@@ -41,9 +41,7 @@ def openai_chat_messages(messages: tuple[Message, ...]) -> list[dict[str, Any]]:
                             "type": "function",
                             "function": {
                                 "name": call.name,
-                                "arguments": json.dumps(
-                                    call.arguments, ensure_ascii=False
-                                ),
+                                "arguments": json.dumps(call.arguments, ensure_ascii=False),
                             },
                         }
                         for call in message.tool_calls
@@ -81,4 +79,3 @@ def parse_openai_chat_tool_calls(items: list[dict[str, Any]] | None) -> tuple[To
             )
         )
     return tuple(calls)
-

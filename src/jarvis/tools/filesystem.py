@@ -192,9 +192,7 @@ class ProcurarTexto(Tool):
 
 class EscreverArquivo(Tool):
     name = "escrever_arquivo"
-    description = (
-        "Cria ou substitui um arquivo de texto com o conteúdo informado."
-    )
+    description = "Cria ou substitui um arquivo de texto com o conteúdo informado."
     risk = Risk.WRITE
     parameters = {
         "type": "object",
@@ -256,7 +254,8 @@ class AnexarArquivo(Tool):
         except OSError as exc:
             return ToolResult.failure(f"Não consegui anexar em {path}: {exc}")
         return ToolResult(
-            ok=True, content=f"anexou {len(content)} caracteres em {path}",
+            ok=True,
+            content=f"anexou {len(content)} caracteres em {path}",
             display=f"anexou em {path.name}",
         )
 
@@ -305,7 +304,9 @@ class Mover(Tool):
             shutil.move(str(source), str(target))
         except (OSError, shutil.Error) as exc:
             return ToolResult.failure(f"Não consegui mover: {exc}")
-        return ToolResult(ok=True, content=f"movido para {target}", display=f"moveu para {target.name}")
+        return ToolResult(
+            ok=True, content=f"movido para {target}", display=f"moveu para {target.name}"
+        )
 
     def confirm_message(self, args: dict[str, Any]) -> str:
         return f"mover {args.get('origem')} -> {args.get('destino')}"

@@ -101,7 +101,7 @@ class ShellGuardTests(unittest.IsolatedAsyncioTestCase):
             self.assertIn("executar_no_servidor", result.content)
 
     async def test_normal_dev_commands_pass(self) -> None:
-        for command in ("git status", "npm install", "python -c \"pass\""):
+        for command in ("git status", "npm install", 'python -c "pass"'):
             result = await self._run(command)
             self.assertNotIn("executar_no_servidor", result.content)
 

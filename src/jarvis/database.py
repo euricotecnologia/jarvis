@@ -305,7 +305,9 @@ CREATE INDEX IF NOT EXISTS idx_pfiles_record ON patient_files(record_id);
 class Database:
     def __init__(self, path: str | Path) -> None:
         self.path = Path(path)
-        self._pool: list[sqlite3.Connection] = []  # For compatibility with tests expecting connection pool
+        self._pool: list[
+            sqlite3.Connection
+        ] = []  # For compatibility with tests expecting connection pool
 
     def connect(self) -> sqlite3.Connection:
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -336,9 +338,7 @@ class Database:
             try:
                 return action()
             except sqlite3.OperationalError as exc:
-                if delay is None or not any(
-                    marker in str(exc).lower() for marker in _TRANSIENT
-                ):
+                if delay is None or not any(marker in str(exc).lower() for marker in _TRANSIENT):
                     raise self._friendly(exc) from exc
                 time.sleep(delay)
         raise RuntimeError("unreachable")
@@ -379,24 +379,31 @@ class Database:
                 for col_name, col_type in new_cols:
                     if col_name not in existing_cols:
                         try:
-                            connection.execute(f"ALTER TABLE communication_agents ADD COLUMN {col_name} {col_type}")
+                            connection.execute(
+                                f"ALTER TABLE communication_agents ADD COLUMN {col_name} {col_type}"
+                            )
                         except Exception:
                             pass
 
                 # Migração de colunas do setor Saúde (bancos anteriores)
                 _extra = {
                     "patients": [
-                        "cns", "background", "family_background",
-                        "social_background", "insurance", "emergency_contact",
+                        "cns",
+                        "background",
+                        "family_background",
+                        "social_background",
+                        "insurance",
+                        "emergency_contact",
                         "city",
                     ],
                     "patient_records": ["vitals", "ai_json"],
                 }
                 for table, cols in _extra.items():
                     try:
-                        have = {c[1] for c in connection.execute(
-                            f"PRAGMA table_info({table})"
-                        ).fetchall()}
+                        have = {
+                            c[1]
+                            for c in connection.execute(f"PRAGMA table_info({table})").fetchall()
+                        }
                     except Exception:
                         continue
                     for col in cols:
@@ -444,15 +451,14 @@ class Database:
     def create_conversation(self, title: str | None = None) -> int:
         """Deprecated: use create_conversation_async instead."""
         import warnings
+
         warnings.warn(
             "create_conversation is deprecated, use create_conversation_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         with self.session() as connection:
-            cursor = connection.execute(
-                "INSERT INTO conversations(title) VALUES (?)", (title,)
-            )
+            cursor = connection.execute("INSERT INTO conversations(title) VALUES (?)", (title,))
             return int(cursor.lastrowid or 0)
 
     def add_message(
@@ -466,10 +472,9 @@ class Database:
     ) -> int:
         """Deprecated: use add_message_async instead."""
         import warnings
+
         warnings.warn(
-            "add_message is deprecated, use add_message_async",
-            DeprecationWarning,
-            stacklevel=2
+            "add_message is deprecated, use add_message_async", DeprecationWarning, stacklevel=2
         )
         with self.session() as connection:
             cursor = connection.execute(
@@ -496,10 +501,9 @@ class Database:
     def get_messages(self, conversation_id: int) -> list[Message]:
         """Deprecated: use get_messages_async instead."""
         import warnings
+
         warnings.warn(
-            "get_messages is deprecated, use get_messages_async",
-            DeprecationWarning,
-            stacklevel=2
+            "get_messages is deprecated, use get_messages_async", DeprecationWarning, stacklevel=2
         )
         with self.session() as connection:
             rows = connection.execute(
@@ -517,10 +521,11 @@ class Database:
     def list_conversations(self, limit: int = 80) -> list[dict[str, Any]]:
         """Deprecated: use list_conversations_async instead."""
         import warnings
+
         warnings.warn(
             "list_conversations is deprecated, use list_conversations_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         """Conversas com pelo menos uma troca, mais recentes primeiro."""
         with self.session() as connection:
@@ -563,12 +568,10 @@ class Database:
         for row in rows:
             label = ""
             if row["role"] == "assistant":
-                label = (
-                    f"{(row['provider'] or '').upper()} / {row['model'] or ''}"
-                ).strip(" /") or "JARVIS"
-            out.append(
-                {"role": row["role"], "content": row["content"], "label": label}
-            )
+                label = (f"{(row['provider'] or '').upper()} / {row['model'] or ''}").strip(
+                    " /"
+                ) or "JARVIS"
+            out.append({"role": row["role"], "content": row["content"], "label": label})
         return out
 
     def rename_conversation(self, conversation_id: int, title: str) -> None:
@@ -580,9 +583,7 @@ class Database:
 
     def delete_conversation(self, conversation_id: int) -> None:
         with self.session() as connection:
-            connection.execute(
-                "DELETE FROM conversations WHERE id = ?", (conversation_id,)
-            )
+            connection.execute("DELETE FROM conversations WHERE id = ?", (conversation_id,))
 
     def set_setting(self, key: str, value: Any) -> None:
         with self.session() as connection:
@@ -610,13 +611,9 @@ class Database:
     def stats(self) -> dict[str, int]:
         counts: dict[str, int] = {}
         with self.session() as connection:
-            for table in (
-                "conversations", "messages", "routines", "appointments", "contacts"
-            ):
+            for table in ("conversations", "messages", "routines", "appointments", "contacts"):
                 try:
-                    row = connection.execute(
-                        f"SELECT COUNT(*) AS n FROM {table}"
-                    ).fetchone()
+                    row = connection.execute(f"SELECT COUNT(*) AS n FROM {table}").fetchone()
                     counts[table] = int(row["n"])
                 except sqlite3.Error:
                     counts[table] = 0
@@ -744,13 +741,9 @@ class Database:
 
     def clear_schedule(self, routine_id: int) -> None:
         with self.session() as connection:
-            connection.execute(
-                "DELETE FROM schedules WHERE routine_id = ?", (routine_id,)
-            )
+            connection.execute("DELETE FROM schedules WHERE routine_id = ?", (routine_id,))
 
-    def mark_schedule_ran(
-        self, schedule_id: int, when: str, *, disable: bool
-    ) -> None:
+    def mark_schedule_ran(self, schedule_id: int, when: str, *, disable: bool) -> None:
         with self.session() as connection:
             connection.execute(
                 "UPDATE schedules SET last_run_at = ?, enabled = ? WHERE id = ?",
@@ -781,8 +774,7 @@ class Database:
     def get_contact(self, contact_id: int) -> Contact | None:
         with self.session() as connection:
             row = connection.execute(
-                "SELECT id, name, phone, email, birthday, notes, tags "
-                "FROM contacts WHERE id = ?",
+                "SELECT id, name, phone, email, birthday, notes, tags FROM contacts WHERE id = ?",
                 (contact_id,),
             ).fetchone()
         return self._row_to_contact(row) if row else None
@@ -844,8 +836,7 @@ class Database:
             end_at=row["end_at"],
             location=row["location"] or "",
             notes=row["notes"] or "",
-            contact_id=row["contact_id"] if row["contact_id"] is None
-            else int(row["contact_id"]),
+            contact_id=row["contact_id"] if row["contact_id"] is None else int(row["contact_id"]),
             reminder_minutes=int(row["reminder_minutes"]),
             reminded_at=row["reminded_at"],
         )
@@ -920,9 +911,7 @@ class Database:
 
     def delete_appointment(self, appointment_id: int) -> None:
         with self.session() as connection:
-            connection.execute(
-                "DELETE FROM appointments WHERE id = ?", (appointment_id,)
-            )
+            connection.execute("DELETE FROM appointments WHERE id = ?", (appointment_id,))
 
     def mark_appointment_reminded(self, appointment_id: int, when: str) -> None:
         with self.session() as connection:
@@ -932,9 +921,7 @@ class Database:
             )
 
     # -- servidores (SSH) ----------------------------------------------
-    _SERVER_COLS = (
-        "id, alias, host, user, port, auth, key_path, password_enc, notes"
-    )
+    _SERVER_COLS = "id, alias, host, user, port, auth, key_path, password_enc, notes"
 
     @staticmethod
     def _row_to_server(row: sqlite3.Row) -> Server:
@@ -953,8 +940,7 @@ class Database:
     def list_servers(self) -> list[Server]:
         with self.session() as connection:
             rows = connection.execute(
-                f"SELECT {self._SERVER_COLS} FROM servers "
-                "ORDER BY alias COLLATE NOCASE"
+                f"SELECT {self._SERVER_COLS} FROM servers ORDER BY alias COLLATE NOCASE"
             ).fetchall()
         return [self._row_to_server(row) for row in rows]
 
@@ -969,8 +955,7 @@ class Database:
     def find_server(self, alias: str) -> Server | None:
         with self.session() as connection:
             row = connection.execute(
-                f"SELECT {self._SERVER_COLS} FROM servers "
-                "WHERE alias = ? COLLATE NOCASE",
+                f"SELECT {self._SERVER_COLS} FROM servers WHERE alias = ? COLLATE NOCASE",
                 (alias.strip(),),
             ).fetchone()
         return self._row_to_server(row) if row else None
@@ -983,9 +968,15 @@ class Database:
                     "auth = ?, key_path = ?, password_enc = ?, notes = ?, "
                     "updated_at = CURRENT_TIMESTAMP WHERE id = ?",
                     (
-                        server.alias, server.host, server.user, server.port,
-                        server.auth, server.key_path, server.password_enc,
-                        server.notes, server.id,
+                        server.alias,
+                        server.host,
+                        server.user,
+                        server.port,
+                        server.auth,
+                        server.key_path,
+                        server.password_enc,
+                        server.notes,
+                        server.id,
                     ),
                 )
                 return int(server.id)
@@ -993,8 +984,14 @@ class Database:
                 "INSERT INTO servers(alias, host, user, port, auth, key_path, "
                 "password_enc, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                 (
-                    server.alias, server.host, server.user, server.port,
-                    server.auth, server.key_path, server.password_enc, server.notes,
+                    server.alias,
+                    server.host,
+                    server.user,
+                    server.port,
+                    server.auth,
+                    server.key_path,
+                    server.password_enc,
+                    server.notes,
                 ),
             )
             return int(cursor.lastrowid or 0)
@@ -1040,8 +1037,15 @@ class Database:
                     "api_key = ?, base_url = ?, system_prompt = ?, temperature = ?, "
                     "active = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
                     (
-                        name, provider, model, api_key, base_url,
-                        system_prompt, temperature, active, int(agent_id),
+                        name,
+                        provider,
+                        model,
+                        api_key,
+                        base_url,
+                        system_prompt,
+                        temperature,
+                        active,
+                        int(agent_id),
                     ),
                 )
                 return int(agent_id)
@@ -1124,13 +1128,31 @@ class Database:
                     "company_policies = ?, company_info = ?, "
                     "active = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
                     (
-                        name, age, gender, role, model_id, model_name,
-                        tone, formality, emoji_level, response_style, language,
-                        job_description, responsibilities, company_name, company_segment,
-                        company_description, company_products, company_target_audience,
-                        company_regions, company_business_hours, company_payment_methods,
-                        company_policies, company_info,
-                        active, int(agent_id),
+                        name,
+                        age,
+                        gender,
+                        role,
+                        model_id,
+                        model_name,
+                        tone,
+                        formality,
+                        emoji_level,
+                        response_style,
+                        language,
+                        job_description,
+                        responsibilities,
+                        company_name,
+                        company_segment,
+                        company_description,
+                        company_products,
+                        company_target_audience,
+                        company_regions,
+                        company_business_hours,
+                        company_payment_methods,
+                        company_policies,
+                        company_info,
+                        active,
+                        int(agent_id),
                     ),
                 )
                 return int(agent_id)
@@ -1144,12 +1166,30 @@ class Database:
                 "company_policies, company_info, active) "
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
-                    name, age, gender, role, model_id, model_name,
-                    tone, formality, emoji_level, response_style, language,
-                    job_description, responsibilities, company_name, company_segment,
-                    company_description, company_products, company_target_audience,
-                    company_regions, company_business_hours, company_payment_methods,
-                    company_policies, company_info, active,
+                    name,
+                    age,
+                    gender,
+                    role,
+                    model_id,
+                    model_name,
+                    tone,
+                    formality,
+                    emoji_level,
+                    response_style,
+                    language,
+                    job_description,
+                    responsibilities,
+                    company_name,
+                    company_segment,
+                    company_description,
+                    company_products,
+                    company_target_audience,
+                    company_regions,
+                    company_business_hours,
+                    company_payment_methods,
+                    company_policies,
+                    company_info,
+                    active,
                 ),
             )
             return int(cursor.lastrowid or 0)
@@ -1260,7 +1300,14 @@ class Database:
             rows = connection.execute(
                 "SELECT feature, value, score, updated_at FROM user_behavior_profile"
             ).fetchall()
-        return {row["feature"]: {"value": row["value"], "score": row["score"], "updated_at": row["updated_at"]} for row in rows}
+        return {
+            row["feature"]: {
+                "value": row["value"],
+                "score": row["score"],
+                "updated_at": row["updated_at"],
+            }
+            for row in rows
+        }
 
     def set_behavior_feature(self, feature: str, value: str, score: float = 1.0) -> None:
         with self.session() as connection:
@@ -1391,10 +1438,24 @@ class Database:
 
     # ---------------------------------------------- Setor Saúde: pacientes
     _PATIENT_FIELDS = (
-        "name", "birthdate", "sex", "phone", "email", "document", "cns",
-        "blood_type", "allergies", "conditions", "medications", "background",
-        "family_background", "social_background", "insurance",
-        "emergency_contact", "city", "notes",
+        "name",
+        "birthdate",
+        "sex",
+        "phone",
+        "email",
+        "document",
+        "cns",
+        "blood_type",
+        "allergies",
+        "conditions",
+        "medications",
+        "background",
+        "family_background",
+        "social_background",
+        "insurance",
+        "emergency_contact",
+        "city",
+        "notes",
     )
     _PATIENT_COLS = "id, " + ", ".join(_PATIENT_FIELDS) + ", created_at, updated_at"
 
@@ -1410,8 +1471,7 @@ class Database:
                 ).fetchall()
             else:
                 rows = connection.execute(
-                    f"SELECT {self._PATIENT_COLS} FROM patients "
-                    "ORDER BY name COLLATE NOCASE"
+                    f"SELECT {self._PATIENT_COLS} FROM patients ORDER BY name COLLATE NOCASE"
                 ).fetchall()
         return [dict(r) for r in rows]
 
@@ -1436,9 +1496,7 @@ class Database:
                 return int(pid)
             cols = ", ".join(self._PATIENT_FIELDS)
             qs = ", ".join("?" for _ in self._PATIENT_FIELDS)
-            cursor = connection.execute(
-                f"INSERT INTO patients({cols}) VALUES ({qs})", vals
-            )
+            cursor = connection.execute(f"INSERT INTO patients({cols}) VALUES ({qs})", vals)
             return int(cursor.lastrowid or 0)
 
     def delete_patient(self, patient_id: int) -> None:
@@ -1503,9 +1561,7 @@ class Database:
     def delete_patient_record(self, record_id: int) -> None:
         with self.session() as connection:
             connection.execute("PRAGMA foreign_keys = ON")
-            connection.execute(
-                "DELETE FROM patient_records WHERE id = ?", (int(record_id),)
-            )
+            connection.execute("DELETE FROM patient_records WHERE id = ?", (int(record_id),))
 
     def list_record_files(self, record_id: int) -> list[dict[str, Any]]:
         with self.session() as connection:
@@ -1523,9 +1579,12 @@ class Database:
                 "INSERT INTO patient_files(record_id, patient_id, name, path, mime, "
                 "size, extracted_text) VALUES (?, ?, ?, ?, ?, ?, ?)",
                 (
-                    int(file["record_id"]), int(file["patient_id"]),
-                    str(file.get("name", "")), str(file.get("path", "")),
-                    str(file.get("mime", "")), int(file.get("size", 0)),
+                    int(file["record_id"]),
+                    int(file["patient_id"]),
+                    str(file.get("name", "")),
+                    str(file.get("path", "")),
+                    str(file.get("mime", "")),
+                    int(file.get("size", 0)),
                     str(file.get("extracted_text", "")),
                 ),
             )
@@ -1542,10 +1601,7 @@ class Database:
 
     def delete_record_file(self, file_id: int) -> None:
         with self.session() as connection:
-            connection.execute(
-                "DELETE FROM patient_files WHERE id = ?", (int(file_id),)
-            )
-
+            connection.execute("DELETE FROM patient_files WHERE id = ?", (int(file_id),))
 
     # --- Async compatibility methods (for refactoring branch compatibility) ---
 
@@ -1573,7 +1629,10 @@ class Database:
         return self
 
     async def __aexit__(
-        self, exc_type: type[BaseException] | None, exc_val: BaseException | None, exc_tb: object | None
+        self,
+        exc_type: type[BaseException] | None,
+        exc_val: BaseException | None,
+        exc_tb: object | None,
     ) -> None:
         """Async context manager exit - closes the database."""
         await self.close()
@@ -1624,10 +1683,7 @@ class Database:
     async def _fetchall(self, query: str, params: tuple[Any, ...] = ()) -> list[sqlite3.Row]:
         """Helper to fetch all rows asynchronously."""
         loop = asyncio.get_event_loop()
-        return await loop.run_in_executor(
-            None,
-            lambda: self._fetchall_sync(query, params)
-        )
+        return await loop.run_in_executor(None, lambda: self._fetchall_sync(query, params))
 
     def _fetchall_sync(self, query: str, params: tuple[Any, ...] = ()) -> list[sqlite3.Row]:
         """Synchronous fetchall helper."""
@@ -1734,9 +1790,7 @@ class Database:
         loop = asyncio.get_event_loop()
         await loop.run_in_executor(None, self.clear_schedule, routine_id)
 
-    async def mark_schedule_ran_async(
-        self, schedule_id: int, when: str, *, disable: bool
-    ) -> None:
+    async def mark_schedule_ran_async(self, schedule_id: int, when: str, *, disable: bool) -> None:
         loop = asyncio.get_event_loop()
         await loop.run_in_executor(
             None,
@@ -1879,7 +1933,9 @@ class Database:
         loop = asyncio.get_event_loop()
         return await loop.run_in_executor(None, self.get_behavior_profile)
 
-    async def set_behavior_feature_async(self, feature: str, value: str, score: float = 1.0) -> None:
+    async def set_behavior_feature_async(
+        self, feature: str, value: str, score: float = 1.0
+    ) -> None:
         loop = asyncio.get_event_loop()
         await loop.run_in_executor(None, self.set_behavior_feature, feature, value, score)
 
@@ -1892,7 +1948,9 @@ class Database:
         return await loop.run_in_executor(None, self.get_recent_behavior_logs, limit)
 
     # Conversation Search
-    async def search_conversation_messages_async(self, query: str, limit: int = 20) -> list[dict[str, Any]]:
+    async def search_conversation_messages_async(
+        self, query: str, limit: int = 20
+    ) -> list[dict[str, Any]]:
         loop = asyncio.get_event_loop()
         return await loop.run_in_executor(None, self.search_conversation_messages, query, limit)
 
@@ -1948,7 +2006,9 @@ class Database:
         loop = asyncio.get_event_loop()
         return await loop.run_in_executor(None, self.save_patient_record, record)
 
-    async def set_record_ai_async(self, record_id: int, summary: str, flags: str, ai_json: str = "") -> None:
+    async def set_record_ai_async(
+        self, record_id: int, summary: str, flags: str, ai_json: str = ""
+    ) -> None:
         loop = asyncio.get_event_loop()
         await loop.run_in_executor(None, self.set_record_ai, record_id, summary, flags, ai_json)
 
@@ -1979,10 +2039,11 @@ class Database:
     def create_conversation_sync(self, title: str | None = None) -> int:
         """Deprecated: use create_conversation_async instead."""
         import warnings
+
         warnings.warn(
             "create_conversation_sync is deprecated, use create_conversation_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         return self.create_conversation(title)
 
@@ -1997,242 +2058,262 @@ class Database:
     ) -> int:
         """Deprecated: use add_message_async instead."""
         import warnings
+
         warnings.warn(
             "add_message_sync is deprecated, use add_message_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
-        return self.add_message(conversation_id, message, provider=provider, model=model, metadata=metadata)
+        return self.add_message(
+            conversation_id, message, provider=provider, model=model, metadata=metadata
+        )
 
     def get_messages_sync(self, conversation_id: int) -> list[Message]:
         """Deprecated: use get_messages_async instead."""
         import warnings
+
         warnings.warn(
             "get_messages_sync is deprecated, use get_messages_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         return self.get_messages(conversation_id)
 
     def list_conversations_sync(self, limit: int = 80) -> list[dict[str, Any]]:
         """Deprecated: use list_conversations_async instead."""
         import warnings
+
         warnings.warn(
             "list_conversations_sync is deprecated, use list_conversations_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         return self.list_conversations(limit)
 
     def conversation_transcript_sync(self, conversation_id: int) -> list[dict[str, Any]]:
         """Deprecated: use conversation_transcript_async instead."""
         import warnings
+
         warnings.warn(
             "conversation_transcript_sync is deprecated, use conversation_transcript_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         return self.conversation_transcript(conversation_id)
 
     def rename_conversation_sync(self, conversation_id: int, title: str) -> None:
         """Deprecated: use rename_conversation_async instead."""
         import warnings
+
         warnings.warn(
             "rename_conversation_sync is deprecated, use rename_conversation_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         self.rename_conversation(conversation_id, title)
 
     def delete_conversation_sync(self, conversation_id: int) -> None:
         """Deprecated: use delete_conversation_async instead."""
         import warnings
+
         warnings.warn(
             "delete_conversation_sync is deprecated, use delete_conversation_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         self.delete_conversation(conversation_id)
 
     def set_setting_sync(self, key: str, value: Any) -> None:
         """Deprecated: use set_setting_async instead."""
         import warnings
+
         warnings.warn(
             "set_setting_sync is deprecated, use set_setting_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         self.set_setting(key, value)
 
     def get_setting_sync(self, key: str, default: Any = None) -> Any:
         """Deprecated: use get_setting_async instead."""
         import warnings
+
         warnings.warn(
             "get_setting_sync is deprecated, use get_setting_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         return self.get_setting(key, default)
 
     def delete_setting_sync(self, key: str) -> None:
         """Deprecated: use delete_setting_async instead."""
         import warnings
+
         warnings.warn(
             "delete_setting_sync is deprecated, use delete_setting_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         self.delete_setting(key)
 
     def stats_sync(self) -> dict[str, int]:
         """Deprecated: use stats_async instead."""
         import warnings
-        warnings.warn(
-            "stats_sync is deprecated, use stats_async",
-            DeprecationWarning,
-            stacklevel=2
-        )
+
+        warnings.warn("stats_sync is deprecated, use stats_async", DeprecationWarning, stacklevel=2)
         return self.stats()
 
     def list_routines_sync(self) -> list[Routine]:
         """Deprecated: use list_routines_async instead."""
         import warnings
+
         warnings.warn(
             "list_routines_sync is deprecated, use list_routines_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         return self.list_routines()
 
     def get_routine_sync(self, identifier: int | str) -> Routine | None:
         """Deprecated: use get_routine_async instead."""
         import warnings
+
         warnings.warn(
             "get_routine_sync is deprecated, use get_routine_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         return self.get_routine(identifier)
 
     def save_routine_sync(self, routine: Routine) -> int:
         """Deprecated: use save_routine_async instead."""
         import warnings
+
         warnings.warn(
             "save_routine_sync is deprecated, use save_routine_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         return self.save_routine(routine)
 
     def delete_routine_sync(self, routine_id: int) -> None:
         """Deprecated: use delete_routine_async instead."""
         import warnings
+
         warnings.warn(
             "delete_routine_sync is deprecated, use delete_routine_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         self.delete_routine(routine_id)
 
     def list_schedules_sync(self) -> list[Schedule]:
         """Deprecated: use list_schedules_async instead."""
         import warnings
+
         warnings.warn(
             "list_schedules_sync is deprecated, use list_schedules_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         return self.list_schedules()
 
     def get_schedule_sync(self, routine_id: int) -> Schedule | None:
         """Deprecated: use get_schedule_async instead."""
         import warnings
+
         warnings.warn(
             "get_schedule_sync is deprecated, use get_schedule_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         return self.get_schedule(routine_id)
 
     def set_schedule_sync(self, schedule: Schedule) -> None:
         """Deprecated: use set_schedule_async instead."""
         import warnings
+
         warnings.warn(
             "set_schedule_sync is deprecated, use set_schedule_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         self.set_schedule(schedule)
 
     def clear_schedule_sync(self, routine_id: int) -> None:
         """Deprecated: use clear_schedule_async instead."""
         import warnings
+
         warnings.warn(
             "clear_schedule_sync is deprecated, use clear_schedule_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         self.clear_schedule(routine_id)
 
-    def mark_schedule_ran_sync(
-        self, schedule_id: int, when: str, *, disable: bool
-    ) -> None:
+    def mark_schedule_ran_sync(self, schedule_id: int, when: str, *, disable: bool) -> None:
         """Deprecated: use mark_schedule_ran_async instead."""
         import warnings
+
         warnings.warn(
             "mark_schedule_ran_sync is deprecated, use mark_schedule_ran_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         self.mark_schedule_ran(schedule_id, when, disable=disable)
 
     def list_contacts_sync(self) -> list[Contact]:
         """Deprecated: use list_contacts_async instead."""
         import warnings
+
         warnings.warn(
             "list_contacts_sync is deprecated, use list_contacts_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         return self.list_contacts()
 
     def get_contact_sync(self, contact_id: int) -> Contact | None:
         """Deprecated: use get_contact_async instead."""
         import warnings
+
         warnings.warn(
             "get_contact_sync is deprecated, use get_contact_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         return self.get_contact(contact_id)
 
     def find_contacts_sync(self, term: str) -> list[Contact]:
         """Deprecated: use find_contacts_async instead."""
         import warnings
+
         warnings.warn(
             "find_contacts_sync is deprecated, use find_contacts_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         return self.find_contacts(term)
 
     def save_contact_sync(self, contact: Contact) -> int:
         """Deprecated: use save_contact_async instead."""
         import warnings
+
         warnings.warn(
             "save_contact_sync is deprecated, use save_contact_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         return self.save_contact(contact)
 
     def delete_contact_sync(self, contact_id: int) -> None:
         """Deprecated: use delete_contact_async instead."""
         import warnings
+
         warnings.warn(
             "delete_contact_sync is deprecated, use delete_contact_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         self.delete_contact(contact_id)
 
@@ -2241,480 +2322,530 @@ class Database:
     ) -> list[Appointment]:
         """Deprecated: use list_appointments_async instead."""
         import warnings
+
         warnings.warn(
             "list_appointments_sync is deprecated, use list_appointments_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         return self.list_appointments(since=since, until=until)
 
     def get_appointment_sync(self, appointment_id: int) -> Appointment | None:
         """Deprecated: use get_appointment_async instead."""
         import warnings
+
         warnings.warn(
             "get_appointment_sync is deprecated, use get_appointment_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         return self.get_appointment(appointment_id)
 
     def save_appointment_sync(self, appointment: Appointment) -> int:
         """Deprecated: use save_appointment_async instead."""
         import warnings
+
         warnings.warn(
             "save_appointment_sync is deprecated, use save_appointment_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         return self.save_appointment(appointment)
 
     def delete_appointment_sync(self, appointment_id: int) -> None:
         """Deprecated: use delete_appointment_async instead."""
         import warnings
+
         warnings.warn(
             "delete_appointment_sync is deprecated, use delete_appointment_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         self.delete_appointment(appointment_id)
 
     def mark_appointment_reminded_sync(self, appointment_id: int, when: str) -> None:
         """Deprecated: use mark_appointment_reminded_async instead."""
         import warnings
+
         warnings.warn(
             "mark_appointment_reminded_sync is deprecated, use mark_appointment_reminded_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         self.mark_appointment_reminded(appointment_id, when)
 
     def list_servers_sync(self) -> list[Server]:
         """Deprecated: use list_servers_async instead."""
         import warnings
+
         warnings.warn(
             "list_servers_sync is deprecated, use list_servers_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         return self.list_servers()
 
     def get_server_sync(self, server_id: int) -> Server | None:
         """Deprecated: use get_server_async instead."""
         import warnings
+
         warnings.warn(
-            "get_server_sync is deprecated, use get_server_async",
-            DeprecationWarning,
-            stacklevel=2
+            "get_server_sync is deprecated, use get_server_async", DeprecationWarning, stacklevel=2
         )
         return self.get_server(server_id)
 
     def find_server_sync(self, alias: str) -> Server | None:
         """Deprecated: use find_server_async instead."""
         import warnings
+
         warnings.warn(
             "find_server_sync is deprecated, use find_server_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         return self.find_server(alias)
 
     def save_server_sync(self, server: Server) -> int:
         """Deprecated: use save_server_async instead."""
         import warnings
+
         warnings.warn(
             "save_server_sync is deprecated, use save_server_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         return self.save_server(server)
 
     def delete_server_sync(self, server_id: int) -> None:
         """Deprecated: use delete_server_async instead."""
         import warnings
+
         warnings.warn(
             "delete_server_sync is deprecated, use delete_server_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         self.delete_server(server_id)
 
     def list_ai_agents_sync(self) -> list[dict[str, Any]]:
         """Deprecated: use list_ai_agents_async instead."""
         import warnings
+
         warnings.warn(
             "list_ai_agents_sync is deprecated, use list_ai_agents_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         return self.list_ai_agents()
 
     def get_ai_agent_sync(self, agent_id: int) -> dict[str, Any] | None:
         """Deprecated: use get_ai_agent_async instead."""
         import warnings
+
         warnings.warn(
             "get_ai_agent_sync is deprecated, use get_ai_agent_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         return self.get_ai_agent(agent_id)
 
     def save_ai_agent_sync(self, agent: dict[str, Any]) -> int:
         """Deprecated: use save_ai_agent_async instead."""
         import warnings
+
         warnings.warn(
             "save_ai_agent_sync is deprecated, use save_ai_agent_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         return self.save_ai_agent(agent)
 
     def delete_ai_agent_sync(self, agent_id: int) -> None:
         """Deprecated: use delete_ai_agent_async instead."""
         import warnings
+
         warnings.warn(
             "delete_ai_agent_sync is deprecated, use delete_ai_agent_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         self.delete_ai_agent(agent_id)
 
     def list_communication_agents_sync(self) -> list[dict[str, Any]]:
         """Deprecated: use list_communication_agents_async instead."""
         import warnings
+
         warnings.warn(
             "list_communication_agents_sync is deprecated, use list_communication_agents_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         return self.list_communication_agents()
 
     def get_communication_agent_sync(self, agent_id: int) -> dict[str, Any] | None:
         """Deprecated: use get_communication_agent_async instead."""
         import warnings
+
         warnings.warn(
             "get_communication_agent_sync is deprecated, use get_communication_agent_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         return self.get_communication_agent(agent_id)
 
     def save_communication_agent_sync(self, agent: dict[str, Any]) -> int:
         """Deprecated: use save_communication_agent_async instead."""
         import warnings
+
         warnings.warn(
             "save_communication_agent_sync is deprecated, use save_communication_agent_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         return self.save_communication_agent(agent)
 
     def delete_communication_agent_sync(self, agent_id: int) -> None:
         """Deprecated: use delete_communication_agent_async instead."""
         import warnings
+
         warnings.warn(
             "delete_communication_agent_sync is deprecated, use delete_communication_agent_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         self.delete_communication_agent(agent_id)
 
     def list_user_memories_sync(self, category: str | None = None) -> list[dict[str, Any]]:
         """Deprecated: use list_user_memories_async instead."""
         import warnings
+
         warnings.warn(
             "list_user_memories_sync is deprecated, use list_user_memories_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         return self.list_user_memories(category)
 
     def get_user_memory_sync(self, memory_id: int) -> dict[str, Any] | None:
         """Deprecated: use get_user_memory_async instead."""
         import warnings
+
         warnings.warn(
             "get_user_memory_sync is deprecated, use get_user_memory_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         return self.get_user_memory(memory_id)
 
     def save_user_memory_sync(self, memory: dict[str, Any]) -> int:
         """Deprecated: use save_user_memory_async instead."""
         import warnings
+
         warnings.warn(
             "save_user_memory_sync is deprecated, use save_user_memory_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         return self.save_user_memory(memory)
 
     def delete_user_memory_sync(self, memory_id: int) -> None:
         """Deprecated: use delete_user_memory_async instead."""
         import warnings
+
         warnings.warn(
             "delete_user_memory_sync is deprecated, use delete_user_memory_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         self.delete_user_memory(memory_id)
 
     def clear_user_memories_sync(self) -> None:
         """Deprecated: use clear_user_memories_async instead."""
         import warnings
+
         warnings.warn(
             "clear_user_memories_sync is deprecated, use clear_user_memories_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         self.clear_user_memories()
 
     def increment_memory_access_sync(self, memory_ids: list[int]) -> None:
         """Deprecated: use increment_memory_access_async instead."""
         import warnings
+
         warnings.warn(
             "increment_memory_access_sync is deprecated, use increment_memory_access_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         self.increment_memory_access(memory_ids)
 
     def search_user_memories_sync(self, query: str, limit: int = 15) -> list[dict[str, Any]]:
         """Deprecated: use search_user_memories_async instead."""
         import warnings
+
         warnings.warn(
             "search_user_memories_sync is deprecated, use search_user_memories_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         return self.search_user_memories(query, limit)
 
     def get_behavior_profile_sync(self) -> dict[str, Any]:
         """Deprecated: use get_behavior_profile_async instead."""
         import warnings
+
         warnings.warn(
             "get_behavior_profile_sync is deprecated, use get_behavior_profile_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         return self.get_behavior_profile()
 
     def set_behavior_feature_sync(self, feature: str, value: str, score: float = 1.0) -> None:
         """Deprecated: use set_behavior_feature_async instead."""
         import warnings
+
         warnings.warn(
             "set_behavior_feature_sync is deprecated, use set_behavior_feature_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         self.set_behavior_feature(feature, value, score)
 
     def log_behavior_action_sync(self, action_type: str, action_payload: str = "") -> None:
         """Deprecated: use log_behavior_action_async instead."""
         import warnings
+
         warnings.warn(
             "log_behavior_action_sync is deprecated, use log_behavior_action_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         self.log_behavior_action(action_type, action_payload)
 
     def get_recent_behavior_logs_sync(self, limit: int = 100) -> list[dict[str, Any]]:
         """Deprecated: use get_recent_behavior_logs_async instead."""
         import warnings
+
         warnings.warn(
             "get_recent_behavior_logs_sync is deprecated, use get_recent_behavior_logs_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         return self.get_recent_behavior_logs(limit)
 
-    def search_conversation_messages_sync(self, query: str, limit: int = 20) -> list[dict[str, Any]]:
+    def search_conversation_messages_sync(
+        self, query: str, limit: int = 20
+    ) -> list[dict[str, Any]]:
         """Deprecated: use search_conversation_messages_async instead."""
         import warnings
+
         warnings.warn(
             "search_conversation_messages_sync is deprecated, use search_conversation_messages_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         return self.search_conversation_messages(query, limit)
 
     def get_assistant_persona_sync(self) -> dict[str, Any]:
         """Deprecated: use get_assistant_persona_async instead."""
         import warnings
+
         warnings.warn(
             "get_assistant_persona_sync is deprecated, use get_assistant_persona_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         return self.get_assistant_persona()
 
     def save_assistant_persona_sync(self, persona: dict[str, Any]) -> None:
         """Deprecated: use save_assistant_persona_async instead."""
         import warnings
+
         warnings.warn(
             "save_assistant_persona_sync is deprecated, use save_assistant_persona_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         self.save_assistant_persona(persona)
 
     def list_mcp_servers_sync(self) -> list[dict[str, Any]]:
         """Deprecated: use list_mcp_servers_async instead."""
         import warnings
+
         warnings.warn(
             "list_mcp_servers_sync is deprecated, use list_mcp_servers_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         return self.list_mcp_servers()
 
     def save_mcp_server_sync(self, server: dict[str, Any]) -> int:
         """Deprecated: use save_mcp_server_async instead."""
         import warnings
+
         warnings.warn(
             "save_mcp_server_sync is deprecated, use save_mcp_server_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         return self.save_mcp_server(server)
 
     def delete_mcp_server_sync(self, server_id: int) -> None:
         """Deprecated: use delete_mcp_server_async instead."""
         import warnings
+
         warnings.warn(
             "delete_mcp_server_sync is deprecated, use delete_mcp_server_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         self.delete_mcp_server(server_id)
 
     def list_patients_sync(self, search: str = "") -> list[dict[str, Any]]:
         """Deprecated: use list_patients_async instead."""
         import warnings
+
         warnings.warn(
             "list_patients_sync is deprecated, use list_patients_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         return self.list_patients(search)
 
     def get_patient_sync(self, patient_id: int) -> dict[str, Any] | None:
         """Deprecated: use get_patient_async instead."""
         import warnings
+
         warnings.warn(
             "get_patient_sync is deprecated, use get_patient_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         return self.get_patient(patient_id)
 
     def save_patient_sync(self, patient: dict[str, Any]) -> int:
         """Deprecated: use save_patient_async instead."""
         import warnings
+
         warnings.warn(
             "save_patient_sync is deprecated, use save_patient_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         return self.save_patient(patient)
 
     def delete_patient_sync(self, patient_id: int) -> None:
         """Deprecated: use delete_patient_async instead."""
         import warnings
+
         warnings.warn(
             "delete_patient_sync is deprecated, use delete_patient_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         self.delete_patient(patient_id)
 
     def list_patient_records_sync(self, patient_id: int) -> list[dict[str, Any]]:
         """Deprecated: use list_patient_records_async instead."""
         import warnings
+
         warnings.warn(
             "list_patient_records_sync is deprecated, use list_patient_records_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         return self.list_patient_records(patient_id)
 
     def get_patient_record_sync(self, record_id: int) -> dict[str, Any] | None:
         """Deprecated: use get_patient_record_async instead."""
         import warnings
+
         warnings.warn(
             "get_patient_record_sync is deprecated, use get_patient_record_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         return self.get_patient_record(record_id)
 
     def save_patient_record_sync(self, record: dict[str, Any]) -> int:
         """Deprecated: use save_patient_record_async instead."""
         import warnings
+
         warnings.warn(
             "save_patient_record_sync is deprecated, use save_patient_record_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         return self.save_patient_record(record)
 
-    def set_record_ai_sync(self, record_id: int, summary: str, flags: str, ai_json: str = "") -> None:
+    def set_record_ai_sync(
+        self, record_id: int, summary: str, flags: str, ai_json: str = ""
+    ) -> None:
         """Deprecated: use set_record_ai_async instead."""
         import warnings
+
         warnings.warn(
             "set_record_ai_sync is deprecated, use set_record_ai_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         self.set_record_ai(record_id, summary, flags, ai_json)
 
     def delete_patient_record_sync(self, record_id: int) -> None:
         """Deprecated: use delete_patient_record_async instead."""
         import warnings
+
         warnings.warn(
             "delete_patient_record_sync is deprecated, use delete_patient_record_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         self.delete_patient_record(record_id)
 
     def list_record_files_sync(self, record_id: int) -> list[dict[str, Any]]:
         """Deprecated: use list_record_files_async instead."""
         import warnings
+
         warnings.warn(
             "list_record_files_sync is deprecated, use list_record_files_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         return self.list_record_files(record_id)
 
     def add_record_file_sync(self, file: dict[str, Any]) -> int:
         """Deprecated: use add_record_file_async instead."""
         import warnings
+
         warnings.warn(
             "add_record_file_sync is deprecated, use add_record_file_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         return self.add_record_file(file)
 
     def get_record_file_sync(self, file_id: int) -> dict[str, Any] | None:
         """Deprecated: use get_record_file_async instead."""
         import warnings
+
         warnings.warn(
             "get_record_file_sync is deprecated, use get_record_file_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         return self.get_record_file(file_id)
 
     def delete_record_file_sync(self, file_id: int) -> None:
         """Deprecated: use delete_record_file_async instead."""
         import warnings
+
         warnings.warn(
             "delete_record_file_sync is deprecated, use delete_record_file_async",
             DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         self.delete_record_file(file_id)
 
@@ -2737,12 +2868,12 @@ class _AsyncCursor:
         return None
 
     async def fetchall(self) -> list[sqlite3.Row]:
-        rows = self._rows[self._index:]
+        rows = self._rows[self._index :]
         self._index = len(self._rows)
         return rows
 
     async def __aiter__(self) -> AsyncIterator[sqlite3.Row]:
-        for row in self._rows[self._index:]:
+        for row in self._rows[self._index :]:
             yield row
 
 
@@ -2750,7 +2881,10 @@ class _AsyncConnectionWrapper:
     """Wrapper to make sync sqlite3 connection appear async."""
 
     def __init__(
-        self, connection: sqlite3.Connection, loop: asyncio.AbstractEventLoop, db_class: type[Database]
+        self,
+        connection: sqlite3.Connection,
+        loop: asyncio.AbstractEventLoop,
+        db_class: type[Database],
     ):
         self._conn = connection
         self._loop = loop
@@ -2768,6 +2902,7 @@ class _AsyncConnectionWrapper:
     async def executemany(self, query: str, params_list: list[tuple[Any, ...]]) -> None:
         def _executemany() -> None:
             self._conn.executemany(query, params_list)
+
         return await self._loop.run_in_executor(None, _executemany)
 
     async def commit(self) -> None:

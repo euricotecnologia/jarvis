@@ -282,9 +282,7 @@ def load_config(path: str | Path | None = None) -> AppConfig:
         model_cache_path=model_cache_path,
         sample_rate=int(voice_data.get("sample_rate", 16000)),
         silence_seconds=float(voice_data.get("silence_seconds", 3.5)),
-        no_speech_timeout_seconds=float(
-            voice_data.get("no_speech_timeout_seconds", 12.0)
-        ),
+        no_speech_timeout_seconds=float(voice_data.get("no_speech_timeout_seconds", 12.0)),
         max_record_seconds=float(voice_data.get("max_record_seconds", 45.0)),
         speech_rms_threshold=float(voice_data.get("speech_rms_threshold", 0.003)),
         tts_rate=int(voice_data.get("tts_rate", 185)),
@@ -292,11 +290,7 @@ def load_config(path: str | Path | None = None) -> AppConfig:
         max_spoken_chars=int(voice_data.get("max_spoken_chars", 800)),
         tts_engine=str(voice_data.get("tts_engine", "windows")),
         tts_model=str(voice_data.get("tts_model", "sapi5")),
-        tts_voice=str(
-            voice_data.get(
-                "tts_voice", "Microsoft Maria Desktop - Portuguese(Brazil)"
-            )
-        ),
+        tts_voice=str(voice_data.get("tts_voice", "Microsoft Maria Desktop - Portuguese(Brazil)")),
         tts_buffer_seconds=float(voice_data.get("tts_buffer_seconds", 0.4)),
         tts_stream=bool(voice_data.get("tts_stream", True)),
         wake_word_enabled=bool(voice_data.get("wake_word_enabled", False)),
@@ -344,7 +338,9 @@ def load_config(path: str | Path | None = None) -> AppConfig:
 
     sandbox_data = data.get("sandbox", {})
     sandbox = SandboxConfig(
-        trusted_paths=tuple(str(item) for item in sandbox_data.get("trusted_paths", []) if str(item).strip()),
+        trusted_paths=tuple(
+            str(item) for item in sandbox_data.get("trusted_paths", []) if str(item).strip()
+        ),
     )
 
     return AppConfig(

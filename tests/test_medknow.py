@@ -17,7 +17,9 @@ class DrugInteractionTests(unittest.TestCase):
         self.assertTrue(any(r["gravidade"] == "grave" for r in rows2))
 
     def test_contraindicado_sorts_first(self) -> None:
-        rows = medknow.check_interactions(["sildenafila", "mononitrato de isossorbida", "AAS", "ibuprofeno"])
+        rows = medknow.check_interactions(
+            ["sildenafila", "mononitrato de isossorbida", "AAS", "ibuprofeno"]
+        )
         self.assertEqual(rows[0]["gravidade"], "contraindicado")
 
     def test_no_interaction(self) -> None:

@@ -53,9 +53,7 @@ class ConsultarAgenda(Tool):
         "properties": {
             "periodo": {
                 "type": "string",
-                "description": (
-                    "'hoje', 'amanha', 'semana', 'mes' ou uma data DD/MM/AAAA."
-                ),
+                "description": ("'hoje', 'amanha', 'semana', 'mes' ou uma data DD/MM/AAAA."),
             }
         },
         "required": [],
@@ -107,7 +105,10 @@ class SalvarCompromisso(Tool):
                 "type": "integer",
                 "description": "Minutos antes para avisar. -1 = sem lembrete. Padrão 15.",
             },
-            "contato": {"type": "string", "description": "Nome de um contato existente (opcional)."},
+            "contato": {
+                "type": "string",
+                "description": "Nome de um contato existente (opcional).",
+            },
         },
         "required": ["titulo", "data", "hora"],
         "additionalProperties": False,
@@ -179,18 +180,13 @@ class BuscarContato(Tool):
             return ToolResult.failure("Informe o que procurar.")
         found = database.find_contacts(term)
         if not found:
-            return ToolResult(ok=True, content=f"Nenhum contato para '{term}'.", display="0 contatos")
-        lines = [
-            "- " + ", ".join(
-                part
-                for part in (c.name, c.phone, c.email)
-                if part
+            return ToolResult(
+                ok=True, content=f"Nenhum contato para '{term}'.", display="0 contatos"
             )
-            for c in found
+        lines = [
+            "- " + ", ".join(part for part in (c.name, c.phone, c.email) if part) for c in found
         ]
-        return ToolResult(
-            ok=True, content="\n".join(lines), display=f"{len(found)} contato(s)"
-        )
+        return ToolResult(ok=True, content="\n".join(lines), display=f"{len(found)} contato(s)")
 
 
 class SalvarContato(Tool):

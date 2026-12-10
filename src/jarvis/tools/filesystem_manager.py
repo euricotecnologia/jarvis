@@ -14,28 +14,68 @@ if TYPE_CHECKING:
 
 EXT_CATEGORIES: dict[str, str] = {
     # Imagens
-    ".png": "Imagens", ".jpg": "Imagens", ".jpeg": "Imagens", ".gif": "Imagens",
-    ".bmp": "Imagens", ".svg": "Imagens", ".webp": "Imagens", ".ico": "Imagens",
+    ".png": "Imagens",
+    ".jpg": "Imagens",
+    ".jpeg": "Imagens",
+    ".gif": "Imagens",
+    ".bmp": "Imagens",
+    ".svg": "Imagens",
+    ".webp": "Imagens",
+    ".ico": "Imagens",
     # Documentos
-    ".pdf": "Documentos", ".docx": "Documentos", ".doc": "Documentos", ".xlsx": "Documentos",
-    ".xls": "Documentos", ".pptx": "Documentos", ".txt": "Documentos", ".csv": "Documentos",
-    ".md": "Documentos", ".epub": "Documentos", ".odt": "Documentos",
+    ".pdf": "Documentos",
+    ".docx": "Documentos",
+    ".doc": "Documentos",
+    ".xlsx": "Documentos",
+    ".xls": "Documentos",
+    ".pptx": "Documentos",
+    ".txt": "Documentos",
+    ".csv": "Documentos",
+    ".md": "Documentos",
+    ".epub": "Documentos",
+    ".odt": "Documentos",
     # Vídeos
-    ".mp4": "Videos", ".mkv": "Videos", ".avi": "Videos", ".mov": "Videos",
-    ".wmv": "Videos", ".flv": "Videos", ".webm": "Videos",
+    ".mp4": "Videos",
+    ".mkv": "Videos",
+    ".avi": "Videos",
+    ".mov": "Videos",
+    ".wmv": "Videos",
+    ".flv": "Videos",
+    ".webm": "Videos",
     # Músicas & Áudios
-    ".mp3": "Musicas", ".wav": "Musicas", ".flac": "Musicas", ".aac": "Musicas",
-    ".ogg": "Musicas", ".m4a": "Musicas",
+    ".mp3": "Musicas",
+    ".wav": "Musicas",
+    ".flac": "Musicas",
+    ".aac": "Musicas",
+    ".ogg": "Musicas",
+    ".m4a": "Musicas",
     # Compactados
-    ".zip": "Compactados", ".rar": "Compactados", ".7z": "Compactados",
-    ".tar": "Compactados", ".gz": "Compactados",
+    ".zip": "Compactados",
+    ".rar": "Compactados",
+    ".7z": "Compactados",
+    ".tar": "Compactados",
+    ".gz": "Compactados",
     # Instaladores & Programas
-    ".exe": "Programas", ".msi": "Programas", ".apk": "Programas",
+    ".exe": "Programas",
+    ".msi": "Programas",
+    ".apk": "Programas",
     # Códigos & Desenvolvimento
-    ".py": "Codigos", ".js": "Codigos", ".ts": "Codigos", ".html": "Codigos",
-    ".css": "Codigos", ".qml": "Codigos", ".cpp": "Codigos", ".c": "Codigos",
-    ".h": "Codigos", ".java": "Codigos", ".json": "Codigos", ".yml": "Codigos",
-    ".yaml": "Codigos", ".sql": "Codigos", ".rs": "Codigos", ".go": "Codigos",
+    ".py": "Codigos",
+    ".js": "Codigos",
+    ".ts": "Codigos",
+    ".html": "Codigos",
+    ".css": "Codigos",
+    ".qml": "Codigos",
+    ".cpp": "Codigos",
+    ".c": "Codigos",
+    ".h": "Codigos",
+    ".java": "Codigos",
+    ".json": "Codigos",
+    ".yml": "Codigos",
+    ".yaml": "Codigos",
+    ".sql": "Codigos",
+    ".rs": "Codigos",
+    ".go": "Codigos",
 }
 
 
@@ -168,7 +208,9 @@ class PesquisarArquivosInteligente(Tool):
             return f"A pasta '{folder}' não foi encontrada."
 
         name_term = str(args.get("termo_nome", "")).strip().lower()
-        exts = [e.lower() if e.startswith(".") else f".{e.lower()}" for e in args.get("extensoes") or []]
+        exts = [
+            e.lower() if e.startswith(".") else f".{e.lower()}" for e in args.get("extensoes") or []
+        ]
         min_mb = float(args.get("tamanho_min_mb", 0.0))
         max_mb = float(args.get("tamanho_max_mb", 999999.0))
         days = args.get("modificado_ultimos_dias")
@@ -210,12 +252,16 @@ class PesquisarArquivosInteligente(Tool):
                     except Exception:
                         continue
 
-                found.append({
-                    "path": str(fpath),
-                    "name": f,
-                    "size_mb": size_mb,
-                    "mtime": datetime.datetime.fromtimestamp(stat.st_mtime).strftime("%d/%m/%Y %H:%M"),
-                })
+                found.append(
+                    {
+                        "path": str(fpath),
+                        "name": f,
+                        "size_mb": size_mb,
+                        "mtime": datetime.datetime.fromtimestamp(stat.st_mtime).strftime(
+                            "%d/%m/%Y %H:%M"
+                        ),
+                    }
+                )
                 if len(found) >= 30:
                     break
             if len(found) >= 30:
@@ -226,7 +272,9 @@ class PesquisarArquivosInteligente(Tool):
 
         lines = [f"Encontrados {len(found)} arquivo(s):"]
         for item in found:
-            lines.append(f"- {item['name']} ({item['size_mb']:.2f} MB | {item['mtime']}) -> {item['path']}")
+            lines.append(
+                f"- {item['name']} ({item['size_mb']:.2f} MB | {item['mtime']}) -> {item['path']}"
+            )
         return "\n".join(lines)
 
 
@@ -268,7 +316,11 @@ class CompactarDescompactar(Tool):
         if acao == "compactar":
             dest_raw = str(args.get("destino", "")).strip()
             if not dest_raw:
-                dest_zip = origem.with_suffix(".zip") if origem.is_file() else origem.parent / f"{origem.name}.zip"
+                dest_zip = (
+                    origem.with_suffix(".zip")
+                    if origem.is_file()
+                    else origem.parent / f"{origem.name}.zip"
+                )
             else:
                 dest_zip = context.resolve_writable(dest_raw)
                 if not str(dest_zip).endswith(".zip"):
@@ -291,7 +343,9 @@ class CompactarDescompactar(Tool):
                 return f"'{origem.name}' não é um arquivo .zip válido."
 
             dest_raw = str(args.get("destino", "")).strip()
-            dest_dir = context.resolve_writable(dest_raw) if dest_raw else origem.parent / origem.stem
+            dest_dir = (
+                context.resolve_writable(dest_raw) if dest_raw else origem.parent / origem.stem
+            )
             dest_dir.mkdir(parents=True, exist_ok=True)
 
             with zipfile.ZipFile(origem, "r") as zf:

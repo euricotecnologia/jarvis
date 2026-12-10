@@ -18,6 +18,7 @@ try:
         SandboxValidationError,
         SandboxExecutionError,
     )
+
     SANDBOX_AVAILABLE = True
 except ImportError:
     SANDBOX_AVAILABLE = False
@@ -29,9 +30,9 @@ except ImportError:
 
 # --- Funções de validação de segurança para ExecutarTestesLocais ---
 
-ALLOWED_TEST_COMMANDS = frozenset([
-    "pytest", "python", "python3", "npm", "cargo", "go", "jest", "vitest"
-])
+ALLOWED_TEST_COMMANDS = frozenset(
+    ["pytest", "python", "python3", "npm", "cargo", "go", "jest", "vitest"]
+)
 
 
 def get_allowed_test_commands() -> list[str]:
@@ -50,17 +51,20 @@ def _parse_test_command(command: str) -> tuple[str, list[str]]:
     return parts[0], parts[1:]
 
 
-def _validate_no_path_traversal(args: list[str], cwd: Path | None = None) -> tuple[bool, str | None]:
+def _validate_no_path_traversal(
+    args: list[str], cwd: Path | None = None
+) -> tuple[bool, str | None]:
     """
     Valida que nenhum argumento contém path traversal (.., ~, paths absolutos de sistema).
     Permite padrões válidos como ./... (Go test) que começam com ./ e não ../
     """
     import re
+
     # Regex para detectar path traversal: ../ ou ..\ ou .. no início/fim, ou ~, paths absolutos Unix
     # Match: .. no início da string, ou precedido por / ou \, seguido por / ou \ ou fim
     # Não flagga paths absolutos Windows normais (C:\...) pois são válidos
     # O check de diretórios de sistema é feito separadamente
-    PATH_TRAVERSAL = re.compile(r'(?:(?:^|[/\\])\.\.(?:[/\\]|$)|~|^/|^/[^/])')
+    PATH_TRAVERSAL = re.compile(r"(?:(?:^|[/\\])\.\.(?:[/\\]|$)|~|^/|^/[^/])")
 
     for arg in args:
         if PATH_TRAVERSAL.search(arg):
@@ -400,7 +404,9 @@ class ExecutarTestesLocais(Tool):
                 out = stdout or stderr or "Execução finalizada sem saída."
                 status = "PASSOU COM SUCESSO ✔" if result.returncode == 0 else "FALHOU ✕"
                 content = f"=== RESULTADO DOS TESTES ({status}) ===\nComando: {cmd}\n\n{out}"
-                return ToolResult(ok=result.returncode == 0, content=content, display=f"Testes: {status}")
+                return ToolResult(
+                    ok=result.returncode == 0, content=content, display=f"Testes: {status}"
+                )
             except SandboxValidationError as exc:
                 return ToolResult.failure(f"Comando de teste bloqueado pelo sandbox: {exc}")
             except SandboxExecutionError as exc:

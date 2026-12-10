@@ -69,6 +69,7 @@ class ToolRegistryDIRegistrationTests(unittest.TestCase):
     def test_register_tool_registry_raises_on_wrong_type(self) -> None:
         class FakeContainer:
             pass
+
         with self.assertRaises(TypeError):
             register_tool_registry_in_container(FakeContainer())
 
@@ -102,12 +103,21 @@ class ToolRegistryDIResolutionPriorityTests(unittest.TestCase):
     def _minimal_app_config(self) -> AppConfig:
         from jarvis.config import ProviderConfig
         from pathlib import Path
+
         return AppConfig(
             database_path=Path("data/jarvis.db"),
             default_provider="test",
             fallback_order=("test",),
             system_prompt="Test prompt",
-            providers={"test": ProviderConfig(name="test", kind="openai", model="test", enabled=True, base_url="http://localhost:1234")},
+            providers={
+                "test": ProviderConfig(
+                    name="test",
+                    kind="openai",
+                    model="test",
+                    enabled=True,
+                    base_url="http://localhost:1234",
+                )
+            },
             agent=AgentConfig(enabled=True),
         )
 
@@ -136,12 +146,21 @@ class ToolRegistryDICreationTests(unittest.TestCase):
     def _minimal_app_config(self) -> AppConfig:
         from jarvis.config import ProviderConfig
         from pathlib import Path
+
         return AppConfig(
             database_path=Path("data/jarvis.db"),
             default_provider="test",
             fallback_order=("test",),
             system_prompt="Test prompt",
-            providers={"test": ProviderConfig(name="test", kind="openai", model="test", enabled=True, base_url="http://localhost:1234")},
+            providers={
+                "test": ProviderConfig(
+                    name="test",
+                    kind="openai",
+                    model="test",
+                    enabled=True,
+                    base_url="http://localhost:1234",
+                )
+            },
             agent=AgentConfig(enabled=True, filesystem_read=True),
         )
 

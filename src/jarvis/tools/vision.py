@@ -82,9 +82,7 @@ class TirarPrint(Tool):
         from jarvis import screenshot
 
         if not screenshot.available():
-            return ToolResult.failure(
-                'Para tirar prints instale: pip install -e ".[tools]"'
-            )
+            return ToolResult.failure('Para tirar prints instale: pip install -e ".[tools]"')
         try:
             jpeg = screenshot.capture_screen()
         except Exception as exc:  # noqa: BLE001

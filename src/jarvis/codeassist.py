@@ -51,13 +51,19 @@ class CodeAction:
 
 
 _PATH = CodeField(
-    "caminho", "Pasta do projeto",
-    "deixe em branco para usar a pasta de trabalho", optional=True, default="",
+    "caminho",
+    "Pasta do projeto",
+    "deixe em branco para usar a pasta de trabalho",
+    optional=True,
+    default="",
 )
 
 ACTIONS: tuple[CodeAction, ...] = (
     CodeAction(
-        "analisar", "Analisar repositório", "\U0001F50D", "Visão geral",
+        "analisar",
+        "Analisar repositório",
+        "\U0001f50d",
+        "Visão geral",
         "Mapeia linguagens, dependências e arquitetura do projeto.",
         "Use analisar_repositorio em {caminho} e me dê um panorama: linguagens, "
         "frameworks, como o projeto está organizado, pontos de entrada e o que "
@@ -65,32 +71,48 @@ ACTIONS: tuple[CodeAction, ...] = (
         (_PATH,),
     ),
     CodeAction(
-        "diagnosticar", "Diagnosticar bug", "\U0001F41E", "Correção",
+        "diagnosticar",
+        "Diagnosticar bug",
+        "\U0001f41e",
+        "Correção",
         "Investiga um erro e aponta a causa provável.",
         "Tenho este problema no projeto em {caminho}:\n\n{descricao}\n\n"
         "Use diagnosticar_bug e leitura de arquivos para achar a causa raiz. "
         "Explique o porquê e proponha a correção (sem editar ainda).",
         (
             _PATH,
-            CodeField("descricao", "O que está acontecendo",
-                      "mensagem de erro, comportamento errado, passos pra reproduzir"),
+            CodeField(
+                "descricao",
+                "O que está acontecendo",
+                "mensagem de erro, comportamento errado, passos pra reproduzir",
+            ),
         ),
     ),
     CodeAction(
-        "revisar", "Revisar mudanças", "\U0001F9EA", "Qualidade",
+        "revisar",
+        "Revisar mudanças",
+        "\U0001f9ea",
+        "Qualidade",
         "Revisa o código recente em busca de bugs e melhorias.",
         "Revise o código do projeto em {caminho}"
         "{foco}. Liste problemas de correção, segurança e clareza em ordem de "
         "prioridade (ALTO / MÉDIO / BAIXO) e sugira como resolver. Não edite ainda.",
         (
             _PATH,
-            CodeField("foco", "Focar em algo? (opcional)",
-                      "ex.: só a pasta src/auth, ou o último commit",
-                      optional=True, default=""),
+            CodeField(
+                "foco",
+                "Focar em algo? (opcional)",
+                "ex.: só a pasta src/auth, ou o último commit",
+                optional=True,
+                default="",
+            ),
         ),
     ),
     CodeAction(
-        "melhorar", "Sugerir melhorias", "\u2728", "Qualidade",
+        "melhorar",
+        "Sugerir melhorias",
+        "\u2728",
+        "Qualidade",
         "Aponta refatorações e boas práticas aplicáveis.",
         "Analise o projeto em {caminho} e sugira melhorias concretas: "
         "refatorações, simplificações, padrões que faltam, cobertura de testes. "
@@ -98,7 +120,10 @@ ACTIONS: tuple[CodeAction, ...] = (
         (_PATH,),
     ),
     CodeAction(
-        "implementar", "Implementar / editar", "\u270F\uFE0F", "Correção",
+        "implementar",
+        "Implementar / editar",
+        "\u270f\ufe0f",
+        "Correção",
         "Pede uma mudança e deixa o agente editar os arquivos.",
         "No projeto em {caminho}, faça a seguinte mudança:\n\n{tarefa}\n\n"
         "Leia o que for necessário, use editar_codigo_local para aplicar e me "
@@ -106,35 +131,51 @@ ACTIONS: tuple[CodeAction, ...] = (
         "de cada escrita.",
         (
             _PATH,
-            CodeField("tarefa", "O que fazer",
-                      "descreva a alteração, feature ou correção desejada"),
+            CodeField(
+                "tarefa", "O que fazer", "descreva a alteração, feature ou correção desejada"
+            ),
         ),
     ),
     CodeAction(
-        "testes", "Rodar os testes", "\u2705", "Qualidade",
+        "testes",
+        "Rodar os testes",
+        "\u2705",
+        "Qualidade",
         "Executa a suíte de testes e resume as falhas.",
         "Rode os testes do projeto em {caminho} com executar_testes_locais"
         "{alvo}. Resuma o resultado, e para cada falha explique a causa provável "
         "e como corrigir.",
         (
             _PATH,
-            CodeField("alvo", "Teste específico? (opcional)",
-                      "ex.: tests/test_auth.py", optional=True, default=""),
+            CodeField(
+                "alvo",
+                "Teste específico? (opcional)",
+                "ex.: tests/test_auth.py",
+                optional=True,
+                default="",
+            ),
         ),
     ),
     CodeAction(
-        "explicar", "Explicar um trecho", "\U0001F4D6", "Visão geral",
+        "explicar",
+        "Explicar um trecho",
+        "\U0001f4d6",
+        "Visão geral",
         "Explica o que um arquivo ou função faz.",
         "No projeto em {caminho}, leia {alvo} e me explique em português, "
         "passo a passo, o que faz, como se encaixa no resto e onde pode quebrar.",
         (
             _PATH,
-            CodeField("alvo", "Arquivo ou função",
-                      "ex.: src/jarvis/router.py, ou a função parse_config"),
+            CodeField(
+                "alvo", "Arquivo ou função", "ex.: src/jarvis/router.py, ou a função parse_config"
+            ),
         ),
     ),
     CodeAction(
-        "dependencias", "Checar dependências", "\U0001F4E6", "Visão geral",
+        "dependencias",
+        "Checar dependências",
+        "\U0001f4e6",
+        "Visão geral",
         "Lista pacotes desatualizados ou com risco.",
         "No projeto em {caminho}, examine os arquivos de dependência "
         "(requirements.txt, pyproject.toml, package.json...) e diga quais "
@@ -143,14 +184,16 @@ ACTIONS: tuple[CodeAction, ...] = (
         (_PATH,),
     ),
     CodeAction(
-        "snippet", "Rodar um código", "\U0001F5A5", "Visão geral",
+        "snippet",
+        "Rodar um código",
+        "\U0001f5a5",
+        "Visão geral",
         "Executa um trecho rápido com o interpretador local.",
         "Rode este código com interpretador_codigo e me mostre a saída:\n\n"
         "```{linguagem}\n{codigo}\n```",
         (
             CodeField("codigo", "Código", "cole o trecho a executar"),
-            CodeField("linguagem", "Linguagem", "python / bash",
-                      optional=True, default="python"),
+            CodeField("linguagem", "Linguagem", "python / bash", optional=True, default="python"),
         ),
     ),
 )

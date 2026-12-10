@@ -31,7 +31,7 @@ class TestCLIContainerIntegration(IsolatedAsyncioTestCase):
                     kind="openai",
                     model="test-model",
                     enabled=True,
-                    base_url="http://localhost:1234"
+                    base_url="http://localhost:1234",
                 )
             },
             agent=AgentConfig(enabled=False),
@@ -43,14 +43,18 @@ class TestCLIContainerIntegration(IsolatedAsyncioTestCase):
         mock_assistant.initialize = AsyncMock()
 
         if ask_stream_return is None:
+
             async def empty_gen(*args, **kwargs):
                 return
                 yield
+
             mock_assistant.ask_stream = empty_gen
         else:
+
             async def gen(*args, **kwargs):
                 for item in ask_stream_return:
                     yield item
+
             mock_assistant.ask_stream = gen
 
         mock_assistant.active_conversation_id = 1
@@ -61,7 +65,9 @@ class TestCLIContainerIntegration(IsolatedAsyncioTestCase):
 
     @patch("jarvis.cli.Application")
     @patch("jarvis.cli.JarvisAssistant")
-    async def test_chat_creates_application_container(self, mock_assistant_cls, mock_application_cls):
+    async def test_chat_creates_application_container(
+        self, mock_assistant_cls, mock_application_cls
+    ):
         """_chat() deve criar Application e chamar initialize()."""
         # Setup mocks
         mock_container = MagicMock(spec=Container)
@@ -85,7 +91,9 @@ class TestCLIContainerIntegration(IsolatedAsyncioTestCase):
 
     @patch("jarvis.cli.Application")
     @patch("jarvis.cli.JarvisAssistant")
-    async def test_chat_passes_container_to_assistant(self, mock_assistant_cls, mock_application_cls):
+    async def test_chat_passes_container_to_assistant(
+        self, mock_assistant_cls, mock_application_cls
+    ):
         """_chat() deve passar container do Application ao JarvisAssistant."""
         # Setup mocks
         mock_container = MagicMock(spec=Container)
@@ -134,7 +142,9 @@ class TestCLIContainerIntegration(IsolatedAsyncioTestCase):
 
     @patch("jarvis.cli.Application")
     @patch("jarvis.cli.JarvisAssistant")
-    async def test_chat_handles_application_initialization_failure(self, mock_assistant_cls, mock_application_cls):
+    async def test_chat_handles_application_initialization_failure(
+        self, mock_assistant_cls, mock_application_cls
+    ):
         """_chat() deve propagar erro se Application.initialize() falhar."""
         # Setup mock to raise exception
         mock_app = MagicMock(spec=Application)
@@ -217,7 +227,7 @@ class TestCLIContainerSharedResolution(IsolatedAsyncioTestCase):
                     kind="openai",
                     model="test-model",
                     enabled=True,
-                    base_url="http://localhost:1234"
+                    base_url="http://localhost:1234",
                 )
             },
             agent=AgentConfig(enabled=False),
@@ -270,7 +280,7 @@ class TestAsyncMainRegression(IsolatedAsyncioTestCase):
                     kind="openai",
                     model="test-model",
                     enabled=True,
-                    base_url="http://localhost:1234"
+                    base_url="http://localhost:1234",
                 )
             },
             agent=AgentConfig(enabled=False),
@@ -325,7 +335,9 @@ class TestAsyncMainRegression(IsolatedAsyncioTestCase):
     @patch("jarvis.cli.load_config")
     @patch("jarvis.cli.JarvisAssistant")
     @patch("jarvis.cli.Application")
-    async def test_chat_command_uses_container(self, mock_application_cls, mock_assistant_cls, mock_load_config):
+    async def test_chat_command_uses_container(
+        self, mock_application_cls, mock_assistant_cls, mock_load_config
+    ):
         """async_main('chat') deve criar Application e passar container ao Assistant."""
         config = self._minimal_app_config()
         mock_load_config.return_value = config
@@ -342,14 +354,18 @@ class TestAsyncMainRegression(IsolatedAsyncioTestCase):
             mock_assistant = MagicMock(spec=JarvisAssistant)
             mock_assistant.initialize = AsyncMock()
             if ask_stream_return is None:
+
                 async def empty_gen(*args, **kwargs):
                     return
                     yield
+
                 mock_assistant.ask_stream = empty_gen
             else:
+
                 async def gen(*args, **kwargs):
                     for item in ask_stream_return:
                         yield item
+
                 mock_assistant.ask_stream = gen
             mock_assistant.active_conversation_id = 1
             mock_assistant.last_stream = MagicMock()
@@ -373,4 +389,5 @@ class TestAsyncMainRegression(IsolatedAsyncioTestCase):
 
 if __name__ == "__main__":
     import unittest
+
     unittest.main()

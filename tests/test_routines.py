@@ -11,12 +11,8 @@ class MatchRoutineCommandTests(unittest.TestCase):
     NAMES = ["Modo trabalho", "Bom dia", "Backup Projetos"]
 
     def test_verb_prefix_matches(self) -> None:
-        self.assertEqual(
-            match_routine_command("rodar modo trabalho", self.NAMES), "Modo trabalho"
-        )
-        self.assertEqual(
-            match_routine_command("executa bom dia agora", self.NAMES), "Bom dia"
-        )
+        self.assertEqual(match_routine_command("rodar modo trabalho", self.NAMES), "Modo trabalho")
+        self.assertEqual(match_routine_command("executa bom dia agora", self.NAMES), "Bom dia")
         self.assertEqual(
             match_routine_command("inicia a rotina backup projetos", self.NAMES),
             "Backup Projetos",
@@ -33,21 +29,15 @@ class MatchRoutineCommandTests(unittest.TestCase):
         )
 
     def test_explicit_rotina_keyword(self) -> None:
-        self.assertEqual(
-            match_routine_command("rotina bom dia", self.NAMES), "Bom dia"
-        )
+        self.assertEqual(match_routine_command("rotina bom dia", self.NAMES), "Bom dia")
 
     def test_non_command_returns_none(self) -> None:
         self.assertIsNone(match_routine_command("abra o youtube", self.NAMES))
         self.assertIsNone(match_routine_command("que horas sao", self.NAMES))
-        self.assertIsNone(
-            match_routine_command("rodar um script qualquer", self.NAMES)
-        )
+        self.assertIsNone(match_routine_command("rodar um script qualquer", self.NAMES))
 
     def test_partial_name(self) -> None:
-        self.assertEqual(
-            match_routine_command("roda trabalho", ["Modo trabalho"]), "Modo trabalho"
-        )
+        self.assertEqual(match_routine_command("roda trabalho", ["Modo trabalho"]), "Modo trabalho")
 
 
 class RoutineStoreTests(unittest.TestCase):
@@ -66,9 +56,7 @@ class RoutineStoreTests(unittest.TestCase):
             assert fetched is not None
             self.assertEqual(fetched.steps, ("passo um", "passo dois"))
 
-            db.save_routine(
-                Routine(id=new_id, name="Teste", steps=("so um passo",))
-            )
+            db.save_routine(Routine(id=new_id, name="Teste", steps=("so um passo",)))
             self.assertEqual(db.get_routine(new_id).steps, ("so um passo",))
 
             self.assertEqual([r.name for r in db.list_routines()], ["Teste"])

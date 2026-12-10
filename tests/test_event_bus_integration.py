@@ -25,6 +25,7 @@ class EventBusCoreTests(unittest.TestCase):
         """Verifica que event_bus é singleton."""
         from jarvis.core.events import event_bus as eb1
         from jarvis.core.events import event_bus as eb2
+
         self.assertIs(eb1, eb2)
 
     def test_subscribe_and_publish(self) -> None:
@@ -148,12 +149,21 @@ class EventBusCognitionIntegrationTests(unittest.TestCase):
 
     def _minimal_app_config(self) -> AppConfig:
         from pathlib import Path
+
         return AppConfig(
             database_path=Path("data/test.db"),
             default_provider="test",
             fallback_order=("test",),
             system_prompt="Test prompt",
-            providers={"test": ProviderConfig(name="test", kind="openai", model="test", enabled=True, base_url="http://localhost:1234")},
+            providers={
+                "test": ProviderConfig(
+                    name="test",
+                    kind="openai",
+                    model="test",
+                    enabled=True,
+                    base_url="http://localhost:1234",
+                )
+            },
             agent=AgentConfig(enabled=True),
         )
 
@@ -170,6 +180,7 @@ class EventBusCognitionIntegrationTests(unittest.TestCase):
 
         # Cria engine com database real (em memória)
         import tempfile
+
         with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as f:
             db_path = f.name
 
@@ -190,6 +201,7 @@ class EventBusCognitionIntegrationTests(unittest.TestCase):
         finally:
             event_bus.unsubscribe(Events.COGNITION_UPDATED, handler)
             import os
+
             try:
                 os.unlink(db_path)
             except Exception:
@@ -284,12 +296,21 @@ class EventBusFullIntegrationTests(unittest.TestCase):
 
     def _minimal_app_config(self) -> AppConfig:
         from pathlib import Path
+
         return AppConfig(
             database_path=Path("data/test.db"),
             default_provider="test",
             fallback_order=("test",),
             system_prompt="Test prompt",
-            providers={"test": ProviderConfig(name="test", kind="openai", model="test", enabled=True, base_url="http://localhost:1234")},
+            providers={
+                "test": ProviderConfig(
+                    name="test",
+                    kind="openai",
+                    model="test",
+                    enabled=True,
+                    base_url="http://localhost:1234",
+                )
+            },
             agent=AgentConfig(enabled=True),
         )
 

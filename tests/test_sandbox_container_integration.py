@@ -8,13 +8,19 @@ import pytest
 
 from jarvis.config import AgentConfig, AppConfig, ProviderConfig
 from jarvis.core.application import Application, create_application_container
-from jarvis.core.sandbox import SandboxExecutor, SandboxLimits, create_sandbox_executor, create_default_capabilities
+from jarvis.core.sandbox import (
+    SandboxExecutor,
+    SandboxLimits,
+    create_sandbox_executor,
+    create_default_capabilities,
+)
 
 
 def _minimal_app_config(db_path: str = "data/test.db") -> AppConfig:
     """Cria configuração mínima para testes."""
     import sys
     from jarvis.config import SandboxConfig
+
     python_dir = Path(sys.executable).parent.resolve()
     # Adiciona também o Python do sistema (onde python.exe normalmente está instalado)
     system_python_dir = Path("C:/Users/gusta/AppData/Local/Programs/Python/Python312").resolve()
@@ -29,7 +35,7 @@ def _minimal_app_config(db_path: str = "data/test.db") -> AppConfig:
                 kind="openai",
                 model="test-model",
                 enabled=True,
-                base_url="http://localhost:1234"
+                base_url="http://localhost:1234",
             )
         },
         agent=AgentConfig(enabled=False),
@@ -98,7 +104,7 @@ class TestSandboxExecutionViaContainer:
         result = executor.execute(
             "executar_comando",
             ["cmd.exe", "/c", "echo hello"],
-            limits=SandboxLimits(timeout_seconds=5, max_memory_mb=64, max_cpu_percent=100)
+            limits=SandboxLimits(timeout_seconds=5, max_memory_mb=64, max_cpu_percent=100),
         )
         assert result.returncode == 0
         assert "hello" in result.stdout
@@ -112,7 +118,7 @@ class TestSandboxExecutionViaContainer:
         result = executor.execute(
             "executar_comando",
             ["python.exe", "-c", "print('hello')"],
-            limits=SandboxLimits(timeout_seconds=5, max_memory_mb=64, max_cpu_percent=100)
+            limits=SandboxLimits(timeout_seconds=5, max_memory_mb=64, max_cpu_percent=100),
         )
         assert result.returncode == 0
         assert "hello" in result.stdout
@@ -124,7 +130,9 @@ class TestSandboxExecutionViaContainer:
         container_executor = container.resolve(SandboxExecutor)
         factory_executor = create_sandbox_executor()
 
-        assert set(container_executor._capabilities.keys()) == set(factory_executor._capabilities.keys())
+        assert set(container_executor._capabilities.keys()) == set(
+            factory_executor._capabilities.keys()
+        )
         for tool_name, manifest in container_executor._capabilities.items():
             factory_manifest = factory_executor._capabilities[tool_name]
             assert manifest.tool_name == factory_manifest.tool_name
@@ -138,6 +146,7 @@ class TestSandboxSecurityGuaranteesPreserved:
     def test_sandbox_path_traversal_blocked(self) -> None:
         """Path traversal deve ser bloqueado via container."""
         from jarvis.core.sandbox import SandboxValidationError
+
         config = _minimal_app_config()
         container = create_application_container(config)
         executor = container.resolve(SandboxExecutor)
@@ -146,12 +155,13 @@ class TestSandboxSecurityGuaranteesPreserved:
             executor.execute(
                 "executar_comando",
                 ["cmd.exe", "/c", "type ..\\..\\windows\\system32\\drivers\\etc\\hosts"],
-                limits=SandboxLimits(timeout_seconds=5, max_memory_mb=64, max_cpu_percent=100)
+                limits=SandboxLimits(timeout_seconds=5, max_memory_mb=64, max_cpu_percent=100),
             )
 
     def test_sandbox_forbidden_patterns_blocked(self) -> None:
         """Padrões perigosos devem ser bloqueados via container."""
         from jarvis.core.sandbox import SandboxValidationError
+
         config = _minimal_app_config()
         container = create_application_container(config)
         executor = container.resolve(SandboxExecutor)
@@ -160,7 +170,7 @@ class TestSandboxSecurityGuaranteesPreserved:
             executor.execute(
                 "interpretador_codigo",
                 ["python.exe", "-c", "import os; os.system('echo hacked')"],
-                limits=SandboxLimits(timeout_seconds=5, max_memory_mb=64, max_cpu_percent=100)
+                limits=SandboxLimits(timeout_seconds=5, max_memory_mb=64, max_cpu_percent=100),
             )
 
     def test_sandbox_network_deny_respected(self) -> None:
@@ -174,7 +184,9 @@ class TestSandboxSecurityGuaranteesPreserved:
         result = executor.execute(
             "interpretador_codigo",
             ["python.exe", "-c", "print('hello')"],
-            limits=SandboxLimits(timeout_seconds=5, max_memory_mb=64, max_cpu_percent=100, allow_network=False)
+            limits=SandboxLimits(
+                timeout_seconds=5, max_memory_mb=64, max_cpu_percent=100, allow_network=False
+            ),
         )
         assert result.returncode == 0
 
@@ -188,7 +200,7 @@ class TestSandboxSecurityGuaranteesPreserved:
         result = executor.execute(
             "executar_comando",
             ["cmd.exe", "/c", "echo test"],
-            limits=SandboxLimits(timeout_seconds=5, max_memory_mb=64, max_cpu_percent=100)
+            limits=SandboxLimits(timeout_seconds=5, max_memory_mb=64, max_cpu_percent=100),
         )
         assert result.returncode == 0
 
@@ -250,6 +262,7 @@ class TestSandboxExecutorInApplication:
     async def test_application_sandbox_execution_works(self) -> None:
         """Application deve permitir execução de sandbox."""
         from jarvis.core.events import EventBus
+
         config = _minimal_app_config()
         app = Application(config)
 
@@ -264,7 +277,7 @@ class TestSandboxExecutorInApplication:
         result = executor.execute(
             "executar_comando",
             ["cmd.exe", "/c", "echo hello"],
-            limits=SandboxLimits(timeout_seconds=5, max_memory_mb=64, max_cpu_percent=100)
+            limits=SandboxLimits(timeout_seconds=5, max_memory_mb=64, max_cpu_percent=100),
         )
         assert result.returncode == 0
         assert "hello" in result.stdout
@@ -274,4 +287,5 @@ class TestSandboxExecutorInApplication:
 
 if __name__ == "__main__":
     import unittest
+
     unittest.main()

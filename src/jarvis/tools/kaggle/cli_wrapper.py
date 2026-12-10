@@ -1,4 +1,5 @@
 """Kaggle CLI Wrapper - uses official kaggle CLI for notebook operations."""
+
 from __future__ import annotations
 import asyncio
 import json
@@ -11,6 +12,7 @@ from dataclasses import dataclass
 @dataclass
 class KaggleCLIResult:
     """Result of a Kaggle CLI command."""
+
     success: bool
     stdout: str
     stderr: str
@@ -19,6 +21,7 @@ class KaggleCLIResult:
 
 class KaggleCLIError(Exception):
     """Raised when Kaggle CLI command fails."""
+
     def __init__(self, message: str, stderr: str = "", returncode: int = -1):
         self.stderr = stderr
         self.returncode = returncode
@@ -36,21 +39,17 @@ class KaggleCLIWrapper:
         """Verify kaggle CLI is installed and available."""
         try:
             result = subprocess.run(
-                ["kaggle", "--version"],
-                capture_output=True,
-                text=True,
-                timeout=10
+                ["kaggle", "--version"], capture_output=True, text=True, timeout=10
             )
             if result.returncode != 0:
                 raise KaggleCLIError(
                     f"Kaggle CLI not available: {result.stderr}",
                     stderr=result.stderr,
-                    returncode=result.returncode
+                    returncode=result.returncode,
                 )
         except FileNotFoundError:
             raise KaggleCLIError(
-                "Kaggle CLI not found. Install with: pip install kaggle",
-                returncode=-1
+                "Kaggle CLI not found. Install with: pip install kaggle", returncode=-1
             )
         except subprocess.TimeoutExpired:
             raise KaggleCLIError("Kaggle CLI version check timed out", returncode=-1)
@@ -60,9 +59,7 @@ class KaggleCLIWrapper:
         env = os.environ.copy()
         # Ensure credentials are in environment for CLI
         if "KAGGLE_USERNAME" not in env or "KAGGLE_KEY" not in env:
-            raise KaggleCLIError(
-                "KAGGLE_USERNAME and KAGGLE_KEY environment variables must be set"
-            )
+            raise KaggleCLIError("KAGGLE_USERNAME and KAGGLE_KEY environment variables must be set")
         return env
 
     async def _run_command(self, args: list[str], cwd: Path | None = None) -> KaggleCLIResult:
@@ -76,27 +73,26 @@ class KaggleCLIWrapper:
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
                 cwd=str(cwd) if cwd else None,
-                env=env
+                env=env,
             )
 
             try:
                 stdout, stderr = await asyncio.wait_for(
-                    process.communicate(),
-                    timeout=self.timeout_seconds
+                    process.communicate(), timeout=self.timeout_seconds
                 )
             except TimeoutError:
                 process.kill()
                 await process.wait()
                 raise KaggleCLIError(
                     f"Command timed out after {self.timeout_seconds}s: {' '.join(cmd)}",
-                    returncode=-1
+                    returncode=-1,
                 )
 
             return KaggleCLIResult(
                 success=process.returncode == 0,
                 stdout=stdout.decode("utf-8", errors="replace") if stdout else "",
                 stderr=stderr.decode("utf-8", errors="replace") if stderr else "",
-                returncode=process.returncode or 0
+                returncode=process.returncode or 0,
             )
 
         except FileNotFoundError:
@@ -105,9 +101,7 @@ class KaggleCLIWrapper:
             raise KaggleCLIError(f"Failed to run command: {e}")
 
     async def kernels_push(
-        self,
-        kernel_dir: Path,
-        timeout_seconds: float | None = None
+        self, kernel_dir: Path, timeout_seconds: float | None = None
     ) -> KaggleCLIResult:
         """Push kernel to Kaggle using 'kaggle kernels push'."""
         args = ["kernels", "push", "-p", str(kernel_dir)]
@@ -117,48 +111,35 @@ class KaggleCLIWrapper:
         return await self._run_command(args, cwd=kernel_dir)
 
     async def kernels_pull(
-        self,
-        kernel_slug: str,
-        destination: Path,
-        timeout_seconds: float | None = None
+        self, kernel_slug: str, destination: Path, timeout_seconds: float | None = None
     ) -> KaggleCLIResult:
         """Pull kernel from Kaggle using 'kaggle kernels pull'."""
         args = ["kernels", "pull", kernel_slug, "-p", str(destination)]
         return await self._run_command(args)
 
     async def kernels_output(
-        self,
-        kernel_slug: str,
-        timeout_seconds: float | None = None
+        self, kernel_slug: str, timeout_seconds: float | None = None
     ) -> KaggleCLIResult:
         """Get kernel output using 'kaggle kernels output'."""
         args = ["kernels", "output", kernel_slug]
         return await self._run_command(args)
 
     async def kernels_status(
-        self,
-        kernel_slug: str,
-        timeout_seconds: float | None = None
+        self, kernel_slug: str, timeout_seconds: float | None = None
     ) -> KaggleCLIResult:
         """Get kernel status using 'kaggle kernels status'."""
         args = ["kernels", "status", kernel_slug]
         return await self._run_command(args)
 
     async def kernels_files(
-        self,
-        kernel_slug: str,
-        timeout_seconds: float | None = None
+        self, kernel_slug: str, timeout_seconds: float | None = None
     ) -> KaggleCLIResult:
         """List kernel files using 'kaggle kernels files'."""
         args = ["kernels", "files", kernel_slug]
         return await self._run_command(args)
 
     async def kernels_initialize(
-        self,
-        kernel_dir: Path,
-        title: str,
-        instance_type: str = "cpu",
-        accelerator: str = "none"
+        self, kernel_dir: Path, title: str, instance_type: str = "cpu", accelerator: str = "none"
     ) -> None:
         """Initialize a kernel directory with kernel-metadata.json."""
         metadata = {
@@ -182,11 +163,7 @@ class KaggleCLIWrapper:
         with open(metadata_path, "w", encoding="utf-8") as f:
             json.dump(metadata, f, indent=2)
 
-    async def create_kernel_files(
-        self,
-        kernel_dir: Path,
-        spec: NotebookSpec
-    ) -> None:
+    async def create_kernel_files(self, kernel_dir: Path, spec: NotebookSpec) -> None:
         """Create all kernel files (metadata, code, requirements) from spec."""
 
         # Create kernel-metadata.json
@@ -194,7 +171,7 @@ class KaggleCLIWrapper:
             kernel_dir,
             title=spec.title,
             instance_type=spec.instance_type.value,
-            accelerator=spec.accelerator.value
+            accelerator=spec.accelerator.value,
         )
 
         # Write main.py with the code

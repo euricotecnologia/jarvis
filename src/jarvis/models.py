@@ -121,4 +121,3 @@ class LLMResponse:
 class AssistantReply:
     conversation_id: int
     response: LLMResponse
-

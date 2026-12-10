@@ -33,7 +33,7 @@ class TestAssistantSharedResolution(IsolatedAsyncioTestCase):
                     kind="openai",
                     model="test-model",
                     enabled=True,
-                    base_url="http://localhost:1234"
+                    base_url="http://localhost:1234",
                 )
             },
             agent=AgentConfig(enabled=False),
@@ -135,7 +135,7 @@ class TestAssistantSharedResolutionWithLifecycle(IsolatedAsyncioTestCase):
                     kind="openai",
                     model="test-model",
                     enabled=True,
-                    base_url="http://localhost:1234"
+                    base_url="http://localhost:1234",
                 )
             },
             agent=AgentConfig(enabled=False),
@@ -183,6 +183,7 @@ class TestAssistantSharedResolutionWithLifecycle(IsolatedAsyncioTestCase):
         from jarvis.core.events import Events
 
         received = []
+
         async def handler(payload):
             received.append(payload)
 
@@ -212,7 +213,7 @@ class TestAssistantWithoutContainerBackwardCompatibility(IsolatedAsyncioTestCase
                     kind="openai",
                     model="test-model",
                     enabled=True,
-                    base_url="http://localhost:1234"
+                    base_url="http://localhost:1234",
                 )
             },
             agent=AgentConfig(enabled=False),
@@ -248,6 +249,7 @@ class TestAssistantWithoutContainerBackwardCompatibility(IsolatedAsyncioTestCase
         assistant = JarvisAssistant(config)
 
         from jarvis.router import ModelRouter
+
         self.assertIsInstance(assistant.router, ModelRouter)
 
     async def test_assistant_without_container_uses_global_tool_registry(self):
@@ -256,6 +258,7 @@ class TestAssistantWithoutContainerBackwardCompatibility(IsolatedAsyncioTestCase
         assistant = JarvisAssistant(config)
 
         from jarvis.tools.registry import tool_registry
+
         self.assertIs(assistant._tool_registry, tool_registry)
 
     async def test_multiple_assistants_without_container_are_independent(self):
@@ -282,4 +285,5 @@ class TestAssistantWithoutContainerBackwardCompatibility(IsolatedAsyncioTestCase
 
 if __name__ == "__main__":
     import unittest
+
     unittest.main()

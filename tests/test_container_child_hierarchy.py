@@ -33,7 +33,7 @@ class TestContainerChildHierarchy(IsolatedAsyncioTestCase):
                     kind="openai",
                     model="test-model",
                     enabled=True,
-                    base_url="http://localhost:1234"
+                    base_url="http://localhost:1234",
                 )
             },
             agent=AgentConfig(enabled=False),
@@ -120,7 +120,9 @@ class TestContainerChildHierarchy(IsolatedAsyncioTestCase):
         with self.assertRaises(RuntimeError) as cm:
             child.register(CognitiveEngine, custom_cog_factory, singleton=True)
 
-        self.assertIn("Override de 'CognitiveEngine' não permitido em child container", str(cm.exception))
+        self.assertIn(
+            "Override de 'CognitiveEngine' não permitido em child container", str(cm.exception)
+        )
 
         # Herança normal continua funcionando
         cog_child = child.resolve(CognitiveEngine)
@@ -144,7 +146,9 @@ class TestContainerChildHierarchy(IsolatedAsyncioTestCase):
         with self.assertRaises(RuntimeError) as cm:
             child.register(MCPManager, custom_mcp_factory, singleton=True)
 
-        self.assertIn("Override de 'MCPManager' não permitido em child container", str(cm.exception))
+        self.assertIn(
+            "Override de 'MCPManager' não permitido em child container", str(cm.exception)
+        )
 
         # Herança normal continua funcionando
         mcp_child = child.resolve(MCPManager)
@@ -218,7 +222,7 @@ class TestContainerCoreServicesOverrideBlocking(IsolatedAsyncioTestCase):
                     kind="openai",
                     model="test-model",
                     enabled=True,
-                    base_url="http://localhost:1234"
+                    base_url="http://localhost:1234",
                 )
             },
             agent=AgentConfig(enabled=False),
@@ -232,9 +236,13 @@ class TestContainerCoreServicesOverrideBlocking(IsolatedAsyncioTestCase):
         child = parent.create_child()
 
         with self.assertRaises(RuntimeError) as cm:
-            child.register(CognitiveEngine, lambda c: CognitiveEngine(c.resolve(Database)), singleton=True)
+            child.register(
+                CognitiveEngine, lambda c: CognitiveEngine(c.resolve(Database)), singleton=True
+            )
 
-        self.assertIn("Override de 'CognitiveEngine' não permitido em child container", str(cm.exception))
+        self.assertIn(
+            "Override de 'CognitiveEngine' não permitido em child container", str(cm.exception)
+        )
         self.assertIn("identidade compartilhada", str(cm.exception))
 
     # T8: register_instance(CognitiveEngine, ...) em child deve levantar RuntimeError
@@ -249,7 +257,9 @@ class TestContainerCoreServicesOverrideBlocking(IsolatedAsyncioTestCase):
         with self.assertRaises(RuntimeError) as cm:
             child.register_instance(CognitiveEngine, custom_cog)
 
-        self.assertIn("Override de 'CognitiveEngine' não permitido em child container", str(cm.exception))
+        self.assertIn(
+            "Override de 'CognitiveEngine' não permitido em child container", str(cm.exception)
+        )
 
     # T9: register(MCPManager, ...) em child deve levantar RuntimeError
     def test_child_override_mcp_manager_blocked(self) -> None:
@@ -261,7 +271,9 @@ class TestContainerCoreServicesOverrideBlocking(IsolatedAsyncioTestCase):
         with self.assertRaises(RuntimeError) as cm:
             child.register(MCPManager, lambda c: MCPManager(c.resolve(Database)), singleton=True)
 
-        self.assertIn("Override de 'MCPManager' não permitido em child container", str(cm.exception))
+        self.assertIn(
+            "Override de 'MCPManager' não permitido em child container", str(cm.exception)
+        )
         self.assertIn("identidade compartilhada", str(cm.exception))
 
     # T10: register_instance(MCPManager, ...) em child deve levantar RuntimeError
@@ -276,7 +288,9 @@ class TestContainerCoreServicesOverrideBlocking(IsolatedAsyncioTestCase):
         with self.assertRaises(RuntimeError) as cm:
             child.register_instance(MCPManager, custom_mcp)
 
-        self.assertIn("Override de 'MCPManager' não permitido em child container", str(cm.exception))
+        self.assertIn(
+            "Override de 'MCPManager' não permitido em child container", str(cm.exception)
+        )
 
     # T11: register(EventBus, ...) / register_instance(EventBus, ...) em child deve levantar RuntimeError
     def test_child_override_event_bus_blocked(self) -> None:
@@ -314,12 +328,16 @@ class TestContainerCoreServicesOverrideBlocking(IsolatedAsyncioTestCase):
             with self.subTest(service=service_type.__name__):
                 with self.assertRaises(RuntimeError) as cm:
                     child.register(service_type, factory, singleton=True)
-                self.assertIn(f"Override de '{service_type.__name__}' não permitido", str(cm.exception))
+                self.assertIn(
+                    f"Override de '{service_type.__name__}' não permitido", str(cm.exception)
+                )
 
                 # Testa register_instance também
                 with self.assertRaises(RuntimeError) as cm:
                     child.register_instance(service_type, MagicMock(spec=service_type))
-                self.assertIn(f"Override de '{service_type.__name__}' não permitido", str(cm.exception))
+                self.assertIn(
+                    f"Override de '{service_type.__name__}' não permitido", str(cm.exception)
+                )
 
 
 class TestContainerChildOverrideDatabaseBehavior(IsolatedAsyncioTestCase):
@@ -337,7 +355,7 @@ class TestContainerChildOverrideDatabaseBehavior(IsolatedAsyncioTestCase):
                     kind="openai",
                     model="test-model",
                     enabled=True,
-                    base_url="http://localhost:1234"
+                    base_url="http://localhost:1234",
                 )
             },
             agent=AgentConfig(enabled=False),
@@ -410,4 +428,5 @@ class TestContainerChildOverrideDatabaseBehavior(IsolatedAsyncioTestCase):
 
 if __name__ == "__main__":
     import unittest
+
     unittest.main()

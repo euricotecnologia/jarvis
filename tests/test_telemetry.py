@@ -40,9 +40,7 @@ class GpuParseTests(unittest.TestCase):
     def test_query_gpu_returns_none_on_error(self) -> None:
         with (
             patch("jarvis.telemetry.shutil.which", return_value="nvidia-smi"),
-            patch(
-                "jarvis.telemetry.subprocess.run", side_effect=OSError("boom")
-            ),
+            patch("jarvis.telemetry.subprocess.run", side_effect=OSError("boom")),
         ):
             self.assertIsNone(telemetry._query_gpu())
 

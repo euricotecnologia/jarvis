@@ -27,21 +27,73 @@ _UA = "jarvis-netscan/1.0"
 
 # porta -> (servico, e_sensivel)
 COMMON_PORTS: dict[int, str] = {
-    21: "FTP", 22: "SSH", 23: "Telnet", 25: "SMTP", 53: "DNS",
-    80: "HTTP", 110: "POP3", 111: "RPCbind", 135: "MSRPC", 139: "NetBIOS",
-    143: "IMAP", 161: "SNMP", 389: "LDAP", 443: "HTTPS", 445: "SMB",
-    465: "SMTPS", 587: "SMTP", 636: "LDAPS", 993: "IMAPS", 995: "POP3S",
-    1080: "SOCKS", 1433: "MSSQL", 1521: "Oracle", 2049: "NFS",
-    2375: "Docker", 2376: "Docker TLS", 3000: "App/Grafana", 3306: "MySQL",
-    3389: "RDP", 4444: "Metasploit?", 5000: "App/UPnP", 5432: "PostgreSQL",
-    5601: "Kibana", 5900: "VNC", 5985: "WinRM", 5986: "WinRM TLS",
-    6379: "Redis", 7001: "WebLogic", 8000: "HTTP alt", 8080: "HTTP proxy",
-    8443: "HTTPS alt", 8888: "HTTP alt", 9000: "App", 9200: "Elasticsearch",
-    11211: "Memcached", 27017: "MongoDB", 5555: "ADB",
+    21: "FTP",
+    22: "SSH",
+    23: "Telnet",
+    25: "SMTP",
+    53: "DNS",
+    80: "HTTP",
+    110: "POP3",
+    111: "RPCbind",
+    135: "MSRPC",
+    139: "NetBIOS",
+    143: "IMAP",
+    161: "SNMP",
+    389: "LDAP",
+    443: "HTTPS",
+    445: "SMB",
+    465: "SMTPS",
+    587: "SMTP",
+    636: "LDAPS",
+    993: "IMAPS",
+    995: "POP3S",
+    1080: "SOCKS",
+    1433: "MSSQL",
+    1521: "Oracle",
+    2049: "NFS",
+    2375: "Docker",
+    2376: "Docker TLS",
+    3000: "App/Grafana",
+    3306: "MySQL",
+    3389: "RDP",
+    4444: "Metasploit?",
+    5000: "App/UPnP",
+    5432: "PostgreSQL",
+    5601: "Kibana",
+    5900: "VNC",
+    5985: "WinRM",
+    5986: "WinRM TLS",
+    6379: "Redis",
+    7001: "WebLogic",
+    8000: "HTTP alt",
+    8080: "HTTP proxy",
+    8443: "HTTPS alt",
+    8888: "HTTP alt",
+    9000: "App",
+    9200: "Elasticsearch",
+    11211: "Memcached",
+    27017: "MongoDB",
+    5555: "ADB",
 }
 # expostas a internet quase sempre sao risco:
-RISKY_IF_PUBLIC = {21, 23, 135, 139, 445, 1433, 3306, 3389, 5432, 5900,
-                   6379, 9200, 11211, 27017, 5985, 2375}
+RISKY_IF_PUBLIC = {
+    21,
+    23,
+    135,
+    139,
+    445,
+    1433,
+    3306,
+    3389,
+    5432,
+    5900,
+    6379,
+    9200,
+    11211,
+    27017,
+    5985,
+    2375,
+}
 
 _WEB_PORTS = [80, 443, 8080, 8443, 8000, 8888, 3000, 5000, 9000]
 _TOP_PORTS = sorted(COMMON_PORTS)
@@ -54,8 +106,11 @@ def _no_window() -> int:
 def _run(argv: list[str], timeout: float = 30.0) -> str:
     try:
         out = subprocess.run(
-            argv, capture_output=True, timeout=timeout,
-            creationflags=_no_window(), stdin=subprocess.DEVNULL,
+            argv,
+            capture_output=True,
+            timeout=timeout,
+            creationflags=_no_window(),
+            stdin=subprocess.DEVNULL,
         )
     except (subprocess.TimeoutExpired, OSError) as exc:
         return f"(falha ao rodar {argv[0]}: {exc})"
@@ -118,16 +173,18 @@ def _probe_port(host: str, port: int, timeout: float) -> OpenPort | None:
 
 
 def scan_ports(
-    host: str, spec: str | None = "comuns", *, timeout: float = 1.0,
-    max_workers: int = 120, limit: int = 6000,
+    host: str,
+    spec: str | None = "comuns",
+    *,
+    timeout: float = 1.0,
+    max_workers: int = 120,
+    limit: int = 6000,
 ) -> dict:
     ports = resolve_ports_spec(spec)[:limit]
     ip = _resolve_first_ip(host)
     open_ports: list[OpenPort] = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as pool:
-        futures = {
-            pool.submit(_probe_port, host, p, timeout): p for p in ports
-        }
+        futures = {pool.submit(_probe_port, host, p, timeout): p for p in ports}
         for fut in concurrent.futures.as_completed(futures):
             result = fut.result()
             if result is not None:
@@ -152,7 +209,8 @@ def scan_ports(
 def check_single_port(host: str, port: int, *, timeout: float = 3.0) -> dict:
     result = _probe_port(host, int(port), timeout)
     return {
-        "host": host, "port": int(port),
+        "host": host,
+        "port": int(port),
         "open": result is not None,
         "service": (result.service if result else COMMON_PORTS.get(int(port), "?")),
         "banner": (result.banner if result else ""),
@@ -235,7 +293,8 @@ def tls_certificate(host: str, port: int = 443, *, timeout: float = 6.0) -> dict
 
     not_after = cert.get("notAfter", "")
     return {
-        "host": host, "port": port,
+        "host": host,
+        "port": port,
         "trusted_chain": trusted,
         "subject": _name_from_cert(cert.get("subject")),
         "issuer": _name_from_cert(cert.get("issuer")),
@@ -294,9 +353,13 @@ def _days_until(value: str) -> int | None:
 
 # ---------------------------------------------------------------- HTTP
 _SECURITY_HEADERS = (
-    "strict-transport-security", "content-security-policy",
-    "x-frame-options", "x-content-type-options", "referrer-policy",
-    "permissions-policy", "cross-origin-opener-policy",
+    "strict-transport-security",
+    "content-security-policy",
+    "x-frame-options",
+    "x-content-type-options",
+    "referrer-policy",
+    "permissions-policy",
+    "cross-origin-opener-policy",
 )
 
 
@@ -318,7 +381,9 @@ def http_headers(url: str, *, timeout: float = 12.0) -> dict:
     present = [h for h in _SECURITY_HEADERS if h in headers]
     missing = [h for h in _SECURITY_HEADERS if h not in headers]
     return {
-        "url": url, "final_url": final, "status": status,
+        "url": url,
+        "final_url": final,
+        "status": status,
         "server": headers.get("server", ""),
         "powered_by": headers.get("x-powered-by", ""),
         "security_headers_present": present,
@@ -388,8 +453,7 @@ def _grab(text: str, pattern: str) -> str:
 
 # ---------------------------------------------------------------- IP / geo
 def public_ip() -> dict:
-    for url in ("https://api.ipify.org", "https://ifconfig.me/ip",
-                "https://icanhazip.com"):
+    for url in ("https://api.ipify.org", "https://ifconfig.me/ip", "https://icanhazip.com"):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": _UA})
             with urllib.request.urlopen(req, timeout=8) as resp:
@@ -432,15 +496,20 @@ def ping(host: str, count: int = 4) -> dict:
     avg = _grab(raw, r"(?:M[ée]dia|Average|avg)\s*[=/]\s*(\d+(?:[.,]\d+)?)\s*ms")
     reachable = bool(re.search(r"TTL=|bytes from|ttl=", raw, re.IGNORECASE))
     return {
-        "host": host, "reachable": reachable,
-        "loss_pct": loss, "avg_ms": avg, "raw": raw,
+        "host": host,
+        "reachable": reachable,
+        "loss_pct": loss,
+        "avg_ms": avg,
+        "raw": raw,
     }
 
 
 def traceroute(host: str, max_hops: int = 20) -> dict:
-    cmd = (["tracert", "-d", "-h", str(max_hops), host]
-           if sys.platform == "win32"
-           else ["traceroute", "-n", "-m", str(max_hops), host])
+    cmd = (
+        ["tracert", "-d", "-h", str(max_hops), host]
+        if sys.platform == "win32"
+        else ["traceroute", "-n", "-m", str(max_hops), host]
+    )
     return {"host": host, "raw": _run(cmd, timeout=max_hops * 3 + 15)}
 
 
@@ -471,11 +540,14 @@ def local_listeners() -> dict:
                 name = psutil.Process(conn.pid).name()
         except Exception:  # noqa: BLE001
             pass
-        rows.append({
-            "addr": f"{conn.laddr.ip}:{conn.laddr.port}" if conn.laddr else "",
-            "pid": conn.pid, "process": name,
-        })
-    rows.sort(key=lambda r: (r["addr"]))
+        rows.append(
+            {
+                "addr": f"{conn.laddr.ip}:{conn.laddr.port}" if conn.laddr else "",
+                "pid": conn.pid,
+                "process": name,
+            }
+        )
+    rows.sort(key=lambda r: r["addr"])
     return {"listeners": rows, "source": "psutil"}
 
 
@@ -493,11 +565,14 @@ def active_connections() -> dict:
                 name = psutil.Process(conn.pid).name()
         except Exception:  # noqa: BLE001
             pass
-        rows.append({
-            "local": f"{conn.laddr.ip}:{conn.laddr.port}" if conn.laddr else "",
-            "remote": f"{conn.raddr.ip}:{conn.raddr.port}" if conn.raddr else "",
-            "pid": conn.pid, "process": name,
-        })
+        rows.append(
+            {
+                "local": f"{conn.laddr.ip}:{conn.laddr.port}" if conn.laddr else "",
+                "remote": f"{conn.raddr.ip}:{conn.raddr.port}" if conn.raddr else "",
+                "pid": conn.pid,
+                "process": name,
+            }
+        )
     return {"connections": rows[:200], "source": "psutil"}
 
 
@@ -505,9 +580,13 @@ def firewall_status() -> dict:
     if sys.platform != "win32":
         return {"raw": "(firewall: so no Windows)"}
     raw = _run(
-        ["powershell", "-NoProfile", "-Command",
-         "Get-NetFirewallProfile | Select-Object Name,Enabled,"
-         "DefaultInboundAction,DefaultOutboundAction | Format-Table -AutoSize"],
+        [
+            "powershell",
+            "-NoProfile",
+            "-Command",
+            "Get-NetFirewallProfile | Select-Object Name,Enabled,"
+            "DefaultInboundAction,DefaultOutboundAction | Format-Table -AutoSize",
+        ],
         timeout=20,
     )
     if not raw or "Enabled" not in raw:

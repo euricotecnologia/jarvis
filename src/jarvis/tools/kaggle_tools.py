@@ -1,4 +1,5 @@
 """Kaggle Cloud Compute Tools - registered in tool registry."""
+
 from __future__ import annotations
 from typing import Any
 from jarvis.tools.base import Tool, ToolResult, Risk
@@ -17,7 +18,7 @@ _security_manager: KaggleSecurityManager | None = None
 def set_kaggle_dependencies(
     engine: KaggleExecutionEngine,
     resource_mgr: KaggleResourceManager,
-    security_mgr: KaggleSecurityManager
+    security_mgr: KaggleSecurityManager,
 ) -> None:
     global _execution_engine, _resource_manager, _security_manager
     _execution_engine = engine
@@ -72,7 +73,7 @@ class KaggleExecutarCodigo(Tool):
                 return ToolResult(
                     ok=True,
                     content=f"Execução concluída em {result.execution_time_seconds:.1f}s\n{result.output}",
-                    display=f"Kaggle ({request.instance_type.value}): {result.execution_time_seconds:.1f}s"
+                    display=f"Kaggle ({request.instance_type.value}): {result.execution_time_seconds:.1f}s",
                 )
             else:
                 return ToolResult.failure(f"Falha na execução: {result.error}")
@@ -88,7 +89,11 @@ class KaggleWhisper(Tool):
         "type": "object",
         "properties": {
             "audio_path": {"type": "string", "description": "Caminho do arquivo de áudio local"},
-            "model": {"type": "string", "enum": ["tiny", "base", "small", "medium", "large-v3"], "default": "large-v3"},
+            "model": {
+                "type": "string",
+                "enum": ["tiny", "base", "small", "medium", "large-v3"],
+                "default": "large-v3",
+            },
         },
         "required": ["audio_path"],
         "additionalProperties": False,
@@ -104,9 +109,13 @@ class KaggleWhisper(Tool):
             return ToolResult.failure(f"Transferência bloqueada: {check.reason}")
 
         try:
-            result = await _execution_engine.execute_whisper(args["audio_path"], args.get("model", "large-v3"))
+            result = await _execution_engine.execute_whisper(
+                args["audio_path"], args.get("model", "large-v3")
+            )
             if result.success:
-                return ToolResult(ok=True, content=result.output, display="Whisper transcrito no Kaggle GPU")
+                return ToolResult(
+                    ok=True, content=result.output, display="Whisper transcrito no Kaggle GPU"
+                )
             return ToolResult.failure(f"Falha: {result.error}")
         except Exception as e:
             return ToolResult.failure(f"Erro: {e}")
@@ -119,7 +128,10 @@ class KaggleProcessarDados(Tool):
     parameters = {
         "type": "object",
         "properties": {
-            "dataset_slug": {"type": "string", "description": "Slug do dataset no Kaggle (ex: 'user/dataset')"},
+            "dataset_slug": {
+                "type": "string",
+                "description": "Slug do dataset no Kaggle (ex: 'user/dataset')",
+            },
             "script": {"type": "string", "description": "Script Python para processamento"},
         },
         "required": ["dataset_slug", "script"],
@@ -135,9 +147,13 @@ class KaggleProcessarDados(Tool):
             return ToolResult.failure(f"Transferência bloqueada: {check.reason}")
 
         try:
-            result = await _execution_engine.execute_data_processing(args["dataset_slug"], args["script"])
+            result = await _execution_engine.execute_data_processing(
+                args["dataset_slug"], args["script"]
+            )
             if result.success:
-                return ToolResult(ok=True, content=result.output, display="Processamento de dados concluído")
+                return ToolResult(
+                    ok=True, content=result.output, display="Processamento de dados concluído"
+                )
             return ToolResult.failure(f"Falha: {result.error}")
         except Exception as e:
             return ToolResult.failure(f"Erro: {e}")
@@ -166,7 +182,7 @@ class KaggleVerificarRecursos(Tool):
 - Cota CPU: {resources.quota.cpu_hours_remaining:.1f}h
 - Cota GPU: {resources.quota.gpu_hours_remaining:.1f}h
 - Cota TPU: {resources.quota.tpu_hours_remaining:.1f}h
-- Sessões ativas: {usage['concurrent_sessions']}/{usage['max_concurrent_sessions']}
+- Sessões ativas: {usage["concurrent_sessions"]}/{usage["max_concurrent_sessions"]}
 - Tempo estimado de fila: {resources.estimated_wait_time_minutes} min"""
 
         return ToolResult(ok=True, content=output, display="Recursos Kaggle verificados")

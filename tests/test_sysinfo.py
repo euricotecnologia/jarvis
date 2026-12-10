@@ -71,8 +71,10 @@ class PowerPlanParsingTests(unittest.TestCase):
             "GUID do Esquema de Energia: 381b4222-f694-41f0-9685-ff5bb260df2e  (Equilibrado) *\n"
             "GUID do Esquema de Energia: a1841308-3541-4fab-bc81-f71556f20b4a  (Economia de energia)\n"
         )
-        with patch("jarvis.sysinfo._run", return_value=sample), \
-             patch("jarvis.sysinfo.sys.platform", "win32"):
+        with (
+            patch("jarvis.sysinfo._run", return_value=sample),
+            patch("jarvis.sysinfo.sys.platform", "win32"),
+        ):
             plans, active = sysinfo._power_plans()
         self.assertEqual(len(plans), 2)
         self.assertEqual(active, "381b4222-f694-41f0-9685-ff5bb260df2e")

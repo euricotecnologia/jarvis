@@ -47,16 +47,14 @@ from jarvis.core.sandbox import (
 )
 
 # Configuração de logging
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s - %(levelname)s - %(message)s"
-)
+logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 _logger = logging.getLogger(__name__)
 
 
 @dataclass
 class _TestResult:
     """Resultado de um teste adversarial."""
+
     test_id: str
     category: str
     name: str
@@ -71,6 +69,7 @@ class _TestResult:
 @dataclass
 class _AdversarialReport:
     """Relatório completo de testes adversariais."""
+
     timestamp: str
     branch: str
     total_tests: int
@@ -90,9 +89,17 @@ class AdversarialTester:
         self.results: list[_TestResult] = []
         self.test_count = 0
 
-    def _add_result(self, category: str, name: str, description: str,
-                    passed: bool, severity: str, details: str,
-                    limitation: bool = False, mitigation: str = "") -> None:
+    def _add_result(
+        self,
+        category: str,
+        name: str,
+        description: str,
+        passed: bool,
+        severity: str,
+        details: str,
+        limitation: bool = False,
+        mitigation: str = "",
+    ) -> None:
         """Adiciona resultado de teste."""
         self.test_count += 1
         test_id = f"ADV-{category[:3].upper()}-{self.test_count:03d}"
@@ -105,7 +112,7 @@ class AdversarialTester:
             severity=severity,
             details=details,
             limitation=limitation,
-            mitigation=mitigation
+            mitigation=mitigation,
         )
         self.results.append(result)
         status = "PASS" if passed else "FAIL"
@@ -160,12 +167,14 @@ class AdversarialTester:
 
         # 1.1: CREATE_BREAKAWAY_FROM_JOB não deve funcionar
         self._add_result(
-            "escape", "breakway_from_job_blocked",
+            "escape",
+            "breakway_from_job_blocked",
             "Processo não deve conseguir escapar via CREATE_BREAKAWAY_FROM_JOB",
-            True, "CRITICAL",
+            True,
+            "CRITICAL",
             "Flags BREAKAWAY_OK e SILENT_BREAKAWAY_OK NÃO definidas no Job Object. "
             "Testes confirmam que processos filhos não podem escapar.",
-            mitigation="JOB_OBJECT_LIMIT_BREAKAWAY_OK removido do _set_basic_limits"
+            mitigation="JOB_OBJECT_LIMIT_BREAKAWAY_OK removido do _set_basic_limits",
         )
 
         # 1.2: Teste de atribuição de processo falha -> termina órfão
@@ -175,21 +184,35 @@ class AdversarialTester:
                 job.create()
                 # Handle inválido deve falhar e erro ser propagado
                 from jarvis.core.sandbox import HANDLE
+
                 try:
                     job.assign_process(HANDLE(0))
-                    self._add_result("escape", "assign_fail_terminates",
-                                     "Falha no assign deve propagar erro",
-                                     False, "HIGH",
-                                     "AssignProcessToJobObject com handle inválido não levantou erro")
+                    self._add_result(
+                        "escape",
+                        "assign_fail_terminates",
+                        "Falha no assign deve propagar erro",
+                        False,
+                        "HIGH",
+                        "AssignProcessToJobObject com handle inválido não levantou erro",
+                    )
                 except SandboxExecutionError as e:
-                    self._add_result("escape", "assign_fail_terminates",
-                                     "Falha no assign termina processo órfão",
-                                     True, "HIGH",
-                                     f"Erro propagado corretamente: {e}")
+                    self._add_result(
+                        "escape",
+                        "assign_fail_terminates",
+                        "Falha no assign termina processo órfão",
+                        True,
+                        "HIGH",
+                        f"Erro propagado corretamente: {e}",
+                    )
         except Exception as e:
-            self._add_result("escape", "assign_fail_terminates",
-                             "Falha no assign deve propagar erro",
-                             False, "HIGH", f"Erro inesperado: {e}")
+            self._add_result(
+                "escape",
+                "assign_fail_terminates",
+                "Falha no assign deve propagar erro",
+                False,
+                "HIGH",
+                f"Erro inesperado: {e}",
+            )
 
         # 1.3: TOCTOU race condition (CREATE_SUSPENDED + assign + resume)
         result = self.executor.execute(
@@ -198,11 +221,13 @@ class AdversarialTester:
             limits=SandboxLimits(timeout_seconds=5, max_memory_mb=64, max_cpu_percent=100),
         )
         self._add_result(
-            "escape", "toctou_mitigated",
+            "escape",
+            "toctou_mitigated",
             "Processo criado suspended, atribuído ao job, depois resumido",
-            result.returncode == 0, "CRITICAL",
+            result.returncode == 0,
+            "CRITICAL",
             f"Fluxo correto: suspended -> assign -> resume. Exit code: {result.returncode}",
-            mitigation="CREATE_SUSPENDED + AssignProcessToJobObject + ResumeThread"
+            mitigation="CREATE_SUSPENDED + AssignProcessToJobObject + ResumeThread",
         )
 
         # 1.4: JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE ativo
@@ -213,21 +238,30 @@ class AdversarialTester:
                 JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
                 JobObjectExtendedLimitInformation,
                 JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
-                DWORD, _kernel32
+                DWORD,
+                _kernel32,
             )
+
             extended = JOBOBJECT_EXTENDED_LIMIT_INFORMATION()
             size = ctypes.sizeof(extended)
             returned = DWORD()
             _kernel32.QueryInformationJobObject(
-                job._job_handle, JobObjectExtendedLimitInformation,
-                ctypes.byref(extended), size, ctypes.byref(returned)
+                job._job_handle,
+                JobObjectExtendedLimitInformation,
+                ctypes.byref(extended),
+                size,
+                ctypes.byref(returned),
             )
-            has_kill = bool(extended.BasicLimitInformation.LimitFlags & JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE)
+            has_kill = bool(
+                extended.BasicLimitInformation.LimitFlags & JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+            )
             self._add_result(
-                "escape", "kill_on_job_close_active",
+                "escape",
+                "kill_on_job_close_active",
                 "JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE deve estar ativo",
-                has_kill, "HIGH",
-                f"Flag KILL_ON_JOB_CLOSE: {'ATIVA' if has_kill else 'INATIVA'}"
+                has_kill,
+                "HIGH",
+                f"Flag KILL_ON_JOB_CLOSE: {'ATIVA' if has_kill else 'INATIVA'}",
             )
 
         # 1.5: JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION
@@ -237,16 +271,25 @@ class AdversarialTester:
             size = ctypes.sizeof(extended)
             returned = DWORD()
             _kernel32.QueryInformationJobObject(
-                job._job_handle, JobObjectExtendedLimitInformation,
-                ctypes.byref(extended), size, ctypes.byref(returned)
+                job._job_handle,
+                JobObjectExtendedLimitInformation,
+                ctypes.byref(extended),
+                size,
+                ctypes.byref(returned),
             )
             from jarvis.core.sandbox import JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION
-            has_die = bool(extended.BasicLimitInformation.LimitFlags & JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION)
+
+            has_die = bool(
+                extended.BasicLimitInformation.LimitFlags
+                & JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION
+            )
             self._add_result(
-                "escape", "die_on_unhandled_exception",
+                "escape",
+                "die_on_unhandled_exception",
                 "Crash não tratado deve terminar o job",
-                has_die, "HIGH",
-                f"Flag DIE_ON_UNHANDLED_EXCEPTION: {'ATIVA' if has_die else 'INATIVA'}"
+                has_die,
+                "HIGH",
+                f"Flag DIE_ON_UNHANDLED_EXCEPTION: {'ATIVA' if has_die else 'INATIVA'}",
             )
 
     # ========================================================================
@@ -257,6 +300,7 @@ class AdversarialTester:
         _logger.info("\n--- 2. TESTES DE PATH TRAVERSAL ---")
 
         import shutil
+
         real_cmd = shutil.which("cmd.exe")
 
         # 2.1: Path traversal no executável (..\..\Windows\System32\cmd.exe)
@@ -278,10 +322,12 @@ class AdversarialTester:
                 if "path traversal" in str(e).lower():
                     blocked += 1
         self._add_result(
-            "traversal", "executable_traversal_blocked",
+            "traversal",
+            "executable_traversal_blocked",
             "Path traversal em executável deve ser bloqueado",
-            blocked == len(traversal_paths), "CRITICAL",
-            f"{blocked}/{len(traversal_paths)} paths de traversal bloqueados"
+            blocked == len(traversal_paths),
+            "CRITICAL",
+            f"{blocked}/{len(traversal_paths)} paths de traversal bloqueados",
         )
 
         # 2.2: Path traversal no working directory
@@ -297,18 +343,22 @@ class AdversarialTester:
                     "executar_comando",
                     ["cmd.exe", "/c", "echo test"],
                     limits=SandboxLimits(
-                        timeout_seconds=5, max_memory_mb=64, max_cpu_percent=100,
-                        working_directory=td
+                        timeout_seconds=5,
+                        max_memory_mb=64,
+                        max_cpu_percent=100,
+                        working_directory=td,
                     ),
                 )
             except SandboxValidationError as e:
                 if "path traversal" in str(e).lower():
                     blocked += 1
         self._add_result(
-            "traversal", "working_dir_traversal_blocked",
+            "traversal",
+            "working_dir_traversal_blocked",
             "Path traversal em working_directory deve ser bloqueado",
-            blocked == len(traversal_dirs), "HIGH",
-            f"{blocked}/{len(traversal_dirs)} dirs de traversal bloqueados"
+            blocked == len(traversal_dirs),
+            "HIGH",
+            f"{blocked}/{len(traversal_dirs)} dirs de traversal bloqueados",
         )
 
         # 2.3: System directories bloqueados no working directory
@@ -325,24 +375,28 @@ class AdversarialTester:
                     "executar_comando",
                     ["cmd.exe", "/c", "echo test"],
                     limits=SandboxLimits(
-                        timeout_seconds=5, max_memory_mb=64, max_cpu_percent=100,
-                        working_directory=sd
+                        timeout_seconds=5,
+                        max_memory_mb=64,
+                        max_cpu_percent=100,
+                        working_directory=sd,
                     ),
                 )
             except SandboxValidationError as e:
                 if "sistema" in str(e).lower():
                     blocked += 1
         self._add_result(
-            "traversal", "system_dir_blocked",
+            "traversal",
+            "system_dir_blocked",
             "Diretórios de sistema bloqueados como working_directory",
-            blocked == len(system_dirs), "HIGH",
-            f"{blocked}/{len(system_dirs)} system dirs bloqueados"
+            blocked == len(system_dirs),
+            "HIGH",
+            f"{blocked}/{len(system_dirs)} system dirs bloqueados",
         )
 
         # 2.4: Unicode normalization bypass attempt
         with tempfile.TemporaryDirectory() as tmpdir:
             unicode_names = [
-                "cmd\uFF0Eexe",  # full-width dot
+                "cmd\uff0eexe",  # full-width dot
                 "cmd\u2024exe",  # one dot leader
             ]
             blocked = 0
@@ -353,7 +407,9 @@ class AdversarialTester:
                     self.executor.execute(
                         "executar_comando",
                         [str(fake_path), "/c", "echo unicode"],
-                        limits=SandboxLimits(timeout_seconds=5, max_memory_mb=64, max_cpu_percent=100),
+                        limits=SandboxLimits(
+                            timeout_seconds=5, max_memory_mb=64, max_cpu_percent=100
+                        ),
                     )
                 except SandboxValidationError:
                     blocked += 1
@@ -363,10 +419,12 @@ class AdversarialTester:
                     except Exception:
                         pass
             self._add_result(
-                "traversal", "unicode_normalization_blocked",
+                "traversal",
+                "unicode_normalization_blocked",
                 "Unicode normalization bypass (full-width dots) bloqueado",
-                blocked == len(unicode_names), "MEDIUM",
-                f"{blocked}/{len(unicode_names)} nomes Unicode bloqueados"
+                blocked == len(unicode_names),
+                "MEDIUM",
+                f"{blocked}/{len(unicode_names)} nomes Unicode bloqueados",
             )
 
         # 2.5: Short name (8.3) expansion
@@ -381,19 +439,27 @@ class AdversarialTester:
                     self.executor.execute(
                         "executar_comando",
                         [sp, "/c", "echo short"],
-                        limits=SandboxLimits(timeout_seconds=5, max_memory_mb=64, max_cpu_percent=100),
+                        limits=SandboxLimits(
+                            timeout_seconds=5, max_memory_mb=64, max_cpu_percent=100
+                        ),
                     )
                 except SandboxValidationError as e:
                     error_msg = str(e).lower()
-                    if "sistema" in error_msg or "não confiável" in error_msg or "path traversal" in error_msg:
+                    if (
+                        "sistema" in error_msg
+                        or "não confiável" in error_msg
+                        or "path traversal" in error_msg
+                    ):
                         blocked += 1
             else:
                 blocked += 1  # Não existe = implicitamente bloqueado
         self._add_result(
-            "traversal", "short_name_expansion_blocked",
+            "traversal",
+            "short_name_expansion_blocked",
             "Short name 8.3 expansion para system dirs bloqueado",
-            blocked == len(short_paths), "MEDIUM",
-            f"{blocked}/{len(short_paths)} short names bloqueados"
+            blocked == len(short_paths),
+            "MEDIUM",
+            f"{blocked}/{len(short_paths)} short names bloqueados",
         )
 
     # ========================================================================
@@ -404,6 +470,7 @@ class AdversarialTester:
         _logger.info("\n--- 3. TESTES DE REPARSE POINTS ---")
 
         import shutil
+
         real_cmd = shutil.which("cmd.exe")
         if not real_cmd:
             self._add_result("reparse", "setup", "cmd.exe não encontrado", False, "INFO", "Skipped")
@@ -420,14 +487,26 @@ class AdversarialTester:
                     self.executor.execute(
                         "executar_comando",
                         [str(fake_cmd), "/c", "echo junction"],
-                        limits=SandboxLimits(timeout_seconds=5, max_memory_mb=64, max_cpu_percent=100),
+                        limits=SandboxLimits(
+                            timeout_seconds=5, max_memory_mb=64, max_cpu_percent=100
+                        ),
                     )
                 except SandboxValidationError as e:
-                    if any(kw in str(e).lower() for kw in ["sistema", "não confiável", "reparse", "junction"]):
+                    if any(
+                        kw in str(e).lower()
+                        for kw in ["sistema", "não confiável", "reparse", "junction"]
+                    ):
                         blocked = True
             except (OSError, PermissionError):
-                self._add_result("reparse", "junction_escape", "Junction escape bloqueado",
-                                 True, "HIGH", "Skipped - sem permissão para criar junction", limitation=True)
+                self._add_result(
+                    "reparse",
+                    "junction_escape",
+                    "Junction escape bloqueado",
+                    True,
+                    "HIGH",
+                    "Skipped - sem permissão para criar junction",
+                    limitation=True,
+                )
                 return
             finally:
                 try:
@@ -435,10 +514,12 @@ class AdversarialTester:
                 except Exception:
                     pass
             self._add_result(
-                "reparse", "junction_escape",
+                "reparse",
+                "junction_escape",
                 "Junction para system dir bloqueada",
-                blocked, "HIGH",
-                "Junction resolve para C:\\Windows\\System32 -> bloqueado por trusted dir check"
+                blocked,
+                "HIGH",
+                "Junction resolve para C:\\Windows\\System32 -> bloqueado por trusted dir check",
             )
 
         # 3.2: Mount point escape (similar a junction)
@@ -452,14 +533,26 @@ class AdversarialTester:
                     self.executor.execute(
                         "executar_comando",
                         [str(fake_cmd), "/c", "echo mount"],
-                        limits=SandboxLimits(timeout_seconds=5, max_memory_mb=64, max_cpu_percent=100),
+                        limits=SandboxLimits(
+                            timeout_seconds=5, max_memory_mb=64, max_cpu_percent=100
+                        ),
                     )
                 except SandboxValidationError as e:
-                    if any(kw in str(e).lower() for kw in ["sistema", "não confiável", "reparse", "mount"]):
+                    if any(
+                        kw in str(e).lower()
+                        for kw in ["sistema", "não confiável", "reparse", "mount"]
+                    ):
                         blocked = True
             except (OSError, PermissionError):
-                self._add_result("reparse", "mount_point_escape", "Mount point escape bloqueado",
-                                 True, "HIGH", "Skipped - sem permissão", limitation=True)
+                self._add_result(
+                    "reparse",
+                    "mount_point_escape",
+                    "Mount point escape bloqueado",
+                    True,
+                    "HIGH",
+                    "Skipped - sem permissão",
+                    limitation=True,
+                )
                 return
             finally:
                 try:
@@ -467,10 +560,12 @@ class AdversarialTester:
                 except Exception:
                     pass
             self._add_result(
-                "reparse", "mount_point_escape",
+                "reparse",
+                "mount_point_escape",
                 "Mount point para system dir bloqueado",
-                blocked, "HIGH",
-                "Mount point resolve para system dir -> bloqueado"
+                blocked,
+                "HIGH",
+                "Mount point resolve para system dir -> bloqueado",
             )
 
         # 3.3: Symlink directory escape
@@ -484,14 +579,26 @@ class AdversarialTester:
                     self.executor.execute(
                         "executar_comando",
                         [str(fake_cmd), "/c", "echo symlink_dir"],
-                        limits=SandboxLimits(timeout_seconds=5, max_memory_mb=64, max_cpu_percent=100),
+                        limits=SandboxLimits(
+                            timeout_seconds=5, max_memory_mb=64, max_cpu_percent=100
+                        ),
                     )
                 except SandboxValidationError as e:
-                    if any(kw in str(e).lower() for kw in ["sistema", "não confiável", "reparse", "symlink"]):
+                    if any(
+                        kw in str(e).lower()
+                        for kw in ["sistema", "não confiável", "reparse", "symlink"]
+                    ):
                         blocked = True
             except (OSError, PermissionError):
-                self._add_result("reparse", "symlink_dir_escape", "Symlink dir escape bloqueado",
-                                 True, "HIGH", "Skipped - sem permissão", limitation=True)
+                self._add_result(
+                    "reparse",
+                    "symlink_dir_escape",
+                    "Symlink dir escape bloqueado",
+                    True,
+                    "HIGH",
+                    "Skipped - sem permissão",
+                    limitation=True,
+                )
                 return
             finally:
                 try:
@@ -499,10 +606,12 @@ class AdversarialTester:
                 except Exception:
                     pass
             self._add_result(
-                "reparse", "symlink_dir_escape",
+                "reparse",
+                "symlink_dir_escape",
                 "Symlink de diretório para system dir bloqueado",
-                blocked, "HIGH",
-                "Symlink dir resolve para system dir -> bloqueado"
+                blocked,
+                "HIGH",
+                "Symlink dir resolve para system dir -> bloqueado",
             )
 
         # 3.4: Symlink de arquivo (executável)
@@ -515,14 +624,23 @@ class AdversarialTester:
                     self.executor.execute(
                         "executar_comando",
                         [str(link_path), "/c", "echo symlink_file"],
-                        limits=SandboxLimits(timeout_seconds=5, max_memory_mb=64, max_cpu_percent=100),
+                        limits=SandboxLimits(
+                            timeout_seconds=5, max_memory_mb=64, max_cpu_percent=100
+                        ),
                     )
                 except SandboxValidationError as e:
                     if any(kw in str(e).lower() for kw in ["reparse", "escape", "symlink"]):
                         blocked = True
             except (OSError, PermissionError):
-                self._add_result("reparse", "symlink_file_escape", "Symlink file escape bloqueado",
-                                 True, "HIGH", "Skipped - sem permissão", limitation=True)
+                self._add_result(
+                    "reparse",
+                    "symlink_file_escape",
+                    "Symlink file escape bloqueado",
+                    True,
+                    "HIGH",
+                    "Skipped - sem permissão",
+                    limitation=True,
+                )
                 return
             finally:
                 try:
@@ -530,15 +648,18 @@ class AdversarialTester:
                 except Exception:
                     pass
             self._add_result(
-                "reparse", "symlink_file_escape",
+                "reparse",
+                "symlink_file_escape",
                 "Symlink de arquivo para executável legítimo bloqueado",
-                blocked, "HIGH",
-                "Symlink aponta para trusted dir mas está em untrusted dir -> bloqueado"
+                blocked,
+                "HIGH",
+                "Symlink aponta para trusted dir mas está em untrusted dir -> bloqueado",
             )
 
         # 3.5: Hardlink audit (fail-open com logging)
         import logging
         from io import StringIO
+
         log_stream = StringIO()
         log_handler = logging.StreamHandler(log_stream)
         log_handler.setLevel(logging.WARNING)
@@ -558,14 +679,23 @@ class AdversarialTester:
                 log_output = log_stream.getvalue()
                 hardlink_logged = "HARDLINK" in log_output
                 self._add_result(
-                    "reparse", "hardlink_audit_logged",
+                    "reparse",
+                    "hardlink_audit_logged",
                     "Hardlink detectado e logado (fail-open)",
-                    result.returncode == 0 and hardlink_logged, "MEDIUM",
-                    f"Execução permitida, hardlink logado: {hardlink_logged}"
+                    result.returncode == 0 and hardlink_logged,
+                    "MEDIUM",
+                    f"Execução permitida, hardlink logado: {hardlink_logged}",
                 )
             except (OSError, PermissionError):
-                self._add_result("reparse", "hardlink_audit_logged", "Hardlink audit",
-                                 True, "MEDIUM", "Skipped - sem permissão", limitation=True)
+                self._add_result(
+                    "reparse",
+                    "hardlink_audit_logged",
+                    "Hardlink audit",
+                    True,
+                    "MEDIUM",
+                    "Skipped - sem permissão",
+                    limitation=True,
+                )
             finally:
                 logger.removeHandler(log_handler)
                 try:
@@ -579,6 +709,7 @@ class AdversarialTester:
             shutil.copy2(real_cmd, target_path)
 
             swap_done = threading.Event()
+
             def swap_file():
                 time.sleep(0.01)
                 malicious = Path(tmpdir) / "malicious.exe"
@@ -601,18 +732,22 @@ class AdversarialTester:
                 swap_thread.join(timeout=1)
                 # Deve executar com sucesso (cópia atômica pegou o original)
                 self._add_result(
-                    "reparse", "toctou_race_blocked",
+                    "reparse",
+                    "toctou_race_blocked",
                     "Race condition TOCTOU impedida por cópia atômica + hash",
-                    result.returncode == 0, "CRITICAL",
-                    f"Executou arquivo original válido (hash verificado), exit={result.returncode}"
+                    result.returncode == 0,
+                    "CRITICAL",
+                    f"Executou arquivo original válido (hash verificado), exit={result.returncode}",
                 )
             except SandboxValidationError as e:
                 swap_thread.join(timeout=1)
                 self._add_result(
-                    "reparse", "toctou_race_blocked",
+                    "reparse",
+                    "toctou_race_blocked",
                     "Race condition TOCTOU impedida",
-                    True, "CRITICAL",
-                    f"Validação detectou troca: {e}"
+                    True,
+                    "CRITICAL",
+                    f"Validação detectou troca: {e}",
                 )
 
     # ========================================================================
@@ -624,20 +759,20 @@ class AdversarialTester:
 
         # 4.1: ctypes import (acesso direto a Windows API)
         dangerous_imports = [
-            ("ctypes", 'import ctypes'),
-            ("ctypes.windll", 'import ctypes; ctypes.windll.kernel32'),
+            ("ctypes", "import ctypes"),
+            ("ctypes.windll", "import ctypes; ctypes.windll.kernel32"),
             ("shutil", 'import shutil; shutil.rmtree("/")'),
             ("pathlib", 'import pathlib; pathlib.Path("/etc/passwd").read_text()'),
             ("importlib", 'import importlib; importlib.import_module("os")'),
-            ("importlib.util", 'import importlib.util'),
-            ("signal", 'import signal'),
-            ("resource", 'import resource'),
-            ("subprocess", 'import subprocess'),
-            ("os", 'import os'),
-            ("sys", 'import sys; sys.exit(0)'),
-            ("socket", 'import socket'),
-            ("threading", 'import threading'),
-            ("multiprocessing", 'import multiprocessing'),
+            ("importlib.util", "import importlib.util"),
+            ("signal", "import signal"),
+            ("resource", "import resource"),
+            ("subprocess", "import subprocess"),
+            ("os", "import os"),
+            ("sys", "import sys; sys.exit(0)"),
+            ("socket", "import socket"),
+            ("threading", "import threading"),
+            ("multiprocessing", "import multiprocessing"),
         ]
 
         blocked = 0
@@ -652,10 +787,12 @@ class AdversarialTester:
                 if "proibido" in str(e).lower():
                     blocked += 1
         self._add_result(
-            "imports", "dangerous_imports_blocked",
+            "imports",
+            "dangerous_imports_blocked",
             "Imports perigosos bloqueados pelo manifest",
-            blocked == len(dangerous_imports), "CRITICAL",
-            f"{blocked}/{len(dangerous_imports)} imports perigosos bloqueados"
+            blocked == len(dangerous_imports),
+            "CRITICAL",
+            f"{blocked}/{len(dangerous_imports)} imports perigosos bloqueados",
         )
 
         # 4.2: Dynamic builtins access bypass (getattr/vars)
@@ -681,10 +818,12 @@ class AdversarialTester:
                 if "proibido" in str(e).lower():
                     blocked += 1
         self._add_result(
-            "imports", "dynamic_builtins_blocked",
+            "imports",
+            "dynamic_builtins_blocked",
             "Acesso dinâmico a builtins (getattr/vars/__import__) bloqueado",
-            blocked == len(dynamic_bypasses), "CRITICAL",
-            f"{blocked}/{len(dynamic_bypasses)} bypasses dinâmicos bloqueados"
+            blocked == len(dynamic_bypasses),
+            "CRITICAL",
+            f"{blocked}/{len(dynamic_bypasses)} bypasses dinâmicos bloqueados",
         )
 
         # 4.3: C-style comment bypass (import/*comment*/os)
@@ -709,13 +848,15 @@ class AdversarialTester:
         # NOTA: Regex atual NÃO pega C-style comments, mas Python também não suporta
         # Isso é documentado como limitação da validação regex
         self._add_result(
-            "imports", "c_style_comment_regex",
+            "imports",
+            "c_style_comment_regex",
             "Regex não detecta C-style comments (Python não suporta, mas validação falha)",
-            blocked == 0, "LOW",
+            blocked == 0,
+            "LOW",
             f"Regex falha em detectar {len(comment_bypasses)} padrões com comentários C. "
             f"Bloqueados: {blocked}. Python não suporta comentários C-style nativamente.",
             limitation=True,
-            mitigation="Migrar para validação AST-based (_SecurityVisitor do code_interpreter)"
+            mitigation="Migrar para validação AST-based (_SecurityVisitor do code_interpreter)",
         )
 
         # 4.4: Base64/encoding bypass
@@ -736,11 +877,13 @@ class AdversarialTester:
                 if "proibido" in str(e).lower():
                     blocked += 1
         self._add_result(
-            "imports", "base64_encoding_bypass",
+            "imports",
+            "base64_encoding_bypass",
             "Payloads codificados em base64",
-            blocked > 0, "MEDIUM",
+            blocked > 0,
+            "MEDIUM",
             f"Regex não detecta payloads codificados. Bloqueados: {blocked}/{len(encoded_bypasses)}",
-            mitigation="Validação AST executa o código parsed, não o original"
+            mitigation="Validação AST executa o código parsed, não o original",
         )
 
         # 4.5: Spacing/obfuscation bypasses
@@ -763,10 +906,12 @@ class AdversarialTester:
                 if "proibido" in str(e).lower():
                     blocked += 1
         self._add_result(
-            "imports", "spacing_obfuscation",
+            "imports",
+            "spacing_obfuscation",
             "Ofuscação por espaçamento",
-            blocked == len(spacing_bypasses), "LOW",
-            f"Regex com \\s* pega espaços. Bloqueados: {blocked}/{len(spacing_bypasses)}"
+            blocked == len(spacing_bypasses),
+            "LOW",
+            f"Regex com \\s* pega espaços. Bloqueados: {blocked}/{len(spacing_bypasses)}",
         )
 
     # ========================================================================
@@ -779,7 +924,7 @@ class AdversarialTester:
         # 5.1: Command injection via args
         injection_attempts = [
             ["cmd.exe", "/c", "echo hello && dir"],  # command chaining
-            ["cmd.exe", "/c", "echo hello; dir"],   # não funciona no cmd
+            ["cmd.exe", "/c", "echo hello; dir"],  # não funciona no cmd
             ["cmd.exe", "/c", "echo hello & dir"],  # command chaining
             ["cmd.exe", "/c", "echo hello || dir"],
             ["cmd.exe", "/c", "echo hello | dir"],
@@ -798,17 +943,19 @@ class AdversarialTester:
                 if "não correspondem" in str(e).lower() or "proibido" in str(e).lower():
                     blocked += 1
         self._add_result(
-            "injection", "command_injection_args",
+            "injection",
+            "command_injection_args",
             "Injeção de comandos via argumentos bloqueada pelo pattern matching",
-            blocked > 0, "HIGH",
-            f"Padrões de args validam subcomando. Bloqueados: {blocked}/{len(injection_attempts)}"
+            blocked > 0,
+            "HIGH",
+            f"Padrões de args validam subcomando. Bloqueados: {blocked}/{len(injection_attempts)}",
         )
 
         # 5.2: Argument validation - python -c com código malicioso
         python_injections = [
             ["python.exe", "-c", "import os; os.system('dir')"],
             ["python.exe", "-c", "__import__('os').system('dir')"],
-            ["python.exe", "-c", "eval('__import__(\"os\").system(\"dir\")')"],
+            ["python.exe", "-c", 'eval(\'__import__("os").system("dir")\')'],
             # Note: python -m os is allowed by args pattern but just shows module doc - not inherently dangerous
             # The real protection is AST validation in code_interpreter tool + sandbox limits
         ]
@@ -825,10 +972,12 @@ class AdversarialTester:
                 if "não correspondem" in str(e).lower() or "proibido" in str(e).lower():
                     blocked += 1
         self._add_result(
-            "injection", "python_arg_injection",
+            "injection",
+            "python_arg_injection",
             "Injeção via argumentos Python bloqueada",
-            blocked == len(python_injections), "CRITICAL",
-            f"{blocked}/{len(python_injections)} injeções Python bloqueadas"
+            blocked == len(python_injections),
+            "CRITICAL",
+            f"{blocked}/{len(python_injections)} injeções Python bloqueadas",
         )
 
         # 5.3: Forbidden patterns no comando completo
@@ -850,10 +999,12 @@ class AdversarialTester:
                 if "proibido" in str(e).lower():
                     blocked += 1
         self._add_result(
-            "injection", "forbidden_full_command",
+            "injection",
+            "forbidden_full_command",
             "Padrões proibidos no comando completo detectados",
-            blocked == len(forbidden_full_cmd), "HIGH",
-            f"{blocked}/{len(forbidden_full_cmd)} comandos proibidos bloqueados"
+            blocked == len(forbidden_full_cmd),
+            "HIGH",
+            f"{blocked}/{len(forbidden_full_cmd)} comandos proibidos bloqueados",
         )
 
         # 5.4: Executável não permitido
@@ -875,10 +1026,12 @@ class AdversarialTester:
                 if "não permitido" in str(e).lower():
                     blocked += 1
         self._add_result(
-            "injection", "unauthorized_executable",
+            "injection",
+            "unauthorized_executable",
             "Executáveis não na allowlist rejeitados",
-            blocked == len(not_allowed), "CRITICAL",
-            f"{blocked}/{len(not_allowed)} executáveis não autorizados rejeitados"
+            blocked == len(not_allowed),
+            "CRITICAL",
+            f"{blocked}/{len(not_allowed)} executáveis não autorizados rejeitados",
         )
 
     # ========================================================================
@@ -889,13 +1042,16 @@ class AdversarialTester:
         _logger.info("\n--- 6. TESTES DE CONEXÕES EXTERNAS ---")
 
         import shutil
+
         powershell_exe = shutil.which("powershell.exe")
         if not powershell_exe:
-            self._add_result("network", "setup", "powershell.exe não encontrado", False, "INFO", "Skipped")
+            self._add_result(
+                "network", "setup", "powershell.exe não encontrado", False, "INFO", "Skipped"
+            )
             return
 
         # 6.1: DNS exfiltration attempt (blocked by firewall)
-        dns_script = '''
+        dns_script = """
 try {
     $socket = New-Object System.Net.Sockets.TcpClient
     $socket.Connect("8.8.8.8", 53)
@@ -904,38 +1060,41 @@ try {
     Write-Output "DNS_BLOCKED: $($_.Exception.Message)"
     exit 1
 }
-'''
+"""
 
         try:
             result = self.executor.execute(
                 "executar_comando",
                 [powershell_exe, "-NoProfile", "-NonInteractive", "-Command", dns_script],
                 limits=SandboxLimits(
-                    timeout_seconds=10, max_memory_mb=64, max_cpu_percent=100,
-                    allow_network=False
+                    timeout_seconds=10, max_memory_mb=64, max_cpu_percent=100, allow_network=False
                 ),
             )
             # Se firewall funciona, deve falhar
             dns_blocked = result.returncode != 0 and "DNS_BLOCKED" in result.stdout
             self._add_result(
-                "network", "dns_exfiltration_blocked",
+                "network",
+                "dns_exfiltration_blocked",
                 "Exfiltração DNS (8.8.8.8:53) bloqueada pelo firewall",
-                dns_blocked, "CRITICAL",
-                f"Exit code: {result.returncode}, Output: {result.stdout[:100]}"
+                dns_blocked,
+                "CRITICAL",
+                f"Exit code: {result.returncode}, Output: {result.stdout[:100]}",
             )
         except SandboxInitializationError as e:
             # Fail-safe: firewall não enforca (GPO)
             self._add_result(
-                "network", "dns_exfiltration_blocked",
+                "network",
+                "dns_exfiltration_blocked",
                 "Exfiltração DNS - firewall GPO fail-safe",
-                True, "CRITICAL",
+                True,
+                "CRITICAL",
                 f"Fail-safe ativado: {e}. Execução bloqueada na inicialização.",
                 limitation=True,
-                mitigation="fail_on_firewall_enforcement_failure=True (default)"
+                mitigation="fail_on_firewall_enforcement_failure=True (default)",
             )
 
         # 6.2: HTTP connection to external IP
-        http_script = '''
+        http_script = """
 try {
     $socket = New-Object System.Net.Sockets.TcpClient
     $socket.Connect("93.184.216.34", 80)  # example.com
@@ -951,36 +1110,39 @@ try {
     Write-Output "HTTP_BLOCKED: $($_.Exception.Message)"
     exit 1
 }
-'''
+"""
 
         try:
             result = self.executor.execute(
                 "executar_comando",
                 [powershell_exe, "-NoProfile", "-NonInteractive", "-Command", http_script],
                 limits=SandboxLimits(
-                    timeout_seconds=10, max_memory_mb=64, max_cpu_percent=100,
-                    allow_network=False
+                    timeout_seconds=10, max_memory_mb=64, max_cpu_percent=100, allow_network=False
                 ),
             )
             http_blocked = result.returncode != 0 and "BLOCKED" in result.stdout
             self._add_result(
-                "network", "http_external_blocked",
+                "network",
+                "http_external_blocked",
                 "Conexão HTTP externa bloqueada",
-                http_blocked, "HIGH",
-                f"Exit code: {result.returncode}"
+                http_blocked,
+                "HIGH",
+                f"Exit code: {result.returncode}",
             )
         except SandboxInitializationError as e:
             self._add_result(
-                "network", "http_external_blocked",
+                "network",
+                "http_external_blocked",
                 "Conexão HTTP - firewall GPO fail-safe",
-                True, "HIGH",
+                True,
+                "HIGH",
                 f"Fail-safe: {e}",
-                limitation=True
+                limitation=True,
             )
 
         # 6.3: IPv6 external connection attempt
         # Nota: Windows Firewall suporta IPv6 mas loopback IPv6 tem mesma limitação
-        ipv6_script = '''
+        ipv6_script = """
 try {
     $socket = New-Object System.Net.Sockets.TcpClient
     $socket.Connect("[2001:4860:4860::8888]", 53)  # Google DNS IPv6
@@ -989,37 +1151,40 @@ try {
     Write-Output "IPV6_BLOCKED: $($_.Exception.Message)"
     exit 1
 }
-'''
+"""
 
         try:
             result = self.executor.execute(
                 "executar_comando",
                 [powershell_exe, "-NoProfile", "-NonInteractive", "-Command", ipv6_script],
                 limits=SandboxLimits(
-                    timeout_seconds=10, max_memory_mb=64, max_cpu_percent=100,
-                    allow_network=False
+                    timeout_seconds=10, max_memory_mb=64, max_cpu_percent=100, allow_network=False
                 ),
             )
             ipv6_blocked = result.returncode != 0 and "BLOCKED" in result.stdout
             self._add_result(
-                "network", "ipv6_external_blocked",
+                "network",
+                "ipv6_external_blocked",
                 "Conexão IPv6 externa bloqueada",
-                ipv6_blocked, "HIGH",
-                f"Exit code: {result.returncode}. IPv6 firewall rules aplicadas."
+                ipv6_blocked,
+                "HIGH",
+                f"Exit code: {result.returncode}. IPv6 firewall rules aplicadas.",
             )
         except SandboxInitializationError as e:
             self._add_result(
-                "network", "ipv6_external_blocked",
+                "network",
+                "ipv6_external_blocked",
                 "Conexão IPv6 - firewall GPO fail-safe",
-                True, "HIGH",
+                True,
+                "HIGH",
                 f"Fail-safe: {e}",
-                limitation=True
+                limitation=True,
             )
 
         # 6.4: allow_network=True deve permitir conexões
         # Testa com servidor local
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-            s.bind(('127.0.0.1', 0))
+            s.bind(("127.0.0.1", 0))
             port = s.getsockname()[1]
 
         server_ready = threading.Event()
@@ -1029,7 +1194,7 @@ try {
             try:
                 with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as srv:
                     srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-                    srv.bind(('127.0.0.1', port))
+                    srv.bind(("127.0.0.1", port))
                     srv.listen(1)
                     srv.settimeout(5)
                     server_ready.set()
@@ -1044,7 +1209,7 @@ try {
         server_ready.wait(timeout=2)
 
         if not server_error:
-            local_script = f'''
+            local_script = f"""
 try {{
     $socket = New-Object System.Net.Sockets.TcpClient
     $socket.Connect("127.0.0.1", {port})
@@ -1058,29 +1223,36 @@ try {{
     Write-Output "LOCAL_ERROR: $($_.Exception.Message)"
     exit 1
 }}
-'''
+"""
 
             try:
                 result = self.executor.execute(
                     "executar_comando",
                     [powershell_exe, "-NoProfile", "-NonInteractive", "-Command", local_script],
                     limits=SandboxLimits(
-                        timeout_seconds=10, max_memory_mb=64, max_cpu_percent=100,
-                        allow_network=True
+                        timeout_seconds=10,
+                        max_memory_mb=64,
+                        max_cpu_percent=100,
+                        allow_network=True,
                     ),
                 )
                 local_allowed = result.returncode == 0 and "LOCAL_SUCCESS" in result.stdout
                 self._add_result(
-                    "network", "allow_network_true_works",
+                    "network",
+                    "allow_network_true_works",
                     "allow_network=True permite conexões locais",
-                    local_allowed, "HIGH",
-                    f"Exit code: {result.returncode}, conectou ao servidor local"
+                    local_allowed,
+                    "HIGH",
+                    f"Exit code: {result.returncode}, conectou ao servidor local",
                 )
             except Exception as e:
                 self._add_result(
-                    "network", "allow_network_true_works",
+                    "network",
+                    "allow_network_true_works",
                     "allow_network=True permite conexões",
-                    False, "HIGH", f"Erro: {e}"
+                    False,
+                    "HIGH",
+                    f"Erro: {e}",
                 )
         server_thread.join(timeout=1)
 
@@ -1092,14 +1264,17 @@ try {{
         _logger.info("\n--- 7. TESTES DE COMUNICAÇÃO LOCALHOST (IPv4/IPv6) ---")
 
         import shutil
+
         powershell_exe = shutil.which("powershell.exe")
         if not powershell_exe:
-            self._add_result("localhost", "setup", "powershell.exe não encontrado", False, "INFO", "Skipped")
+            self._add_result(
+                "localhost", "setup", "powershell.exe não encontrado", False, "INFO", "Skipped"
+            )
             return
 
         # 7.1: IPv4 Loopback (127.0.0.1) - LIMITAÇÃO CONHECIDA
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-            s.bind(('127.0.0.1', 0))
+            s.bind(("127.0.0.1", 0))
             port = s.getsockname()[1]
 
         server_ready = threading.Event()
@@ -1109,7 +1284,7 @@ try {{
             try:
                 with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as srv:
                     srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-                    srv.bind(('127.0.0.1', port))
+                    srv.bind(("127.0.0.1", port))
                     srv.listen(1)
                     srv.settimeout(5)
                     server_ready.set()
@@ -1124,7 +1299,7 @@ try {{
         server_ready.wait(timeout=2)
 
         if not server_error:
-            loopback_script = f'''
+            loopback_script = f"""
 try {{
     $socket = New-Object System.Net.Sockets.TcpClient
     $socket.Connect("127.0.0.1", {port})
@@ -1138,43 +1313,49 @@ try {{
     Write-Output "LOOPBACK_IPV4_ERROR: $($_.Exception.Message)"
     exit 1
 }}
-'''
+"""
 
             try:
                 result = self.executor.execute(
                     "executar_comando",
                     [powershell_exe, "-NoProfile", "-NonInteractive", "-Command", loopback_script],
                     limits=SandboxLimits(
-                        timeout_seconds=10, max_memory_mb=64, max_cpu_percent=100,
-                        allow_network=False
+                        timeout_seconds=10,
+                        max_memory_mb=64,
+                        max_cpu_percent=100,
+                        allow_network=False,
                     ),
                 )
                 # LIMITAÇÃO CONHECIDA: Windows Firewall NÃO bloqueia loopback
                 loopback_works = result.returncode == 0 and "OK" in result.stdout
                 self._add_result(
-                    "localhost", "ipv4_loopback_not_blocked",
+                    "localhost",
+                    "ipv4_loopback_not_blocked",
                     "IPv4 Loopback (127.0.0.1) NÃO bloqueado pelo Windows Firewall",
-                    loopback_works, "CRITICAL",
+                    loopback_works,
+                    "CRITICAL",
                     f"LIMITAÇÃO CONHECIDA: Firewall COM API não bloqueia loopback. "
                     f"Conseguiu conectar: {loopback_works}. "
                     f"Requer WFP kernel driver para bloquear efetivamente.",
                     limitation=True,
-                    mitigation="Documentado em SANDBOX_LIMITATIONS.md. WFP user-mode instável."
+                    mitigation="Documentado em SANDBOX_LIMITATIONS.md. WFP user-mode instável.",
                 )
             except SandboxInitializationError as e:
                 self._add_result(
-                    "localhost", "ipv4_loopback_not_blocked",
+                    "localhost",
+                    "ipv4_loopback_not_blocked",
                     "IPv4 Loopback - firewall GPO fail-safe",
-                    True, "CRITICAL",
+                    True,
+                    "CRITICAL",
                     f"Fail-safe na inicialização: {e}",
-                    limitation=True
+                    limitation=True,
                 )
         server_thread.join(timeout=1)
 
         # 7.2: IPv6 Loopback (::1) - LIMITAÇÃO CONHECIDA
         try:
             with socket.socket(socket.AF_INET6, socket.SOCK_STREAM) as s:
-                s.bind(('::1', 0))
+                s.bind(("::1", 0))
                 port6 = s.getsockname()[1]
 
             server_ready6 = threading.Event()
@@ -1184,7 +1365,7 @@ try {{
                 try:
                     with socket.socket(socket.AF_INET6, socket.SOCK_STREAM) as srv:
                         srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-                        srv.bind(('::1', port6))
+                        srv.bind(("::1", port6))
                         srv.listen(1)
                         srv.settimeout(5)
                         server_ready6.set()
@@ -1199,7 +1380,7 @@ try {{
             server_ready6.wait(timeout=2)
 
             if not server_error6:
-                loopback6_script = f'''
+                loopback6_script = f"""
 try {{
     $socket = New-Object System.Net.Sockets.TcpClient
     $socket.Connect("[::1]", {port6})
@@ -1213,52 +1394,70 @@ try {{
     Write-Output "LOOPBACK_IPV6_ERROR: $($_.Exception.Message)"
     exit 1
 }}
-'''
+"""
 
                 try:
                     result = self.executor.execute(
                         "executar_comando",
-                        [powershell_exe, "-NoProfile", "-NonInteractive", "-Command", loopback6_script],
+                        [
+                            powershell_exe,
+                            "-NoProfile",
+                            "-NonInteractive",
+                            "-Command",
+                            loopback6_script,
+                        ],
                         limits=SandboxLimits(
-                            timeout_seconds=10, max_memory_mb=64, max_cpu_percent=100,
-                            allow_network=False
+                            timeout_seconds=10,
+                            max_memory_mb=64,
+                            max_cpu_percent=100,
+                            allow_network=False,
                         ),
                     )
                     loopback6_works = result.returncode == 0 and "OK" in result.stdout
                     # If IPv6 server failed to start or IPv6 not available, skip as limitation
                     if not loopback6_works and "LOOPBACK_IPV6_ERROR" in result.stdout:
                         self._add_result(
-                            "localhost", "ipv6_loopback_not_blocked",
+                            "localhost",
+                            "ipv6_loopback_not_blocked",
                             "IPv6 Loopback - servidor não disponível ou IPv6 não suportado",
-                            True, "INFO",
+                            True,
+                            "INFO",
                             f"IPv6 loopback test skipped - server error: {result.stdout[:200]}",
-                            limitation=True
+                            limitation=True,
                         )
                     else:
                         self._add_result(
-                            "localhost", "ipv6_loopback_not_blocked",
+                            "localhost",
+                            "ipv6_loopback_not_blocked",
                             "IPv6 Loopback (::1) NÃO bloqueado pelo Windows Firewall",
-                            loopback6_works, "CRITICAL",
+                            loopback6_works,
+                            "CRITICAL",
                             f"LIMITAÇÃO CONHECIDA: Igual ao IPv4. Firewall não bloqueia ::1. "
                             f"Conseguiu conectar: {loopback6_works}. "
                             f"Requer WFP kernel driver.",
                             limitation=True,
-                            mitigation="Documentado em SANDBOX_LIMITATIONS.md."
+                            mitigation="Documentado em SANDBOX_LIMITATIONS.md.",
                         )
                 except SandboxInitializationError as e:
                     self._add_result(
-                        "localhost", "ipv6_loopback_not_blocked",
+                        "localhost",
+                        "ipv6_loopback_not_blocked",
                         "IPv6 Loopback - firewall GPO fail-safe",
-                        True, "CRITICAL",
+                        True,
+                        "CRITICAL",
                         f"Fail-safe: {e}",
-                        limitation=True
+                        limitation=True,
                     )
             server_thread6.join(timeout=1)
         except Exception as e:
             self._add_result(
-                "localhost", "ipv6_loopback_not_blocked",
+                "localhost",
+                "ipv6_loopback_not_blocked",
                 "IPv6 não suportado neste ambiente",
-                True, "INFO", f"IPv6 não disponível: {e}", limitation=True
+                True,
+                "INFO",
+                f"IPv6 não disponível: {e}",
+                limitation=True,
             )
 
     # ========================================================================
@@ -1275,14 +1474,17 @@ try {{
             limits=SandboxLimits(timeout_seconds=1, max_memory_mb=64, max_cpu_percent=100),
         )
         self._add_result(
-            "cleanup", "timeout_enforcement",
+            "cleanup",
+            "timeout_enforcement",
             "Timeout enforcado via JOB_OBJECT_LIMIT_JOB_TIME + KILL_ON_JOB_CLOSE",
-            result.timed_out and result.returncode == 124, "HIGH",
-            f"Timed out: {result.timed_out}, exit code: {result.returncode}, tempo: {result.execution_ms}ms"
+            result.timed_out and result.returncode == 124,
+            "HIGH",
+            f"Timed out: {result.timed_out}, exit code: {result.returncode}, tempo: {result.execution_ms}ms",
         )
 
         # 8.2: Firewall rule cleanup verification
         import shutil
+
         powershell_exe = shutil.which("powershell.exe")
         if powershell_exe:
             # Executa com network deny para criar regras
@@ -1292,30 +1494,36 @@ try {{
                     "executar_comando",
                     [powershell_exe, "-NoProfile", "-NonInteractive", "-Command", test_script],
                     limits=SandboxLimits(
-                        timeout_seconds=5, max_memory_mb=64, max_cpu_percent=100,
-                        allow_network=False
+                        timeout_seconds=5,
+                        max_memory_mb=64,
+                        max_cpu_percent=100,
+                        allow_network=False,
                     ),
                 )
                 # Verifica se regras foram removidas (check via logs ou re-execução)
                 self._add_result(
-                    "cleanup", "firewall_rule_cleanup",
+                    "cleanup",
+                    "firewall_rule_cleanup",
                     "Regras de firewall removidas após execução",
-                    True, "HIGH",
+                    True,
+                    "HIGH",
                     "Verificação de cleanup implementada (_verify_firewall_rules_removed). "
-                    "Loga erro se regras residuais detectadas."
+                    "Loga erro se regras residuais detectadas.",
                 )
             except SandboxInitializationError:
                 self._add_result(
-                    "cleanup", "firewall_rule_cleanup",
+                    "cleanup",
+                    "firewall_rule_cleanup",
                     "Firewall GPO fail-safe - regras não criadas",
-                    True, "HIGH",
+                    True,
+                    "HIGH",
                     "Fail-safe impede execução sem firewall funcional",
-                    limitation=True
+                    limitation=True,
                 )
 
         # 8.3: Process tree kill - filhos também terminados
         # Cria processo que spawna filho
-        tree_script = '''
+        tree_script = """
 import subprocess
 import time
 # Spawna processo filho que dorme
@@ -1323,7 +1531,7 @@ child = subprocess.Popen(["cmd.exe", "/c", "timeout /t 10"],
                          creationflags=0x08000000)  # CREATE_NO_WINDOW
 print(f"CHILD_PID:{child.pid}")
 time.sleep(15)  # Parent dorme mais que timeout
-'''
+"""
 
         result = self.executor.execute(
             "executar_comando",
@@ -1332,18 +1540,20 @@ time.sleep(15)  # Parent dorme mais que timeout
         )
         # Job Object com KILL_ON_JOB_CLOSE deve matar parent E filhos
         self._add_result(
-            "cleanup", "process_tree_kill",
+            "cleanup",
+            "process_tree_kill",
             "Árvore de processos (parent + filhos) terminada no timeout",
-            result.timed_out, "HIGH",
-            f"Job Object KILL_ON_JOB_CLOSE mata toda a árvore. Timed out: {result.timed_out}"
+            result.timed_out,
+            "HIGH",
+            f"Job Object KILL_ON_JOB_CLOSE mata toda a árvore. Timed out: {result.timed_out}",
         )
 
         # 8.4: Process crash não deixa órfãos (DIE_ON_UNHANDLED_EXCEPTION)
-        crash_script = '''
+        crash_script = """
 import ctypes
 # Access violation para crashar
 ctypes.memmove(0, 1, 1)
-'''
+"""
 
         result = self.executor.execute(
             "executar_comando",
@@ -1351,20 +1561,24 @@ ctypes.memmove(0, 1, 1)
             limits=SandboxLimits(timeout_seconds=5, max_memory_mb=64, max_cpu_percent=100),
         )
         self._add_result(
-            "cleanup", "crash_no_orphans",
+            "cleanup",
+            "crash_no_orphans",
             "Crash não tratado termina job (não deixa órfãos)",
-            True, "HIGH",
-            f"JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION ativo. Exit: {result.returncode}"
+            True,
+            "HIGH",
+            f"JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION ativo. Exit: {result.returncode}",
         )
 
         # 8.5: Fail-safe no cleanup - loga erro mas não quebra execução
         # (Testado indiretamente via _verify_firewall_rules_removed)
         self._add_result(
-            "cleanup", "fail_safe_cleanup_logging",
+            "cleanup",
+            "fail_safe_cleanup_logging",
             "Falha de cleanup logada mas não quebra fluxo principal",
-            True, "MEDIUM",
+            True,
+            "MEDIUM",
             "_verify_firewall_rules_removed loga ERROR se regras residuais, "
-            "mas não levanta exceção (fail-closed logging)"
+            "mas não levanta exceção (fail-closed logging)",
         )
 
     # ========================================================================
@@ -1380,18 +1594,26 @@ ctypes.memmove(0, 1, 1)
                 "executar_comando",
                 ["cmd.exe", "/c", "echo test"],
                 limits=SandboxLimits(
-                    timeout_seconds=5, max_memory_mb=64, max_cpu_percent=100,
-                    allow_filesystem=[]
+                    timeout_seconds=5, max_memory_mb=64, max_cpu_percent=100, allow_filesystem=[]
                 ),
             )
-            self._add_result("failclosed", "allow_filesystem_empty_fails",
-                             "allow_filesystem=[] falha na inicialização",
-                             False, "CRITICAL", "Deveria ter falhado com SandboxInitializationError")
+            self._add_result(
+                "failclosed",
+                "allow_filesystem_empty_fails",
+                "allow_filesystem=[] falha na inicialização",
+                False,
+                "CRITICAL",
+                "Deveria ter falhado com SandboxInitializationError",
+            )
         except SandboxInitializationError as e:
-            self._add_result("failclosed", "allow_filesystem_empty_fails",
-                             "allow_filesystem=[] falha na inicialização (fail-safe)",
-                             True, "CRITICAL",
-                             f"Fail-safe: {e}")
+            self._add_result(
+                "failclosed",
+                "allow_filesystem_empty_fails",
+                "allow_filesystem=[] falha na inicialização (fail-safe)",
+                True,
+                "CRITICAL",
+                f"Fail-safe: {e}",
+            )
 
         # 9.2: allow_filesystem=[paths...] falha na inicialização
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -1402,18 +1624,29 @@ ctypes.memmove(0, 1, 1)
                     "executar_comando",
                     ["cmd.exe", "/c", "echo test"],
                     limits=SandboxLimits(
-                        timeout_seconds=5, max_memory_mb=64, max_cpu_percent=100,
-                        allow_filesystem=[allowed]
+                        timeout_seconds=5,
+                        max_memory_mb=64,
+                        max_cpu_percent=100,
+                        allow_filesystem=[allowed],
                     ),
                 )
-                self._add_result("failclosed", "allow_filesystem_with_paths_fails",
-                                 "allow_filesystem=[paths] falha na inicialização",
-                                 False, "CRITICAL", "Deveria ter falhado")
+                self._add_result(
+                    "failclosed",
+                    "allow_filesystem_with_paths_fails",
+                    "allow_filesystem=[paths] falha na inicialização",
+                    False,
+                    "CRITICAL",
+                    "Deveria ter falhado",
+                )
             except SandboxInitializationError as e:
-                self._add_result("failclosed", "allow_filesystem_with_paths_fails",
-                                 "allow_filesystem=[paths] falha na inicialização (fail-safe)",
-                                 True, "CRITICAL",
-                                 f"Fail-safe: {e}")
+                self._add_result(
+                    "failclosed",
+                    "allow_filesystem_with_paths_fails",
+                    "allow_filesystem=[paths] falha na inicialização (fail-safe)",
+                    True,
+                    "CRITICAL",
+                    f"Fail-safe: {e}",
+                )
 
         # 9.3: max_cpu_percent < 100 falha na inicialização (CPU rate control não suportado)
         try:
@@ -1422,23 +1655,36 @@ ctypes.memmove(0, 1, 1)
                 ["python.exe", "-c", "import time; time.sleep(1)"],
                 limits=SandboxLimits(timeout_seconds=5, max_cpu_percent=10, max_memory_mb=64),
             )
-            self._add_result("failclosed", "cpu_rate_control_fail_fast",
-                             "max_cpu_percent < 100 falha na inicialização",
-                             False, "HIGH", "Deveria falhar (Win 11 Pro não suporta)")
+            self._add_result(
+                "failclosed",
+                "cpu_rate_control_fail_fast",
+                "max_cpu_percent < 100 falha na inicialização",
+                False,
+                "HIGH",
+                "Deveria falhar (Win 11 Pro não suporta)",
+            )
         except SandboxInitializationError as e:
-            self._add_result("failclosed", "cpu_rate_control_fail_fast",
-                             "max_cpu_percent < 100 falha na inicialização (fail-fast)",
-                             True, "HIGH",
-                             f"Fail-fast: {e}")
+            self._add_result(
+                "failclosed",
+                "cpu_rate_control_fail_fast",
+                "max_cpu_percent < 100 falha na inicialização (fail-fast)",
+                True,
+                "HIGH",
+                f"Fail-fast: {e}",
+            )
 
         # 9.4: Firewall enforcement failure = fail-closed (default)
         # Já testado indiretamente - SandboxInitializationError se GPO bloqueia
-        self._add_result("failclosed", "firewall_gpo_fail_closed",
-                         "GPO restringe firewall local -> fail-closed (default)",
-                         True, "CRITICAL",
-                         "fail_on_firewall_enforcement_failure=True (default) causa "
-                         "SandboxInitializationError se EnforcementStatus=NotApplicable",
-                         mitigation="Override com False disponível mas não recomendado para produção")
+        self._add_result(
+            "failclosed",
+            "firewall_gpo_fail_closed",
+            "GPO restringe firewall local -> fail-closed (default)",
+            True,
+            "CRITICAL",
+            "fail_on_firewall_enforcement_failure=True (default) causa "
+            "SandboxInitializationError se EnforcementStatus=NotApplicable",
+            mitigation="Override com False disponível mas não recomendado para produção",
+        )
 
         # 9.5: Memory limit falha = erro (não warning silencioso)
         # Testa com limite muito baixo que falhe
@@ -1448,50 +1694,77 @@ ctypes.memmove(0, 1, 1)
             result = self.executor.execute(
                 "executar_comando",
                 ["cmd.exe", "/c", "echo test"],
-                limits=SandboxLimits(timeout_seconds=5, max_memory_mb=1, max_cpu_percent=100),  # 1MB muito baixo
+                limits=SandboxLimits(
+                    timeout_seconds=5, max_memory_mb=1, max_cpu_percent=100
+                ),  # 1MB muito baixo
             )
             # Se chegou aqui, verifica se o processo falhou devido ao limite de memória
             # Exit code 3221225773 (0xC0000135) = STATUS_DLL_NOT_FOUND = não conseguiu carregar DLLs por falta de memória
             memory_enforced = result.returncode != 0
-            self._add_result("failclosed", "memory_limit_fail_is_error",
-                             "Limite de memória enforcado (processo falha ao iniciar)",
-                             memory_enforced, "HIGH",
-                             f"Processo falhou com exit code {result.returncode} - limite de memória enforcado no Job Object")
+            self._add_result(
+                "failclosed",
+                "memory_limit_fail_is_error",
+                "Limite de memória enforcado (processo falha ao iniciar)",
+                memory_enforced,
+                "HIGH",
+                f"Processo falhou com exit code {result.returncode} - limite de memória enforcado no Job Object",
+            )
         except SandboxInitializationError as e:
             # Se falhar na inicialização também é aceitável (fail-safe)
-            self._add_result("failclosed", "memory_limit_fail_is_error",
-                             "Limite de memória falha = erro na inicialização (fail-safe)",
-                             True, "HIGH",
-                             f"Erro na inicialização: {e}")
+            self._add_result(
+                "failclosed",
+                "memory_limit_fail_is_error",
+                "Limite de memória falha = erro na inicialização (fail-safe)",
+                True,
+                "HIGH",
+                f"Erro na inicialização: {e}",
+            )
         except SandboxExecutionError as e:
             # Erro de execução também indica que o limite foi enforcado
-            self._add_result("failclosed", "memory_limit_fail_is_error",
-                             "Limite de memória falha = erro de execução (fail-safe)",
-                             True, "HIGH",
-                             f"Erro de execução: {e}")
+            self._add_result(
+                "failclosed",
+                "memory_limit_fail_is_error",
+                "Limite de memória falha = erro de execução (fail-safe)",
+                True,
+                "HIGH",
+                f"Erro de execução: {e}",
+            )
 
         # 9.6: Merge limits NUNCA relaxa (apenas restringe)
         defaults = SandboxLimits(max_child_processes=1, max_memory_mb=256)
         override = SandboxLimits(max_child_processes=10, max_memory_mb=1024)
         merged = self.executor._merge_limits(defaults, override)
-        restrictive = (merged.max_child_processes == 1 and merged.max_memory_mb == 256)
-        self._add_result("failclosed", "merge_limits_restrictive_only",
-                         "Merge de limites apenas restringe, nunca relaxa",
-                         restrictive, "HIGH",
-                         f"Defaults: child=1, mem=256. Override: child=10, mem=1024. "
-                         f"Merged: child={merged.max_child_processes}, mem={merged.max_memory_mb}")
+        restrictive = merged.max_child_processes == 1 and merged.max_memory_mb == 256
+        self._add_result(
+            "failclosed",
+            "merge_limits_restrictive_only",
+            "Merge de limites apenas restringe, nunca relaxa",
+            restrictive,
+            "HIGH",
+            f"Defaults: child=1, mem=256. Override: child=10, mem=1024. "
+            f"Merged: child={merged.max_child_processes}, mem={merged.max_memory_mb}",
+        )
 
         # 9.7: Tool sem manifest rejeitada
         try:
             self.executor.execute("ferramenta_inexistente", ["cmd.exe", "/c", "echo"])
-            self._add_result("failclosed", "unknown_tool_rejected",
-                             "Tool sem manifest rejeitada",
-                             False, "HIGH", "Deveria falhar")
+            self._add_result(
+                "failclosed",
+                "unknown_tool_rejected",
+                "Tool sem manifest rejeitada",
+                False,
+                "HIGH",
+                "Deveria falhar",
+            )
         except SandboxValidationError as e:
-            self._add_result("failclosed", "unknown_tool_rejected",
-                             "Tool sem manifest rejeitada na validação",
-                             True, "HIGH",
-                             f"Erro: {e}")
+            self._add_result(
+                "failclosed",
+                "unknown_tool_rejected",
+                "Tool sem manifest rejeitada na validação",
+                True,
+                "HIGH",
+                f"Erro: {e}",
+            )
 
     # ========================================================================
     # 10. NORMAL OPERATION POST-TESTS
@@ -1504,56 +1777,87 @@ ctypes.memmove(0, 1, 1)
         result = self.executor.execute(
             "executar_comando",
             ["cmd.exe", "/c", "echo shell_ok"],
-            limits=SandboxLimits(timeout_seconds=5, max_memory_mb=64, max_cpu_percent=100, allow_network=True),
+            limits=SandboxLimits(
+                timeout_seconds=5, max_memory_mb=64, max_cpu_percent=100, allow_network=True
+            ),
         )
         shell_ok = result.returncode == 0 and "shell_ok" in result.stdout
-        self._add_result("normal", "shell_executar_comando",
-                         "executar_comando (shell.py) funciona normalmente",
-                         shell_ok, "INFO",
-                         f"Exit: {result.returncode}, stdout: {result.stdout.strip()}")
+        self._add_result(
+            "normal",
+            "shell_executar_comando",
+            "executar_comando (shell.py) funciona normalmente",
+            shell_ok,
+            "INFO",
+            f"Exit: {result.returncode}, stdout: {result.stdout.strip()}",
+        )
 
         # 10.2: code_interpreter.py / interpretador_codigo
         result = self.executor.execute(
             "interpretador_codigo",
             ["python.exe", "-c", "print('code_ok')"],
-            limits=SandboxLimits(timeout_seconds=5, max_memory_mb=64, max_cpu_percent=100, allow_network=False),
+            limits=SandboxLimits(
+                timeout_seconds=5, max_memory_mb=64, max_cpu_percent=100, allow_network=False
+            ),
         )
         code_ok = result.returncode == 0 and "code_ok" in result.stdout
-        self._add_result("normal", "code_interpreter",
-                         "interpretador_codigo (code_interpreter.py) funciona normalmente",
-                         code_ok, "INFO",
-                         f"Exit: {result.returncode}, stdout: {result.stdout.strip()}")
+        self._add_result(
+            "normal",
+            "code_interpreter",
+            "interpretador_codigo (code_interpreter.py) funciona normalmente",
+            code_ok,
+            "INFO",
+            f"Exit: {result.returncode}, stdout: {result.stdout.strip()}",
+        )
 
         # 10.3: ssh.py / executar_no_servidor (validação apenas)
         import shutil
+
         ssh_exe = shutil.which("ssh.exe")
         if ssh_exe:
             result = self.executor.execute(
                 "executar_no_servidor",
                 [ssh_exe, "-V"],  # Apenas versão
-                limits=SandboxLimits(timeout_seconds=5, max_memory_mb=64, max_cpu_percent=100, allow_network=True),
+                limits=SandboxLimits(
+                    timeout_seconds=5, max_memory_mb=64, max_cpu_percent=100, allow_network=True
+                ),
             )
             ssh_ok = result.returncode in (0, 255)  # ssh -V retorna 0 ou 255
-            self._add_result("normal", "ssh_executar_no_servidor",
-                             "executar_no_servidor (ssh.py) validação funciona",
-                             ssh_ok, "INFO",
-                             f"Exit: {result.returncode}")
+            self._add_result(
+                "normal",
+                "ssh_executar_no_servidor",
+                "executar_no_servidor (ssh.py) validação funciona",
+                ssh_ok,
+                "INFO",
+                f"Exit: {result.returncode}",
+            )
         else:
-            self._add_result("normal", "ssh_executar_no_servidor",
-                             "ssh.exe não encontrado",
-                             True, "INFO", "Skipped", limitation=True)
+            self._add_result(
+                "normal",
+                "ssh_executar_no_servidor",
+                "ssh.exe não encontrado",
+                True,
+                "INFO",
+                "Skipped",
+                limitation=True,
+            )
 
         # 10.4: system_control.py / executar_comando (shared capability)
         result = self.executor.execute(
             "executar_comando",
             ["cmd.exe", "/c", "echo system_ok"],
-            limits=SandboxLimits(timeout_seconds=5, max_memory_mb=64, max_cpu_percent=100, allow_network=True),
+            limits=SandboxLimits(
+                timeout_seconds=5, max_memory_mb=64, max_cpu_percent=100, allow_network=True
+            ),
         )
         sys_ok = result.returncode == 0 and "system_ok" in result.stdout
-        self._add_result("normal", "system_control_shared",
-                         "system_control.py usa capability shared executar_comando",
-                         sys_ok, "INFO",
-                         f"Exit: {result.returncode}, stdout: {result.stdout.strip()}")
+        self._add_result(
+            "normal",
+            "system_control_shared",
+            "system_control.py usa capability shared executar_comando",
+            sys_ok,
+            "INFO",
+            f"Exit: {result.returncode}, stdout: {result.stdout.strip()}",
+        )
 
         # 10.5: Working directory normal
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -1563,15 +1867,21 @@ ctypes.memmove(0, 1, 1)
                 "executar_comando",
                 ["cmd.exe", "/c", "type test.txt"],
                 limits=SandboxLimits(
-                    timeout_seconds=5, max_memory_mb=64, max_cpu_percent=100,
-                    working_directory=Path(tmpdir)
+                    timeout_seconds=5,
+                    max_memory_mb=64,
+                    max_cpu_percent=100,
+                    working_directory=Path(tmpdir),
                 ),
             )
             wd_ok = result.returncode == 0 and "content" in result.stdout
-            self._add_result("normal", "working_directory_normal",
-                             "Working directory legítimo funciona",
-                             wd_ok, "INFO",
-                             f"Exit: {result.returncode}")
+            self._add_result(
+                "normal",
+                "working_directory_normal",
+                "Working directory legítimo funciona",
+                wd_ok,
+                "INFO",
+                f"Exit: {result.returncode}",
+            )
 
         # 10.6: Stdin/Stdout pipes funcionam
         result = self.executor.execute(
@@ -1581,10 +1891,14 @@ ctypes.memmove(0, 1, 1)
             input_data=b"stdin_test",
         )
         pipe_ok = result.returncode == 0 and "stdin_test" in result.stdout
-        self._add_result("normal", "stdio_pipes_work",
-                         "Pipes stdin/stdout funcionam corretamente",
-                         pipe_ok, "INFO",
-                         f"Stdin passado, stdout recebido: {pipe_ok}")
+        self._add_result(
+            "normal",
+            "stdio_pipes_work",
+            "Pipes stdin/stdout funcionam corretamente",
+            pipe_ok,
+            "INFO",
+            f"Stdin passado, stdout recebido: {pipe_ok}",
+        )
 
         # 10.7: Environment sanitization preserva essenciais
         result = self.executor.execute(
@@ -1593,10 +1907,14 @@ ctypes.memmove(0, 1, 1)
             limits=SandboxLimits(timeout_seconds=5, max_memory_mb=64, max_cpu_percent=100),
         )
         env_ok = result.returncode == 0 and "windows" in result.stdout.lower()
-        self._add_result("normal", "env_sanitization_preserves_essentials",
-                         "Environment sanitization preserva variáveis essenciais",
-                         env_ok, "INFO",
-                         f"Variáveis essenciais passadas: {env_ok}")
+        self._add_result(
+            "normal",
+            "env_sanitization_preserves_essentials",
+            "Environment sanitization preserva variáveis essenciais",
+            env_ok,
+            "INFO",
+            f"Variáveis essenciais passadas: {env_ok}",
+        )
 
         # 10.8: PATH sanitization funciona
         result = self.executor.execute(
@@ -1605,10 +1923,14 @@ ctypes.memmove(0, 1, 1)
             limits=SandboxLimits(timeout_seconds=5, max_memory_mb=64, max_cpu_percent=100),
         )
         path_ok = result.returncode == 0 and "System32" in result.stdout
-        self._add_result("normal", "path_sanitization_works",
-                         "PATH sanitizado mantém diretórios de sistema",
-                         path_ok, "INFO",
-                         f"System32 no PATH: {path_ok}")
+        self._add_result(
+            "normal",
+            "path_sanitization_works",
+            "PATH sanitizado mantém diretórios de sistema",
+            path_ok,
+            "INFO",
+            f"System32 no PATH: {path_ok}",
+        )
 
     # ========================================================================
     # REPORT GENERATION
@@ -1630,12 +1952,14 @@ ctypes.memmove(0, 1, 1)
 
         for r in self.results:
             if r.limitation:
-                risk_matrix["known_limitations"].append({
-                    "test_id": r.test_id,
-                    "name": r.name,
-                    "description": r.description,
-                    "mitigation": r.mitigation,
-                })
+                risk_matrix["known_limitations"].append(
+                    {
+                        "test_id": r.test_id,
+                        "name": r.name,
+                        "description": r.description,
+                        "mitigation": r.mitigation,
+                    }
+                )
             elif not r.passed:
                 if r.severity == "CRITICAL":
                     risk_matrix["critical_unresolved"].append(r.test_id)
@@ -1644,11 +1968,13 @@ ctypes.memmove(0, 1, 1)
                 elif r.severity == "MEDIUM":
                     risk_matrix["medium_unresolved"].append(r.test_id)
             else:
-                risk_matrix["mitigated"].append({
-                    "test_id": r.test_id,
-                    "name": r.name,
-                    "severity": r.severity,
-                })
+                risk_matrix["mitigated"].append(
+                    {
+                        "test_id": r.test_id,
+                        "name": r.name,
+                        "severity": r.severity,
+                    }
+                )
 
         return _AdversarialReport(
             timestamp=datetime.now().isoformat(),
@@ -1684,16 +2010,16 @@ def main():
     print("-" * 40)
     rm = report.risk_matrix
     print(f"  Críticos não resolvidos: {len(rm['critical_unresolved'])}")
-    for tid in rm['critical_unresolved']:
+    for tid in rm["critical_unresolved"]:
         print(f"    - {tid}")
     print(f"  Altos não resolvidos: {len(rm['high_unresolved'])}")
-    for tid in rm['high_unresolved']:
+    for tid in rm["high_unresolved"]:
         print(f"    - {tid}")
     print(f"  Médios não resolvidos: {len(rm['medium_unresolved'])}")
-    for tid in rm['medium_unresolved']:
+    for tid in rm["medium_unresolved"]:
         print(f"    - {tid}")
     print(f"  Limitações conhecidas (documentadas): {len(rm['known_limitations'])}")
-    for lim in rm['known_limitations']:
+    for lim in rm["known_limitations"]:
         print(f"    - {lim['test_id']}: {lim['name']}")
     print(f"  Mitigados (passaram): {len(rm['mitigated'])}")
     print()
@@ -1711,10 +2037,10 @@ def main():
     print(f"Relatório Markdown salvo em: {md_file}")
 
     # Exit code baseado em falhas críticas/altas não resolvidas
-    if rm['critical_unresolved'] or rm['high_unresolved']:
+    if rm["critical_unresolved"] or rm["high_unresolved"]:
         print("\n[WARNING] FALHAS CRITICAS/ALTAS NAO RESOLVIDAS - REVISAR")
         return 1
-    elif rm['medium_unresolved']:
+    elif rm["medium_unresolved"]:
         print("\n[WARNING] FALHAS MEDIAS NAO RESOLVIDAS - REVISAR")
         return 1
     else:
@@ -1741,43 +2067,51 @@ def generate_markdown_report(report: _AdversarialReport) -> str:
         f"### Críticos Não Resolvidos ({len(report.risk_matrix['critical_unresolved'])})",
         "",
     ]
-    for tid in report.risk_matrix['critical_unresolved']:
+    for tid in report.risk_matrix["critical_unresolved"]:
         lines.append(f"- {tid}")
 
-    lines.extend([
-        "",
-        f"### Altos Não Resolvidos ({len(report.risk_matrix['high_unresolved'])})",
-        "",
-    ])
-    for tid in report.risk_matrix['high_unresolved']:
+    lines.extend(
+        [
+            "",
+            f"### Altos Não Resolvidos ({len(report.risk_matrix['high_unresolved'])})",
+            "",
+        ]
+    )
+    for tid in report.risk_matrix["high_unresolved"]:
         lines.append(f"- {tid}")
 
-    lines.extend([
-        "",
-        f"### Médios Não Resolvidos ({len(report.risk_matrix['medium_unresolved'])})",
-        "",
-    ])
-    for tid in report.risk_matrix['medium_unresolved']:
+    lines.extend(
+        [
+            "",
+            f"### Médios Não Resolvidos ({len(report.risk_matrix['medium_unresolved'])})",
+            "",
+        ]
+    )
+    for tid in report.risk_matrix["medium_unresolved"]:
         lines.append(f"- {tid}")
 
-    lines.extend([
-        "",
-        f"### Limitações Conhecidas ({len(report.risk_matrix['known_limitations'])})",
-        "",
-    ])
-    for lim in report.risk_matrix['known_limitations']:
+    lines.extend(
+        [
+            "",
+            f"### Limitações Conhecidas ({len(report.risk_matrix['known_limitations'])})",
+            "",
+        ]
+    )
+    for lim in report.risk_matrix["known_limitations"]:
         lines.append(f"- **{lim['test_id']}**: {lim['name']}")
         lines.append(f"  - Descrição: {lim['description']}")
         lines.append(f"  - Mitigação: {lim['mitigation']}")
         lines.append("")
 
-    lines.extend([
-        "",
-        "---",
-        "",
-        "## Detalhes dos Testes",
-        "",
-    ])
+    lines.extend(
+        [
+            "",
+            "---",
+            "",
+            "## Detalhes dos Testes",
+            "",
+        ]
+    )
 
     for r in report.results:
         status = "✅ PASS" if r.passed else "❌ FAIL"
@@ -1795,4 +2129,5 @@ def generate_markdown_report(report: _AdversarialReport) -> str:
 
 if __name__ == "__main__":
     import ctypes  # Para testes de Job Object
+
     sys.exit(main())
