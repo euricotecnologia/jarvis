@@ -111,6 +111,10 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e ".[dev]"
 
+      - name: Install PySide6 for GUI tests
+        run: |
+          pip install pyside6
+
       # PySide6 e outros deps precisam de libs sistema no Linux
       - name: Install system dependencies
         run: |
