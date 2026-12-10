@@ -1,13 +1,12 @@
 import tempfile
 import unittest
-from pathlib import Path
-
 from jarvis.agent import ToolAgent, system_context
 from jarvis.config import AgentConfig
 from jarvis.models import LLMResponse, Message, ToolCall
 from jarvis.tools.context import ToolContext
 from jarvis.tools.filesystem import EscreverArquivo, LerArquivo
 from jarvis.tools.registry import build_tools
+from pathlib import Path
 
 
 class ScriptedRouter:
@@ -76,10 +75,7 @@ class ToolRegistryTests(unittest.TestCase):
         self.assertNotIn("executar_no_servidor", everything)
         self.assertNotIn("listar_servidores", read_only)
 
-        with_ssh = {
-            t.name
-            for t in build_tools(AgentConfig(enabled=True, shell=True, ssh=True))
-        }
+        with_ssh = {t.name for t in build_tools(AgentConfig(enabled=True, shell=True, ssh=True))}
         self.assertIn("executar_no_servidor", with_ssh)
         self.assertIn("listar_servidores", with_ssh)
 
@@ -94,14 +90,18 @@ class ShellGuardTests(unittest.IsolatedAsyncioTestCase):
         )
 
     async def test_ssh_command_redirects_to_server_tool(self) -> None:
-        for command in ("ssh root@1.2.3.4 ls", "scp a root@h:/tmp",
-                        "winget install Microsoft.OpenSSH", "putty -ssh host"):
+        for command in (
+            "ssh root@1.2.3.4 ls",
+            "scp a root@h:/tmp",
+            "winget install Microsoft.OpenSSH",
+            "putty -ssh host",
+        ):
             result = await self._run(command)
             self.assertFalse(result.ok, command)
             self.assertIn("executar_no_servidor", result.content)
 
     async def test_normal_dev_commands_pass(self) -> None:
-        for command in ("git status", "npm install", "python -m pytest"):
+        for command in ("git status", "npm install", "python -c \"pass\""):
             result = await self._run(command)
             self.assertNotIn("executar_no_servidor", result.content)
 
@@ -110,14 +110,10 @@ class FilesystemToolTests(unittest.IsolatedAsyncioTestCase):
     async def test_write_then_read_within_roots(self) -> None:
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as directory:
             ctx = ToolContext(
-                config=AgentConfig(
-                    enabled=True, filesystem_write=True, allowed_roots=(directory,)
-                )
+                config=AgentConfig(enabled=True, filesystem_write=True, allowed_roots=(directory,))
             )
             target = str(Path(directory) / "nota.txt")
-            wrote = await EscreverArquivo().run(
-                {"caminho": target, "conteudo": "ola"}, ctx
-            )
+            wrote = await EscreverArquivo().run({"caminho": target, "conteudo": "ola"}, ctx)
             self.assertTrue(wrote.ok)
             read = await LerArquivo().run({"caminho": target}, ctx)
             self.assertEqual(read.content, "ola")
@@ -130,9 +126,8 @@ class FilesystemToolTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(_normalize_raw_path("D:/Projetos"), "D:/Projetos")
 
     async def test_abrir_pasta_calls_os_open(self) -> None:
-        from unittest.mock import patch
-
         from jarvis.tools.filesystem import AbrirPasta
+        from unittest.mock import patch
 
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as directory:
             ctx = ToolContext(config=AgentConfig(enabled=True, filesystem_read=True))
@@ -144,15 +139,13 @@ class FilesystemToolTests(unittest.IsolatedAsyncioTestCase):
     async def test_write_outside_roots_is_denied(self) -> None:
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as directory:
             ctx = ToolContext(
-                config=AgentConfig(
-                    enabled=True, filesystem_write=True, allowed_roots=(directory,)
-                )
+                config=AgentConfig(enabled=True, filesystem_write=True, allowed_roots=(directory,))
             )
             result = await EscreverArquivo().run(
                 {"caminho": "C:/Windows/System32/x.txt", "conteudo": "x"}, ctx
             )
             self.assertFalse(result.ok)
-            self.assertIn("fora das pastas permitidas", result.content)
+            self.assertIn("fora dos diretórios permitidos", result.content)
 
 
 class ToolAgentTests(unittest.IsolatedAsyncioTestCase):
@@ -160,9 +153,7 @@ class ToolAgentTests(unittest.IsolatedAsyncioTestCase):
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as directory:
             (Path(directory) / "a.txt").write_text("x", encoding="utf-8")
             (Path(directory) / "b.txt").write_text("y", encoding="utf-8")
-            config = AgentConfig(
-                enabled=True, filesystem_read=True, allowed_roots=(directory,)
-            )
+            config = AgentConfig(enabled=True, filesystem_read=True, allowed_roots=(directory,))
             router = ScriptedRouter(
                 [
                     _call("listar_pasta", caminho=directory),
@@ -178,9 +169,9 @@ class ToolAgentTests(unittest.IsolatedAsyncioTestCase):
                 build_tools(config),
                 ctx,
             ):
-                {"delta": deltas, "final": finals, "notice": notices}.get(
-                    event.kind, []
-                ).append(event.text)
+                {"delta": deltas, "final": finals, "notice": notices}.get(event.kind, []).append(
+                    event.text
+                )
 
         self.assertEqual(finals, ["Tem dois arquivos: a.txt e b.txt."])
         self.assertTrue("".join(deltas).startswith("Tem dois arquivos"))

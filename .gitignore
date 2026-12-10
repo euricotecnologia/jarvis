@@ -69,3 +69,37 @@ logs/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Backups de fase (31+ arquivos - manter fora do git)
+*.backup
+*.phase*-backup
+*.p2_*-backup
+*pre*-backup*
+
+# Scripts temporários de correção
+fix_sandbox*.py
+
+# Arquivos de teste ad-hoc (manter fora do git)
+test_current*.py
+test_method*.py
+test_partial.py
+v10-backend-map.txt
+
+# Nomes corrompidos (limpeza residual)
+=2.0,
+C:JARVIS*
+
+# Relatórios de auditoria locais (arquivar separadamente em docs/audit/)
+AUDIT_REPORT_*.md
+AUDITORIA_*.md
+DIAGNOSTIC_REPORT_*.md
+PLANO_CORRECAO_*.md
+
+# Model files
+Modelfile.*
+
+# HTML reports
+gpreport.html
+
+# Logs de validação locais
+validation_phase*.log

@@ -1,10 +1,8 @@
 from __future__ import annotations
-
 import asyncio
-from typing import Any
-
 from jarvis.tools.base import Risk, Tool, ToolResult
 from jarvis.tools.context import ToolContext
+from typing import Any
 
 _STR = {"type": "string"}
 
@@ -24,7 +22,7 @@ class ListarServidores(Tool):
     risk = Risk.SAFE
 
     async def execute(self, args: dict[str, Any], ctx: ToolContext) -> ToolResult:
-        servers = _db(ctx).list_servers()
+        servers = await _db(ctx).list_servers_async()
         if not servers:
             return ToolResult(
                 ok=True,
@@ -75,12 +73,11 @@ class ExecutarNoServidor(Tool):
         if not command:
             return ToolResult.failure("Diga o comando a rodar no servidor.")
         database = _db(ctx)
-        server = database.find_server(alias) if alias else None
+        server = await database.find_server_async(alias) if alias else None
         if server is None:
-            known = ", ".join(s.alias for s in database.list_servers()) or "nenhum"
-            return ToolResult.failure(
-                f"Servidor '{alias}' não encontrado. Cadastrados: {known}."
-            )
+            known_servers = await database.list_servers_async()
+            known = ", ".join(s.alias for s in known_servers) or "nenhum"
+            return ToolResult.failure(f"Servidor '{alias}' não encontrado. Cadastrados: {known}.")
 
         password = None
         if server.auth == "password":
