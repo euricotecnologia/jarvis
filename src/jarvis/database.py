@@ -1513,3 +1513,21 @@ class Database:
                 "DELETE FROM patient_files WHERE id = ?", (int(file_id),)
             )
 
+
+    # --- Async compatibility methods (for refactoring branch compatibility) ---
+    
+    async def initialize_async(self) -> None:
+        """Async wrapper for initialize() - compatibility with refactoring branch."""
+        self.initialize()
+    
+    async def sync_providers_async(self, providers: dict) -> None:
+        """Async wrapper for sync_providers() - compatibility with refactoring branch."""
+        self.sync_providers(providers)
+    
+    def shutdown(self) -> None:
+        """Synchronous shutdown for Container - no-op for SQLite (connections per-session)."""
+        pass
+
+    async def close(self) -> None:
+        """Async close method - compatibility with refactoring branch (no-op for sync DB)."""
+        pass  # SQLite connections are managed per-session
