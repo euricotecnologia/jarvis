@@ -1,11 +1,15 @@
 from __future__ import annotations
 
+import asyncio
+import functools
 import json
 import sqlite3
 import time
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Callable, Iterator
+from typing import Any
+from collections.abc import AsyncIterator, Callable, Iterator
+from contextlib import AbstractAsyncContextManager
 
 from jarvis.config import ProviderConfig
 from jarvis.errors import DatabaseUnavailable
@@ -301,6 +305,7 @@ CREATE INDEX IF NOT EXISTS idx_pfiles_record ON patient_files(record_id);
 class Database:
     def __init__(self, path: str | Path) -> None:
         self.path = Path(path)
+        self._pool: list[sqlite3.Connection] = []  # For compatibility with tests expecting connection pool
 
     def connect(self) -> sqlite3.Connection:
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -437,11 +442,18 @@ class Database:
             )
 
     def create_conversation(self, title: str | None = None) -> int:
+        """Deprecated: use create_conversation_async instead."""
+        import warnings
+        warnings.warn(
+            "create_conversation is deprecated, use create_conversation_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
         with self.session() as connection:
             cursor = connection.execute(
                 "INSERT INTO conversations(title) VALUES (?)", (title,)
             )
-            return int(cursor.lastrowid)
+            return int(cursor.lastrowid or 0)
 
     def add_message(
         self,
@@ -452,6 +464,13 @@ class Database:
         model: str | None = None,
         metadata: dict[str, Any] | None = None,
     ) -> int:
+        """Deprecated: use add_message_async instead."""
+        import warnings
+        warnings.warn(
+            "add_message is deprecated, use add_message_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
         with self.session() as connection:
             cursor = connection.execute(
                 """
@@ -472,9 +491,16 @@ class Database:
                 "UPDATE conversations SET updated_at = CURRENT_TIMESTAMP WHERE id = ?",
                 (conversation_id,),
             )
-            return int(cursor.lastrowid)
+            return int(cursor.lastrowid or 0)
 
     def get_messages(self, conversation_id: int) -> list[Message]:
+        """Deprecated: use get_messages_async instead."""
+        import warnings
+        warnings.warn(
+            "get_messages is deprecated, use get_messages_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
         with self.session() as connection:
             rows = connection.execute(
                 """
@@ -489,6 +515,13 @@ class Database:
 
     # -- historico de conversas (menu "Historico" do chat) --------------
     def list_conversations(self, limit: int = 80) -> list[dict[str, Any]]:
+        """Deprecated: use list_conversations_async instead."""
+        import warnings
+        warnings.warn(
+            "list_conversations is deprecated, use list_conversations_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
         """Conversas com pelo menos uma troca, mais recentes primeiro."""
         with self.session() as connection:
             rows = connection.execute(
@@ -795,7 +828,7 @@ class Database:
                     contact.tags,
                 ),
             )
-            return int(cursor.lastrowid)
+            return int(cursor.lastrowid or 0)
 
     def delete_contact(self, contact_id: int) -> None:
         with self.session() as connection:
@@ -883,7 +916,7 @@ class Database:
                     appointment.reminded_at,
                 ),
             )
-            return int(cursor.lastrowid)
+            return int(cursor.lastrowid or 0)
 
     def delete_appointment(self, appointment_id: int) -> None:
         with self.session() as connection:
@@ -964,7 +997,7 @@ class Database:
                     server.auth, server.key_path, server.password_enc, server.notes,
                 ),
             )
-            return int(cursor.lastrowid)
+            return int(cursor.lastrowid or 0)
 
     def delete_server(self, server_id: int) -> None:
         with self.session() as connection:
@@ -1018,7 +1051,7 @@ class Database:
                 "system_prompt, temperature, active) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                 (name, provider, model, api_key, base_url, system_prompt, temperature, active),
             )
-            return int(cursor.lastrowid)
+            return int(cursor.lastrowid or 0)
 
     def delete_ai_agent(self, agent_id: int) -> None:
         with self.session() as connection:
@@ -1119,7 +1152,7 @@ class Database:
                     company_policies, company_info, active,
                 ),
             )
-            return int(cursor.lastrowid)
+            return int(cursor.lastrowid or 0)
 
     def delete_communication_agent(self, agent_id: int) -> None:
         with self.session() as connection:
@@ -1189,7 +1222,7 @@ class Database:
                 "VALUES (?, ?, ?, ?, ?)",
                 (category, key, content, confidence, source),
             )
-            return int(cursor.lastrowid)
+            return int(cursor.lastrowid or 0)
 
     def delete_user_memory(self, memory_id: int) -> None:
         with self.session() as connection:
@@ -1515,15 +1548,15 @@ class Database:
 
 
     # --- Async compatibility methods (for refactoring branch compatibility) ---
-    
+
     async def initialize_async(self) -> None:
         """Async wrapper for initialize() - compatibility with refactoring branch."""
         self.initialize()
-    
-    async def sync_providers_async(self, providers: dict) -> None:
+
+    async def sync_providers_async(self, providers: dict[str, Any]) -> None:
         """Async wrapper for sync_providers() - compatibility with refactoring branch."""
         self.sync_providers(providers)
-    
+
     def shutdown(self) -> None:
         """Synchronous shutdown for Container - no-op for SQLite (connections per-session)."""
         pass
@@ -1531,3 +1564,1221 @@ class Database:
     async def close(self) -> None:
         """Async close method - compatibility with refactoring branch (no-op for sync DB)."""
         pass  # SQLite connections are managed per-session
+
+    # --- Async context manager protocol ---
+
+    async def __aenter__(self) -> Database:
+        """Async context manager entry - initializes the database."""
+        await self.initialize_async()
+        return self
+
+    async def __aexit__(
+        self, exc_type: type[BaseException] | None, exc_val: BaseException | None, exc_tb: object | None
+    ) -> None:
+        """Async context manager exit - closes the database."""
+        await self.close()
+
+    # --- Async session context manager ---
+    # Note: sync `session()` is defined above at line ~345
+
+    # Alias for backward compatibility - the sync version
+    def session_sync(self) -> Iterator[sqlite3.Connection]:
+        """Synchronous session context manager (alias for session)."""
+        return self.session()  # type: ignore[return-value]
+
+    # Async session using aiosqlite would be ideal, but for compatibility
+    # we use thread pool to run sync session
+    # (Wrapper classes are defined at module level)
+
+    # --- Async session context manager ---
+
+    def session_async(self) -> AbstractAsyncContextManager[_AsyncConnectionWrapper]:
+        """Async context manager for database sessions.
+
+        Yields an async connection wrapper that can be used for async operations.
+        Note: Uses thread pool for sync SQLite operations.
+        """
+        from contextlib import asynccontextmanager
+
+        @asynccontextmanager
+        async def _async_session() -> AsyncIterator[_AsyncConnectionWrapper]:
+            loop = asyncio.get_event_loop()
+            connection = await loop.run_in_executor(None, self.connect)
+            wrapped = _AsyncConnectionWrapper(connection, loop, self.__class__)
+            try:
+                yield wrapped
+                await wrapped.commit()
+            except BaseException:
+                try:
+                    await wrapped.rollback()
+                except sqlite3.Error:
+                    pass
+                raise
+            finally:
+                await wrapped.close()
+
+        return _async_session()
+
+    # --- Helper methods for tests ---
+
+    async def _fetchall(self, query: str, params: tuple[Any, ...] = ()) -> list[sqlite3.Row]:
+        """Helper to fetch all rows asynchronously."""
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(
+            None,
+            lambda: self._fetchall_sync(query, params)
+        )
+
+    def _fetchall_sync(self, query: str, params: tuple[Any, ...] = ()) -> list[sqlite3.Row]:
+        """Synchronous fetchall helper."""
+        with self.session() as connection:
+            cursor = connection.execute(query, params)
+            return cursor.fetchall()
+
+    # --- Async wrapper methods for all public methods ---
+    # These wrap the synchronous methods using thread pool execution
+
+    async def create_conversation_async(self, title: str | None = None) -> int:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self.create_conversation, title)
+
+    async def add_message_async(
+        self,
+        conversation_id: int,
+        message: Message,
+        *,
+        provider: str | None = None,
+        model: str | None = None,
+        metadata: dict[str, Any] | None = None,
+    ) -> int:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(
+            None,
+            functools.partial(
+                self.add_message,
+                conversation_id,
+                message,
+                provider=provider,
+                model=model,
+                metadata=metadata,
+            ),
+        )
+
+    async def get_messages_async(self, conversation_id: int) -> list[Message]:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self.get_messages, conversation_id)
+
+    async def list_conversations_async(self, limit: int = 80) -> list[dict[str, Any]]:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self.list_conversations, limit)
+
+    async def conversation_transcript_async(self, conversation_id: int) -> list[dict[str, Any]]:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self.conversation_transcript, conversation_id)
+
+    async def rename_conversation_async(self, conversation_id: int, title: str) -> None:
+        loop = asyncio.get_event_loop()
+        await loop.run_in_executor(None, self.rename_conversation, conversation_id, title)
+
+    async def delete_conversation_async(self, conversation_id: int) -> None:
+        loop = asyncio.get_event_loop()
+        await loop.run_in_executor(None, self.delete_conversation, conversation_id)
+
+    async def set_setting_async(self, key: str, value: Any) -> None:
+        loop = asyncio.get_event_loop()
+        await loop.run_in_executor(None, self.set_setting, key, value)
+
+    async def get_setting_async(self, key: str, default: Any = None) -> Any:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self.get_setting, key, default)
+
+    async def delete_setting_async(self, key: str) -> None:
+        loop = asyncio.get_event_loop()
+        await loop.run_in_executor(None, self.delete_setting, key)
+
+    async def stats_async(self) -> dict[str, int]:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self.stats)
+
+    # Rotinas
+    async def list_routines_async(self) -> list[Routine]:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self.list_routines)
+
+    async def get_routine_async(self, identifier: int | str) -> Routine | None:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self.get_routine, identifier)
+
+    async def save_routine_async(self, routine: Routine) -> int:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self.save_routine, routine)
+
+    async def delete_routine_async(self, routine_id: int) -> None:
+        loop = asyncio.get_event_loop()
+        await loop.run_in_executor(None, self.delete_routine, routine_id)
+
+    # Agendamentos
+    async def list_schedules_async(self) -> list[Schedule]:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self.list_schedules)
+
+    async def get_schedule_async(self, routine_id: int) -> Schedule | None:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self.get_schedule, routine_id)
+
+    async def set_schedule_async(self, schedule: Schedule) -> None:
+        loop = asyncio.get_event_loop()
+        await loop.run_in_executor(None, self.set_schedule, schedule)
+
+    async def clear_schedule_async(self, routine_id: int) -> None:
+        loop = asyncio.get_event_loop()
+        await loop.run_in_executor(None, self.clear_schedule, routine_id)
+
+    async def mark_schedule_ran_async(
+        self, schedule_id: int, when: str, *, disable: bool
+    ) -> None:
+        loop = asyncio.get_event_loop()
+        await loop.run_in_executor(
+            None,
+            functools.partial(self.mark_schedule_ran, schedule_id, when, disable=disable),
+        )
+
+    # Contatos
+    async def list_contacts_async(self) -> list[Contact]:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self.list_contacts)
+
+    async def get_contact_async(self, contact_id: int) -> Contact | None:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self.get_contact, contact_id)
+
+    async def find_contacts_async(self, term: str) -> list[Contact]:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self.find_contacts, term)
+
+    async def save_contact_async(self, contact: Contact) -> int:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self.save_contact, contact)
+
+    async def delete_contact_async(self, contact_id: int) -> None:
+        loop = asyncio.get_event_loop()
+        await loop.run_in_executor(None, self.delete_contact, contact_id)
+
+    # Compromissos
+    async def list_appointments_async(
+        self, *, since: str | None = None, until: str | None = None
+    ) -> list[Appointment]:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(
+            None,
+            functools.partial(self.list_appointments, since=since, until=until),
+        )
+
+    async def get_appointment_async(self, appointment_id: int) -> Appointment | None:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self.get_appointment, appointment_id)
+
+    async def save_appointment_async(self, appointment: Appointment) -> int:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self.save_appointment, appointment)
+
+    async def delete_appointment_async(self, appointment_id: int) -> None:
+        loop = asyncio.get_event_loop()
+        await loop.run_in_executor(None, self.delete_appointment, appointment_id)
+
+    async def mark_appointment_reminded_async(self, appointment_id: int, when: str) -> None:
+        loop = asyncio.get_event_loop()
+        await loop.run_in_executor(None, self.mark_appointment_reminded, appointment_id, when)
+
+    # Servidores
+    async def list_servers_async(self) -> list[Server]:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self.list_servers)
+
+    async def get_server_async(self, server_id: int) -> Server | None:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self.get_server, server_id)
+
+    async def find_server_async(self, alias: str) -> Server | None:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self.find_server, alias)
+
+    async def save_server_async(self, server: Server) -> int:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self.save_server, server)
+
+    async def delete_server_async(self, server_id: int) -> None:
+        loop = asyncio.get_event_loop()
+        await loop.run_in_executor(None, self.delete_server, server_id)
+
+    # AI Agents
+    async def list_ai_agents_async(self) -> list[dict[str, Any]]:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self.list_ai_agents)
+
+    async def get_ai_agent_async(self, agent_id: int) -> dict[str, Any] | None:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self.get_ai_agent, agent_id)
+
+    async def save_ai_agent_async(self, agent: dict[str, Any]) -> int:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self.save_ai_agent, agent)
+
+    async def delete_ai_agent_async(self, agent_id: int) -> None:
+        loop = asyncio.get_event_loop()
+        await loop.run_in_executor(None, self.delete_ai_agent, agent_id)
+
+    # Communication Agents
+    async def list_communication_agents_async(self) -> list[dict[str, Any]]:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self.list_communication_agents)
+
+    async def get_communication_agent_async(self, agent_id: int) -> dict[str, Any] | None:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self.get_communication_agent, agent_id)
+
+    async def save_communication_agent_async(self, agent: dict[str, Any]) -> int:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self.save_communication_agent, agent)
+
+    async def delete_communication_agent_async(self, agent_id: int) -> None:
+        loop = asyncio.get_event_loop()
+        await loop.run_in_executor(None, self.delete_communication_agent, agent_id)
+
+    # User Memories
+    async def list_user_memories_async(self, category: str | None = None) -> list[dict[str, Any]]:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self.list_user_memories, category)
+
+    async def get_user_memory_async(self, memory_id: int) -> dict[str, Any] | None:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self.get_user_memory, memory_id)
+
+    async def save_user_memory_async(self, memory: dict[str, Any]) -> int:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self.save_user_memory, memory)
+
+    async def delete_user_memory_async(self, memory_id: int) -> None:
+        loop = asyncio.get_event_loop()
+        await loop.run_in_executor(None, self.delete_user_memory, memory_id)
+
+    async def clear_user_memories_async(self) -> None:
+        loop = asyncio.get_event_loop()
+        await loop.run_in_executor(None, self.clear_user_memories)
+
+    async def increment_memory_access_async(self, memory_ids: list[int]) -> None:
+        loop = asyncio.get_event_loop()
+        await loop.run_in_executor(None, self.increment_memory_access, memory_ids)
+
+    async def search_user_memories_async(self, query: str, limit: int = 15) -> list[dict[str, Any]]:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self.search_user_memories, query, limit)
+
+    # Behavior Profile
+    async def get_behavior_profile_async(self) -> dict[str, Any]:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self.get_behavior_profile)
+
+    async def set_behavior_feature_async(self, feature: str, value: str, score: float = 1.0) -> None:
+        loop = asyncio.get_event_loop()
+        await loop.run_in_executor(None, self.set_behavior_feature, feature, value, score)
+
+    async def log_behavior_action_async(self, action_type: str, action_payload: str = "") -> None:
+        loop = asyncio.get_event_loop()
+        await loop.run_in_executor(None, self.log_behavior_action, action_type, action_payload)
+
+    async def get_recent_behavior_logs_async(self, limit: int = 100) -> list[dict[str, Any]]:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self.get_recent_behavior_logs, limit)
+
+    # Conversation Search
+    async def search_conversation_messages_async(self, query: str, limit: int = 20) -> list[dict[str, Any]]:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self.search_conversation_messages, query, limit)
+
+    # Assistant Persona
+    async def get_assistant_persona_async(self) -> dict[str, Any]:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self.get_assistant_persona)
+
+    async def save_assistant_persona_async(self, persona: dict[str, Any]) -> None:
+        loop = asyncio.get_event_loop()
+        await loop.run_in_executor(None, self.save_assistant_persona, persona)
+
+    # MCP Servers
+    async def list_mcp_servers_async(self) -> list[dict[str, Any]]:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self.list_mcp_servers)
+
+    async def save_mcp_server_async(self, server: dict[str, Any]) -> int:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self.save_mcp_server, server)
+
+    async def delete_mcp_server_async(self, server_id: int) -> None:
+        loop = asyncio.get_event_loop()
+        await loop.run_in_executor(None, self.delete_mcp_server, server_id)
+
+    # Patients
+    async def list_patients_async(self, search: str = "") -> list[dict[str, Any]]:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self.list_patients, search)
+
+    async def get_patient_async(self, patient_id: int) -> dict[str, Any] | None:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self.get_patient, patient_id)
+
+    async def save_patient_async(self, patient: dict[str, Any]) -> int:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self.save_patient, patient)
+
+    async def delete_patient_async(self, patient_id: int) -> None:
+        loop = asyncio.get_event_loop()
+        await loop.run_in_executor(None, self.delete_patient, patient_id)
+
+    # Patient Records
+    async def list_patient_records_async(self, patient_id: int) -> list[dict[str, Any]]:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self.list_patient_records, patient_id)
+
+    async def get_patient_record_async(self, record_id: int) -> dict[str, Any] | None:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self.get_patient_record, record_id)
+
+    async def save_patient_record_async(self, record: dict[str, Any]) -> int:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self.save_patient_record, record)
+
+    async def set_record_ai_async(self, record_id: int, summary: str, flags: str, ai_json: str = "") -> None:
+        loop = asyncio.get_event_loop()
+        await loop.run_in_executor(None, self.set_record_ai, record_id, summary, flags, ai_json)
+
+    async def delete_patient_record_async(self, record_id: int) -> None:
+        loop = asyncio.get_event_loop()
+        await loop.run_in_executor(None, self.delete_patient_record, record_id)
+
+    # Patient Files
+    async def list_record_files_async(self, record_id: int) -> list[dict[str, Any]]:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self.list_record_files, record_id)
+
+    async def add_record_file_async(self, file: dict[str, Any]) -> int:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self.add_record_file, file)
+
+    async def get_record_file_async(self, file_id: int) -> dict[str, Any] | None:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self.get_record_file, file_id)
+
+    async def delete_record_file_async(self, file_id: int) -> None:
+        loop = asyncio.get_event_loop()
+        await loop.run_in_executor(None, self.delete_record_file, file_id)
+
+    # --- Deprecated sync wrappers (emit DeprecationWarning) ---
+    # These maintain backward compatibility while encouraging async usage
+
+    def create_conversation_sync(self, title: str | None = None) -> int:
+        """Deprecated: use create_conversation_async instead."""
+        import warnings
+        warnings.warn(
+            "create_conversation_sync is deprecated, use create_conversation_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.create_conversation(title)
+
+    def add_message_sync(
+        self,
+        conversation_id: int,
+        message: Message,
+        *,
+        provider: str | None = None,
+        model: str | None = None,
+        metadata: dict[str, Any] | None = None,
+    ) -> int:
+        """Deprecated: use add_message_async instead."""
+        import warnings
+        warnings.warn(
+            "add_message_sync is deprecated, use add_message_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.add_message(conversation_id, message, provider=provider, model=model, metadata=metadata)
+
+    def get_messages_sync(self, conversation_id: int) -> list[Message]:
+        """Deprecated: use get_messages_async instead."""
+        import warnings
+        warnings.warn(
+            "get_messages_sync is deprecated, use get_messages_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.get_messages(conversation_id)
+
+    def list_conversations_sync(self, limit: int = 80) -> list[dict[str, Any]]:
+        """Deprecated: use list_conversations_async instead."""
+        import warnings
+        warnings.warn(
+            "list_conversations_sync is deprecated, use list_conversations_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.list_conversations(limit)
+
+    def conversation_transcript_sync(self, conversation_id: int) -> list[dict[str, Any]]:
+        """Deprecated: use conversation_transcript_async instead."""
+        import warnings
+        warnings.warn(
+            "conversation_transcript_sync is deprecated, use conversation_transcript_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.conversation_transcript(conversation_id)
+
+    def rename_conversation_sync(self, conversation_id: int, title: str) -> None:
+        """Deprecated: use rename_conversation_async instead."""
+        import warnings
+        warnings.warn(
+            "rename_conversation_sync is deprecated, use rename_conversation_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        self.rename_conversation(conversation_id, title)
+
+    def delete_conversation_sync(self, conversation_id: int) -> None:
+        """Deprecated: use delete_conversation_async instead."""
+        import warnings
+        warnings.warn(
+            "delete_conversation_sync is deprecated, use delete_conversation_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        self.delete_conversation(conversation_id)
+
+    def set_setting_sync(self, key: str, value: Any) -> None:
+        """Deprecated: use set_setting_async instead."""
+        import warnings
+        warnings.warn(
+            "set_setting_sync is deprecated, use set_setting_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        self.set_setting(key, value)
+
+    def get_setting_sync(self, key: str, default: Any = None) -> Any:
+        """Deprecated: use get_setting_async instead."""
+        import warnings
+        warnings.warn(
+            "get_setting_sync is deprecated, use get_setting_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.get_setting(key, default)
+
+    def delete_setting_sync(self, key: str) -> None:
+        """Deprecated: use delete_setting_async instead."""
+        import warnings
+        warnings.warn(
+            "delete_setting_sync is deprecated, use delete_setting_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        self.delete_setting(key)
+
+    def stats_sync(self) -> dict[str, int]:
+        """Deprecated: use stats_async instead."""
+        import warnings
+        warnings.warn(
+            "stats_sync is deprecated, use stats_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.stats()
+
+    def list_routines_sync(self) -> list[Routine]:
+        """Deprecated: use list_routines_async instead."""
+        import warnings
+        warnings.warn(
+            "list_routines_sync is deprecated, use list_routines_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.list_routines()
+
+    def get_routine_sync(self, identifier: int | str) -> Routine | None:
+        """Deprecated: use get_routine_async instead."""
+        import warnings
+        warnings.warn(
+            "get_routine_sync is deprecated, use get_routine_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.get_routine(identifier)
+
+    def save_routine_sync(self, routine: Routine) -> int:
+        """Deprecated: use save_routine_async instead."""
+        import warnings
+        warnings.warn(
+            "save_routine_sync is deprecated, use save_routine_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.save_routine(routine)
+
+    def delete_routine_sync(self, routine_id: int) -> None:
+        """Deprecated: use delete_routine_async instead."""
+        import warnings
+        warnings.warn(
+            "delete_routine_sync is deprecated, use delete_routine_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        self.delete_routine(routine_id)
+
+    def list_schedules_sync(self) -> list[Schedule]:
+        """Deprecated: use list_schedules_async instead."""
+        import warnings
+        warnings.warn(
+            "list_schedules_sync is deprecated, use list_schedules_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.list_schedules()
+
+    def get_schedule_sync(self, routine_id: int) -> Schedule | None:
+        """Deprecated: use get_schedule_async instead."""
+        import warnings
+        warnings.warn(
+            "get_schedule_sync is deprecated, use get_schedule_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.get_schedule(routine_id)
+
+    def set_schedule_sync(self, schedule: Schedule) -> None:
+        """Deprecated: use set_schedule_async instead."""
+        import warnings
+        warnings.warn(
+            "set_schedule_sync is deprecated, use set_schedule_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        self.set_schedule(schedule)
+
+    def clear_schedule_sync(self, routine_id: int) -> None:
+        """Deprecated: use clear_schedule_async instead."""
+        import warnings
+        warnings.warn(
+            "clear_schedule_sync is deprecated, use clear_schedule_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        self.clear_schedule(routine_id)
+
+    def mark_schedule_ran_sync(
+        self, schedule_id: int, when: str, *, disable: bool
+    ) -> None:
+        """Deprecated: use mark_schedule_ran_async instead."""
+        import warnings
+        warnings.warn(
+            "mark_schedule_ran_sync is deprecated, use mark_schedule_ran_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        self.mark_schedule_ran(schedule_id, when, disable=disable)
+
+    def list_contacts_sync(self) -> list[Contact]:
+        """Deprecated: use list_contacts_async instead."""
+        import warnings
+        warnings.warn(
+            "list_contacts_sync is deprecated, use list_contacts_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.list_contacts()
+
+    def get_contact_sync(self, contact_id: int) -> Contact | None:
+        """Deprecated: use get_contact_async instead."""
+        import warnings
+        warnings.warn(
+            "get_contact_sync is deprecated, use get_contact_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.get_contact(contact_id)
+
+    def find_contacts_sync(self, term: str) -> list[Contact]:
+        """Deprecated: use find_contacts_async instead."""
+        import warnings
+        warnings.warn(
+            "find_contacts_sync is deprecated, use find_contacts_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.find_contacts(term)
+
+    def save_contact_sync(self, contact: Contact) -> int:
+        """Deprecated: use save_contact_async instead."""
+        import warnings
+        warnings.warn(
+            "save_contact_sync is deprecated, use save_contact_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.save_contact(contact)
+
+    def delete_contact_sync(self, contact_id: int) -> None:
+        """Deprecated: use delete_contact_async instead."""
+        import warnings
+        warnings.warn(
+            "delete_contact_sync is deprecated, use delete_contact_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        self.delete_contact(contact_id)
+
+    def list_appointments_sync(
+        self, *, since: str | None = None, until: str | None = None
+    ) -> list[Appointment]:
+        """Deprecated: use list_appointments_async instead."""
+        import warnings
+        warnings.warn(
+            "list_appointments_sync is deprecated, use list_appointments_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.list_appointments(since=since, until=until)
+
+    def get_appointment_sync(self, appointment_id: int) -> Appointment | None:
+        """Deprecated: use get_appointment_async instead."""
+        import warnings
+        warnings.warn(
+            "get_appointment_sync is deprecated, use get_appointment_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.get_appointment(appointment_id)
+
+    def save_appointment_sync(self, appointment: Appointment) -> int:
+        """Deprecated: use save_appointment_async instead."""
+        import warnings
+        warnings.warn(
+            "save_appointment_sync is deprecated, use save_appointment_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.save_appointment(appointment)
+
+    def delete_appointment_sync(self, appointment_id: int) -> None:
+        """Deprecated: use delete_appointment_async instead."""
+        import warnings
+        warnings.warn(
+            "delete_appointment_sync is deprecated, use delete_appointment_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        self.delete_appointment(appointment_id)
+
+    def mark_appointment_reminded_sync(self, appointment_id: int, when: str) -> None:
+        """Deprecated: use mark_appointment_reminded_async instead."""
+        import warnings
+        warnings.warn(
+            "mark_appointment_reminded_sync is deprecated, use mark_appointment_reminded_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        self.mark_appointment_reminded(appointment_id, when)
+
+    def list_servers_sync(self) -> list[Server]:
+        """Deprecated: use list_servers_async instead."""
+        import warnings
+        warnings.warn(
+            "list_servers_sync is deprecated, use list_servers_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.list_servers()
+
+    def get_server_sync(self, server_id: int) -> Server | None:
+        """Deprecated: use get_server_async instead."""
+        import warnings
+        warnings.warn(
+            "get_server_sync is deprecated, use get_server_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.get_server(server_id)
+
+    def find_server_sync(self, alias: str) -> Server | None:
+        """Deprecated: use find_server_async instead."""
+        import warnings
+        warnings.warn(
+            "find_server_sync is deprecated, use find_server_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.find_server(alias)
+
+    def save_server_sync(self, server: Server) -> int:
+        """Deprecated: use save_server_async instead."""
+        import warnings
+        warnings.warn(
+            "save_server_sync is deprecated, use save_server_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.save_server(server)
+
+    def delete_server_sync(self, server_id: int) -> None:
+        """Deprecated: use delete_server_async instead."""
+        import warnings
+        warnings.warn(
+            "delete_server_sync is deprecated, use delete_server_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        self.delete_server(server_id)
+
+    def list_ai_agents_sync(self) -> list[dict[str, Any]]:
+        """Deprecated: use list_ai_agents_async instead."""
+        import warnings
+        warnings.warn(
+            "list_ai_agents_sync is deprecated, use list_ai_agents_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.list_ai_agents()
+
+    def get_ai_agent_sync(self, agent_id: int) -> dict[str, Any] | None:
+        """Deprecated: use get_ai_agent_async instead."""
+        import warnings
+        warnings.warn(
+            "get_ai_agent_sync is deprecated, use get_ai_agent_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.get_ai_agent(agent_id)
+
+    def save_ai_agent_sync(self, agent: dict[str, Any]) -> int:
+        """Deprecated: use save_ai_agent_async instead."""
+        import warnings
+        warnings.warn(
+            "save_ai_agent_sync is deprecated, use save_ai_agent_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.save_ai_agent(agent)
+
+    def delete_ai_agent_sync(self, agent_id: int) -> None:
+        """Deprecated: use delete_ai_agent_async instead."""
+        import warnings
+        warnings.warn(
+            "delete_ai_agent_sync is deprecated, use delete_ai_agent_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        self.delete_ai_agent(agent_id)
+
+    def list_communication_agents_sync(self) -> list[dict[str, Any]]:
+        """Deprecated: use list_communication_agents_async instead."""
+        import warnings
+        warnings.warn(
+            "list_communication_agents_sync is deprecated, use list_communication_agents_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.list_communication_agents()
+
+    def get_communication_agent_sync(self, agent_id: int) -> dict[str, Any] | None:
+        """Deprecated: use get_communication_agent_async instead."""
+        import warnings
+        warnings.warn(
+            "get_communication_agent_sync is deprecated, use get_communication_agent_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.get_communication_agent(agent_id)
+
+    def save_communication_agent_sync(self, agent: dict[str, Any]) -> int:
+        """Deprecated: use save_communication_agent_async instead."""
+        import warnings
+        warnings.warn(
+            "save_communication_agent_sync is deprecated, use save_communication_agent_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.save_communication_agent(agent)
+
+    def delete_communication_agent_sync(self, agent_id: int) -> None:
+        """Deprecated: use delete_communication_agent_async instead."""
+        import warnings
+        warnings.warn(
+            "delete_communication_agent_sync is deprecated, use delete_communication_agent_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        self.delete_communication_agent(agent_id)
+
+    def list_user_memories_sync(self, category: str | None = None) -> list[dict[str, Any]]:
+        """Deprecated: use list_user_memories_async instead."""
+        import warnings
+        warnings.warn(
+            "list_user_memories_sync is deprecated, use list_user_memories_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.list_user_memories(category)
+
+    def get_user_memory_sync(self, memory_id: int) -> dict[str, Any] | None:
+        """Deprecated: use get_user_memory_async instead."""
+        import warnings
+        warnings.warn(
+            "get_user_memory_sync is deprecated, use get_user_memory_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.get_user_memory(memory_id)
+
+    def save_user_memory_sync(self, memory: dict[str, Any]) -> int:
+        """Deprecated: use save_user_memory_async instead."""
+        import warnings
+        warnings.warn(
+            "save_user_memory_sync is deprecated, use save_user_memory_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.save_user_memory(memory)
+
+    def delete_user_memory_sync(self, memory_id: int) -> None:
+        """Deprecated: use delete_user_memory_async instead."""
+        import warnings
+        warnings.warn(
+            "delete_user_memory_sync is deprecated, use delete_user_memory_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        self.delete_user_memory(memory_id)
+
+    def clear_user_memories_sync(self) -> None:
+        """Deprecated: use clear_user_memories_async instead."""
+        import warnings
+        warnings.warn(
+            "clear_user_memories_sync is deprecated, use clear_user_memories_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        self.clear_user_memories()
+
+    def increment_memory_access_sync(self, memory_ids: list[int]) -> None:
+        """Deprecated: use increment_memory_access_async instead."""
+        import warnings
+        warnings.warn(
+            "increment_memory_access_sync is deprecated, use increment_memory_access_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        self.increment_memory_access(memory_ids)
+
+    def search_user_memories_sync(self, query: str, limit: int = 15) -> list[dict[str, Any]]:
+        """Deprecated: use search_user_memories_async instead."""
+        import warnings
+        warnings.warn(
+            "search_user_memories_sync is deprecated, use search_user_memories_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.search_user_memories(query, limit)
+
+    def get_behavior_profile_sync(self) -> dict[str, Any]:
+        """Deprecated: use get_behavior_profile_async instead."""
+        import warnings
+        warnings.warn(
+            "get_behavior_profile_sync is deprecated, use get_behavior_profile_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.get_behavior_profile()
+
+    def set_behavior_feature_sync(self, feature: str, value: str, score: float = 1.0) -> None:
+        """Deprecated: use set_behavior_feature_async instead."""
+        import warnings
+        warnings.warn(
+            "set_behavior_feature_sync is deprecated, use set_behavior_feature_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        self.set_behavior_feature(feature, value, score)
+
+    def log_behavior_action_sync(self, action_type: str, action_payload: str = "") -> None:
+        """Deprecated: use log_behavior_action_async instead."""
+        import warnings
+        warnings.warn(
+            "log_behavior_action_sync is deprecated, use log_behavior_action_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        self.log_behavior_action(action_type, action_payload)
+
+    def get_recent_behavior_logs_sync(self, limit: int = 100) -> list[dict[str, Any]]:
+        """Deprecated: use get_recent_behavior_logs_async instead."""
+        import warnings
+        warnings.warn(
+            "get_recent_behavior_logs_sync is deprecated, use get_recent_behavior_logs_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.get_recent_behavior_logs(limit)
+
+    def search_conversation_messages_sync(self, query: str, limit: int = 20) -> list[dict[str, Any]]:
+        """Deprecated: use search_conversation_messages_async instead."""
+        import warnings
+        warnings.warn(
+            "search_conversation_messages_sync is deprecated, use search_conversation_messages_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.search_conversation_messages(query, limit)
+
+    def get_assistant_persona_sync(self) -> dict[str, Any]:
+        """Deprecated: use get_assistant_persona_async instead."""
+        import warnings
+        warnings.warn(
+            "get_assistant_persona_sync is deprecated, use get_assistant_persona_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.get_assistant_persona()
+
+    def save_assistant_persona_sync(self, persona: dict[str, Any]) -> None:
+        """Deprecated: use save_assistant_persona_async instead."""
+        import warnings
+        warnings.warn(
+            "save_assistant_persona_sync is deprecated, use save_assistant_persona_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        self.save_assistant_persona(persona)
+
+    def list_mcp_servers_sync(self) -> list[dict[str, Any]]:
+        """Deprecated: use list_mcp_servers_async instead."""
+        import warnings
+        warnings.warn(
+            "list_mcp_servers_sync is deprecated, use list_mcp_servers_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.list_mcp_servers()
+
+    def save_mcp_server_sync(self, server: dict[str, Any]) -> int:
+        """Deprecated: use save_mcp_server_async instead."""
+        import warnings
+        warnings.warn(
+            "save_mcp_server_sync is deprecated, use save_mcp_server_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.save_mcp_server(server)
+
+    def delete_mcp_server_sync(self, server_id: int) -> None:
+        """Deprecated: use delete_mcp_server_async instead."""
+        import warnings
+        warnings.warn(
+            "delete_mcp_server_sync is deprecated, use delete_mcp_server_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        self.delete_mcp_server(server_id)
+
+    def list_patients_sync(self, search: str = "") -> list[dict[str, Any]]:
+        """Deprecated: use list_patients_async instead."""
+        import warnings
+        warnings.warn(
+            "list_patients_sync is deprecated, use list_patients_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.list_patients(search)
+
+    def get_patient_sync(self, patient_id: int) -> dict[str, Any] | None:
+        """Deprecated: use get_patient_async instead."""
+        import warnings
+        warnings.warn(
+            "get_patient_sync is deprecated, use get_patient_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.get_patient(patient_id)
+
+    def save_patient_sync(self, patient: dict[str, Any]) -> int:
+        """Deprecated: use save_patient_async instead."""
+        import warnings
+        warnings.warn(
+            "save_patient_sync is deprecated, use save_patient_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.save_patient(patient)
+
+    def delete_patient_sync(self, patient_id: int) -> None:
+        """Deprecated: use delete_patient_async instead."""
+        import warnings
+        warnings.warn(
+            "delete_patient_sync is deprecated, use delete_patient_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        self.delete_patient(patient_id)
+
+    def list_patient_records_sync(self, patient_id: int) -> list[dict[str, Any]]:
+        """Deprecated: use list_patient_records_async instead."""
+        import warnings
+        warnings.warn(
+            "list_patient_records_sync is deprecated, use list_patient_records_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.list_patient_records(patient_id)
+
+    def get_patient_record_sync(self, record_id: int) -> dict[str, Any] | None:
+        """Deprecated: use get_patient_record_async instead."""
+        import warnings
+        warnings.warn(
+            "get_patient_record_sync is deprecated, use get_patient_record_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.get_patient_record(record_id)
+
+    def save_patient_record_sync(self, record: dict[str, Any]) -> int:
+        """Deprecated: use save_patient_record_async instead."""
+        import warnings
+        warnings.warn(
+            "save_patient_record_sync is deprecated, use save_patient_record_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.save_patient_record(record)
+
+    def set_record_ai_sync(self, record_id: int, summary: str, flags: str, ai_json: str = "") -> None:
+        """Deprecated: use set_record_ai_async instead."""
+        import warnings
+        warnings.warn(
+            "set_record_ai_sync is deprecated, use set_record_ai_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        self.set_record_ai(record_id, summary, flags, ai_json)
+
+    def delete_patient_record_sync(self, record_id: int) -> None:
+        """Deprecated: use delete_patient_record_async instead."""
+        import warnings
+        warnings.warn(
+            "delete_patient_record_sync is deprecated, use delete_patient_record_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        self.delete_patient_record(record_id)
+
+    def list_record_files_sync(self, record_id: int) -> list[dict[str, Any]]:
+        """Deprecated: use list_record_files_async instead."""
+        import warnings
+        warnings.warn(
+            "list_record_files_sync is deprecated, use list_record_files_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.list_record_files(record_id)
+
+    def add_record_file_sync(self, file: dict[str, Any]) -> int:
+        """Deprecated: use add_record_file_async instead."""
+        import warnings
+        warnings.warn(
+            "add_record_file_sync is deprecated, use add_record_file_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.add_record_file(file)
+
+    def get_record_file_sync(self, file_id: int) -> dict[str, Any] | None:
+        """Deprecated: use get_record_file_async instead."""
+        import warnings
+        warnings.warn(
+            "get_record_file_sync is deprecated, use get_record_file_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.get_record_file(file_id)
+
+    def delete_record_file_sync(self, file_id: int) -> None:
+        """Deprecated: use delete_record_file_async instead."""
+        import warnings
+        warnings.warn(
+            "delete_record_file_sync is deprecated, use delete_record_file_async",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        self.delete_record_file(file_id)
+
+
+# --- Async wrapper classes (module-level for mypy compatibility) ---
+
+
+class _AsyncCursor:
+    """Async cursor that holds fetched rows in memory."""
+
+    def __init__(self, rows: list[sqlite3.Row]) -> None:
+        self._rows = rows
+        self._index = 0
+
+    async def fetchone(self) -> sqlite3.Row | None:
+        if self._index < len(self._rows):
+            row = self._rows[self._index]
+            self._index += 1
+            return row
+        return None
+
+    async def fetchall(self) -> list[sqlite3.Row]:
+        rows = self._rows[self._index:]
+        self._index = len(self._rows)
+        return rows
+
+    async def __aiter__(self) -> AsyncIterator[sqlite3.Row]:
+        for row in self._rows[self._index:]:
+            yield row
+
+
+class _AsyncConnectionWrapper:
+    """Wrapper to make sync sqlite3 connection appear async."""
+
+    def __init__(
+        self, connection: sqlite3.Connection, loop: asyncio.AbstractEventLoop, db_class: type[Database]
+    ):
+        self._conn = connection
+        self._loop = loop
+        self._db_class = db_class
+
+    async def execute(self, query: str, params: tuple[Any, ...] = ()) -> _AsyncCursor:
+        # Execute and fetch all in the same thread to avoid cross-thread cursor issues
+        def _execute_and_fetch() -> list[sqlite3.Row]:
+            cursor = self._conn.execute(query, params)
+            return cursor.fetchall()
+
+        rows = await self._loop.run_in_executor(None, _execute_and_fetch)
+        return _AsyncCursor(rows)
+
+    async def executemany(self, query: str, params_list: list[tuple[Any, ...]]) -> None:
+        def _executemany() -> None:
+            self._conn.executemany(query, params_list)
+        return await self._loop.run_in_executor(None, _executemany)
+
+    async def commit(self) -> None:
+        return await self._loop.run_in_executor(None, self._conn.commit)
+
+    async def rollback(self) -> None:
+        return await self._loop.run_in_executor(None, self._conn.rollback)
+
+    async def close(self) -> None:
+        return await self._loop.run_in_executor(None, self._conn.close)
+
+    def __getattr__(self, name: str) -> Any:
+        # Delegate other attributes to the wrapped connection
+        return getattr(self._conn, name)
