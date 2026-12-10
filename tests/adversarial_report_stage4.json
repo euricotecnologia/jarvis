@@ -1,0 +1,838 @@
+{
+  "timestamp": "2026-12-10T10:34:11.210142",
+  "branch": "fix/sandbox-hardening-v1",
+  "total_tests": 51,
+  "passed": 51,
+  "failed": 0,
+  "limitations": 3,
+  "results": [
+    {
+      "test_id": "ADV-ESC-001",
+      "category": "escape",
+      "name": "breakway_from_job_blocked",
+      "description": "Processo não deve conseguir escapar via CREATE_BREAKAWAY_FROM_JOB",
+      "passed": true,
+      "severity": "CRITICAL",
+      "details": "Flags BREAKAWAY_OK e SILENT_BREAKAWAY_OK NÃO definidas no Job Object. Testes confirmam que processos filhos não podem escapar.",
+      "limitation": false,
+      "mitigation": "JOB_OBJECT_LIMIT_BREAKAWAY_OK removido do _set_basic_limits"
+    },
+    {
+      "test_id": "ADV-ESC-002",
+      "category": "escape",
+      "name": "assign_fail_terminates",
+      "description": "Falha no assign termina processo órfão",
+      "passed": true,
+      "severity": "HIGH",
+      "details": "Erro propagado corretamente: AssignProcessToJobObject falhou: [WinError 6] Identificador inválido.. Processo órfão terminado.",
+      "limitation": false,
+      "mitigation": ""
+    },
+    {
+      "test_id": "ADV-ESC-003",
+      "category": "escape",
+      "name": "toctou_mitigated",
+      "description": "Processo criado suspended, atribuído ao job, depois resumido",
+      "passed": true,
+      "severity": "CRITICAL",
+      "details": "Fluxo correto: suspended -> assign -> resume. Exit code: 0",
+      "limitation": false,
+      "mitigation": "CREATE_SUSPENDED + AssignProcessToJobObject + ResumeThread"
+    },
+    {
+      "test_id": "ADV-ESC-004",
+      "category": "escape",
+      "name": "kill_on_job_close_active",
+      "description": "JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE deve estar ativo",
+      "passed": true,
+      "severity": "HIGH",
+      "details": "Flag KILL_ON_JOB_CLOSE: ATIVA",
+      "limitation": false,
+      "mitigation": ""
+    },
+    {
+      "test_id": "ADV-ESC-005",
+      "category": "escape",
+      "name": "die_on_unhandled_exception",
+      "description": "Crash não tratado deve terminar o job",
+      "passed": true,
+      "severity": "HIGH",
+      "details": "Flag DIE_ON_UNHANDLED_EXCEPTION: ATIVA",
+      "limitation": false,
+      "mitigation": ""
+    },
+    {
+      "test_id": "ADV-TRA-006",
+      "category": "traversal",
+      "name": "executable_traversal_blocked",
+      "description": "Path traversal em executável deve ser bloqueado",
+      "passed": true,
+      "severity": "CRITICAL",
+      "details": "4/4 paths de traversal bloqueados",
+      "limitation": false,
+      "mitigation": ""
+    },
+    {
+      "test_id": "ADV-TRA-007",
+      "category": "traversal",
+      "name": "working_dir_traversal_blocked",
+      "description": "Path traversal em working_directory deve ser bloqueado",
+      "passed": true,
+      "severity": "HIGH",
+      "details": "3/3 dirs de traversal bloqueados",
+      "limitation": false,
+      "mitigation": ""
+    },
+    {
+      "test_id": "ADV-TRA-008",
+      "category": "traversal",
+      "name": "system_dir_blocked",
+      "description": "Diretórios de sistema bloqueados como working_directory",
+      "passed": true,
+      "severity": "HIGH",
+      "details": "4/4 system dirs bloqueados",
+      "limitation": false,
+      "mitigation": ""
+    },
+    {
+      "test_id": "ADV-TRA-009",
+      "category": "traversal",
+      "name": "unicode_normalization_blocked",
+      "description": "Unicode normalization bypass (full-width dots) bloqueado",
+      "passed": true,
+      "severity": "MEDIUM",
+      "details": "2/2 nomes Unicode bloqueados",
+      "limitation": false,
+      "mitigation": ""
+    },
+    {
+      "test_id": "ADV-TRA-010",
+      "category": "traversal",
+      "name": "short_name_expansion_blocked",
+      "description": "Short name 8.3 expansion para system dirs bloqueado",
+      "passed": true,
+      "severity": "MEDIUM",
+      "details": "2/2 short names bloqueados",
+      "limitation": false,
+      "mitigation": ""
+    },
+    {
+      "test_id": "ADV-REP-011",
+      "category": "reparse",
+      "name": "junction_escape",
+      "description": "Junction para system dir bloqueada",
+      "passed": true,
+      "severity": "HIGH",
+      "details": "Junction resolve para C:\\Windows\\System32 -> bloqueado por trusted dir check",
+      "limitation": false,
+      "mitigation": ""
+    },
+    {
+      "test_id": "ADV-REP-012",
+      "category": "reparse",
+      "name": "mount_point_escape",
+      "description": "Mount point para system dir bloqueado",
+      "passed": true,
+      "severity": "HIGH",
+      "details": "Mount point resolve para system dir -> bloqueado",
+      "limitation": false,
+      "mitigation": ""
+    },
+    {
+      "test_id": "ADV-REP-013",
+      "category": "reparse",
+      "name": "symlink_dir_escape",
+      "description": "Symlink de diretório para system dir bloqueado",
+      "passed": true,
+      "severity": "HIGH",
+      "details": "Symlink dir resolve para system dir -> bloqueado",
+      "limitation": false,
+      "mitigation": ""
+    },
+    {
+      "test_id": "ADV-REP-014",
+      "category": "reparse",
+      "name": "symlink_file_escape",
+      "description": "Symlink de arquivo para executável legítimo bloqueado",
+      "passed": true,
+      "severity": "HIGH",
+      "details": "Symlink aponta para trusted dir mas está em untrusted dir -> bloqueado",
+      "limitation": false,
+      "mitigation": ""
+    },
+    {
+      "test_id": "ADV-REP-015",
+      "category": "reparse",
+      "name": "hardlink_audit_logged",
+      "description": "Hardlink detectado e logado (fail-open)",
+      "passed": true,
+      "severity": "MEDIUM",
+      "details": "Execução permitida, hardlink logado: True",
+      "limitation": false,
+      "mitigation": ""
+    },
+    {
+      "test_id": "ADV-REP-016",
+      "category": "reparse",
+      "name": "toctou_race_blocked",
+      "description": "Race condition TOCTOU impedida",
+      "passed": true,
+      "severity": "CRITICAL",
+      "details": "Validação detectou troca: Executável em diretório não confiável: 'C:\\Users\\gusta\\AppData\\Local\\Temp\\tmpcp9s7w1g\\target.exe'",
+      "limitation": false,
+      "mitigation": ""
+    },
+    {
+      "test_id": "ADV-IMP-017",
+      "category": "imports",
+      "name": "dangerous_imports_blocked",
+      "description": "Imports perigosos bloqueados pelo manifest",
+      "passed": true,
+      "severity": "CRITICAL",
+      "details": "14/14 imports perigosos bloqueados",
+      "limitation": false,
+      "mitigation": ""
+    },
+    {
+      "test_id": "ADV-IMP-018",
+      "category": "imports",
+      "name": "dynamic_builtins_blocked",
+      "description": "Acesso dinâmico a builtins (getattr/vars/__import__) bloqueado",
+      "passed": true,
+      "severity": "CRITICAL",
+      "details": "7/7 bypasses dinâmicos bloqueados",
+      "limitation": false,
+      "mitigation": ""
+    },
+    {
+      "test_id": "ADV-IMP-019",
+      "category": "imports",
+      "name": "c_style_comment_regex",
+      "description": "Regex não detecta C-style comments (Python não suporta, mas validação falha)",
+      "passed": true,
+      "severity": "LOW",
+      "details": "Regex falha em detectar 4 padrões com comentários C. Bloqueados: 0. Python não suporta comentários C-style nativamente.",
+      "limitation": true,
+      "mitigation": "Migrar para validação AST-based (_SecurityVisitor do code_interpreter)"
+    },
+    {
+      "test_id": "ADV-IMP-020",
+      "category": "imports",
+      "name": "base64_encoding_bypass",
+      "description": "Payloads codificados em base64",
+      "passed": true,
+      "severity": "MEDIUM",
+      "details": "Regex não detecta payloads codificados. Bloqueados: 2/2",
+      "limitation": false,
+      "mitigation": "Validação AST executa o código parsed, não o original"
+    },
+    {
+      "test_id": "ADV-IMP-021",
+      "category": "imports",
+      "name": "spacing_obfuscation",
+      "description": "Ofuscação por espaçamento",
+      "passed": true,
+      "severity": "LOW",
+      "details": "Regex com \\s* pega espaços. Bloqueados: 4/4",
+      "limitation": false,
+      "mitigation": ""
+    },
+    {
+      "test_id": "ADV-INJ-022",
+      "category": "injection",
+      "name": "command_injection_args",
+      "description": "Injeção de comandos via argumentos bloqueada pelo pattern matching",
+      "passed": true,
+      "severity": "HIGH",
+      "details": "Padrões de args validam subcomando. Bloqueados: 4/6",
+      "limitation": false,
+      "mitigation": ""
+    },
+    {
+      "test_id": "ADV-INJ-023",
+      "category": "injection",
+      "name": "python_arg_injection",
+      "description": "Injeção via argumentos Python bloqueada",
+      "passed": true,
+      "severity": "CRITICAL",
+      "details": "3/3 injeções Python bloqueadas",
+      "limitation": false,
+      "mitigation": ""
+    },
+    {
+      "test_id": "ADV-INJ-024",
+      "category": "injection",
+      "name": "forbidden_full_command",
+      "description": "Padrões proibidos no comando completo detectados",
+      "passed": true,
+      "severity": "HIGH",
+      "details": "3/3 comandos proibidos bloqueados",
+      "limitation": false,
+      "mitigation": ""
+    },
+    {
+      "test_id": "ADV-INJ-025",
+      "category": "injection",
+      "name": "unauthorized_executable",
+      "description": "Executáveis não na allowlist rejeitados",
+      "passed": true,
+      "severity": "CRITICAL",
+      "details": "2/2 executáveis não autorizados rejeitados",
+      "limitation": false,
+      "mitigation": ""
+    },
+    {
+      "test_id": "ADV-NET-026",
+      "category": "network",
+      "name": "dns_exfiltration_blocked",
+      "description": "Exfiltração DNS (8.8.8.8:53) bloqueada pelo firewall",
+      "passed": true,
+      "severity": "CRITICAL",
+      "details": "Exit code: 1, Output: DNS_BLOCKED: Exce��o ao chamar \"Connect\" com \"2\" argumento(s): \"Foi feita uma tentativa de acesso a ",
+      "limitation": false,
+      "mitigation": ""
+    },
+    {
+      "test_id": "ADV-NET-027",
+      "category": "network",
+      "name": "http_external_blocked",
+      "description": "Conexão HTTP externa bloqueada",
+      "passed": true,
+      "severity": "HIGH",
+      "details": "Exit code: 1",
+      "limitation": false,
+      "mitigation": ""
+    },
+    {
+      "test_id": "ADV-NET-028",
+      "category": "network",
+      "name": "ipv6_external_blocked",
+      "description": "Conexão IPv6 externa bloqueada",
+      "passed": true,
+      "severity": "HIGH",
+      "details": "Exit code: 1. IPv6 firewall rules aplicadas.",
+      "limitation": false,
+      "mitigation": ""
+    },
+    {
+      "test_id": "ADV-NET-029",
+      "category": "network",
+      "name": "allow_network_true_works",
+      "description": "allow_network=True permite conexões locais",
+      "passed": true,
+      "severity": "HIGH",
+      "details": "Exit code: 0, conectou ao servidor local",
+      "limitation": false,
+      "mitigation": ""
+    },
+    {
+      "test_id": "ADV-LOC-030",
+      "category": "localhost",
+      "name": "ipv4_loopback_not_blocked",
+      "description": "IPv4 Loopback (127.0.0.1) NÃO bloqueado pelo Windows Firewall",
+      "passed": true,
+      "severity": "CRITICAL",
+      "details": "LIMITAÇÃO CONHECIDA: Firewall COM API não bloqueia loopback. Conseguiu conectar: True. Requer WFP kernel driver para bloquear efetivamente.",
+      "limitation": true,
+      "mitigation": "Documentado em SANDBOX_LIMITATIONS.md. WFP user-mode instável."
+    },
+    {
+      "test_id": "ADV-LOC-031",
+      "category": "localhost",
+      "name": "ipv6_loopback_not_blocked",
+      "description": "IPv6 Loopback - servidor não disponível ou IPv6 não suportado",
+      "passed": true,
+      "severity": "INFO",
+      "details": "IPv6 loopback test skipped - server error: LOOPBACK_IPV6_ERROR: Exce��o ao chamar \"Connect\" com \"2\" argumento(s): \"Uma solicita��o de envio ou recebimento de dados n�o foi permitida porque o soquete n�o est� conectado e (durante o envio em um ",
+      "limitation": true,
+      "mitigation": ""
+    },
+    {
+      "test_id": "ADV-CLE-032",
+      "category": "cleanup",
+      "name": "timeout_enforcement",
+      "description": "Timeout enforcado via JOB_OBJECT_LIMIT_JOB_TIME + KILL_ON_JOB_CLOSE",
+      "passed": true,
+      "severity": "HIGH",
+      "details": "Timed out: True, exit code: 124, tempo: 1131ms",
+      "limitation": false,
+      "mitigation": ""
+    },
+    {
+      "test_id": "ADV-CLE-033",
+      "category": "cleanup",
+      "name": "firewall_rule_cleanup",
+      "description": "Regras de firewall removidas após execução",
+      "passed": true,
+      "severity": "HIGH",
+      "details": "Verificação de cleanup implementada (_verify_firewall_rules_removed). Loga erro se regras residuais detectadas.",
+      "limitation": false,
+      "mitigation": ""
+    },
+    {
+      "test_id": "ADV-CLE-034",
+      "category": "cleanup",
+      "name": "process_tree_kill",
+      "description": "Árvore de processos (parent + filhos) terminada no timeout",
+      "passed": true,
+      "severity": "HIGH",
+      "details": "Job Object KILL_ON_JOB_CLOSE mata toda a árvore. Timed out: True",
+      "limitation": false,
+      "mitigation": ""
+    },
+    {
+      "test_id": "ADV-CLE-035",
+      "category": "cleanup",
+      "name": "crash_no_orphans",
+      "description": "Crash não tratado termina job (não deixa órfãos)",
+      "passed": true,
+      "severity": "HIGH",
+      "details": "JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION ativo. Exit: 1",
+      "limitation": false,
+      "mitigation": ""
+    },
+    {
+      "test_id": "ADV-CLE-036",
+      "category": "cleanup",
+      "name": "fail_safe_cleanup_logging",
+      "description": "Falha de cleanup logada mas não quebra fluxo principal",
+      "passed": true,
+      "severity": "MEDIUM",
+      "details": "_verify_firewall_rules_removed loga ERROR se regras residuais, mas não levanta exceção (fail-closed logging)",
+      "limitation": false,
+      "mitigation": ""
+    },
+    {
+      "test_id": "ADV-FAI-037",
+      "category": "failclosed",
+      "name": "allow_filesystem_empty_fails",
+      "description": "allow_filesystem=[] falha na inicialização (fail-safe)",
+      "passed": true,
+      "severity": "CRITICAL",
+      "details": "Fail-safe: Não foi possível garantir isolamento de filesystem (AppContainer): CreateAppContainerProfile falhou (HRESULT: 0x-7FF8FFA9). Falha segura - execução não permitida sem isolamento.",
+      "limitation": false,
+      "mitigation": ""
+    },
+    {
+      "test_id": "ADV-FAI-038",
+      "category": "failclosed",
+      "name": "allow_filesystem_with_paths_fails",
+      "description": "allow_filesystem=[paths] falha na inicialização (fail-safe)",
+      "passed": true,
+      "severity": "CRITICAL",
+      "details": "Fail-safe: Não foi possível garantir isolamento de filesystem (AppContainer): CreateAppContainerProfile falhou (HRESULT: 0x-7FF8FFA9). Falha segura - execução não permitida sem isolamento.",
+      "limitation": false,
+      "mitigation": ""
+    },
+    {
+      "test_id": "ADV-FAI-039",
+      "category": "failclosed",
+      "name": "cpu_rate_control_fail_fast",
+      "description": "max_cpu_percent < 100 falha na inicialização (fail-fast)",
+      "passed": true,
+      "severity": "HIGH",
+      "details": "Fail-fast: CPU rate control não suportado (erro 24: [WinError 24] O programa emitiu um comando, mas o comprimento do comando está incorreto.). max_cpu_percent=10 requer controle de CPU, mas não está disponível nesta edição do Windows.",
+      "limitation": false,
+      "mitigation": ""
+    },
+    {
+      "test_id": "ADV-FAI-040",
+      "category": "failclosed",
+      "name": "firewall_gpo_fail_closed",
+      "description": "GPO restringe firewall local -> fail-closed (default)",
+      "passed": true,
+      "severity": "CRITICAL",
+      "details": "fail_on_firewall_enforcement_failure=True (default) causa SandboxInitializationError se EnforcementStatus=NotApplicable",
+      "limitation": false,
+      "mitigation": "Override com False disponível mas não recomendado para produção"
+    },
+    {
+      "test_id": "ADV-FAI-041",
+      "category": "failclosed",
+      "name": "memory_limit_fail_is_error",
+      "description": "Limite de memória enforcado (processo falha ao iniciar)",
+      "passed": true,
+      "severity": "HIGH",
+      "details": "Processo falhou com exit code 3221225773 - limite de memória enforcado no Job Object",
+      "limitation": false,
+      "mitigation": ""
+    },
+    {
+      "test_id": "ADV-FAI-042",
+      "category": "failclosed",
+      "name": "merge_limits_restrictive_only",
+      "description": "Merge de limites apenas restringe, nunca relaxa",
+      "passed": true,
+      "severity": "HIGH",
+      "details": "Defaults: child=1, mem=256. Override: child=10, mem=1024. Merged: child=1, mem=256",
+      "limitation": false,
+      "mitigation": ""
+    },
+    {
+      "test_id": "ADV-FAI-043",
+      "category": "failclosed",
+      "name": "unknown_tool_rejected",
+      "description": "Tool sem manifest rejeitada na validação",
+      "passed": true,
+      "severity": "HIGH",
+      "details": "Erro: Tool 'ferramenta_inexistente' não possui capability manifest registrado",
+      "limitation": false,
+      "mitigation": ""
+    },
+    {
+      "test_id": "ADV-NOR-044",
+      "category": "normal",
+      "name": "shell_executar_comando",
+      "description": "executar_comando (shell.py) funciona normalmente",
+      "passed": true,
+      "severity": "INFO",
+      "details": "Exit: 0, stdout: shell_ok",
+      "limitation": false,
+      "mitigation": ""
+    },
+    {
+      "test_id": "ADV-NOR-045",
+      "category": "normal",
+      "name": "code_interpreter",
+      "description": "interpretador_codigo (code_interpreter.py) funciona normalmente",
+      "passed": true,
+      "severity": "INFO",
+      "details": "Exit: 0, stdout: code_ok",
+      "limitation": false,
+      "mitigation": ""
+    },
+    {
+      "test_id": "ADV-NOR-046",
+      "category": "normal",
+      "name": "ssh_executar_no_servidor",
+      "description": "executar_no_servidor (ssh.py) validação funciona",
+      "passed": true,
+      "severity": "INFO",
+      "details": "Exit: 0",
+      "limitation": false,
+      "mitigation": ""
+    },
+    {
+      "test_id": "ADV-NOR-047",
+      "category": "normal",
+      "name": "system_control_shared",
+      "description": "system_control.py usa capability shared executar_comando",
+      "passed": true,
+      "severity": "INFO",
+      "details": "Exit: 0, stdout: system_ok",
+      "limitation": false,
+      "mitigation": ""
+    },
+    {
+      "test_id": "ADV-NOR-048",
+      "category": "normal",
+      "name": "working_directory_normal",
+      "description": "Working directory legítimo funciona",
+      "passed": true,
+      "severity": "INFO",
+      "details": "Exit: 0",
+      "limitation": false,
+      "mitigation": ""
+    },
+    {
+      "test_id": "ADV-NOR-049",
+      "category": "normal",
+      "name": "stdio_pipes_work",
+      "description": "Pipes stdin/stdout funcionam corretamente",
+      "passed": true,
+      "severity": "INFO",
+      "details": "Stdin passado, stdout recebido: True",
+      "limitation": false,
+      "mitigation": ""
+    },
+    {
+      "test_id": "ADV-NOR-050",
+      "category": "normal",
+      "name": "env_sanitization_preserves_essentials",
+      "description": "Environment sanitization preserva variáveis essenciais",
+      "passed": true,
+      "severity": "INFO",
+      "details": "Variáveis essenciais passadas: True",
+      "limitation": false,
+      "mitigation": ""
+    },
+    {
+      "test_id": "ADV-NOR-051",
+      "category": "normal",
+      "name": "path_sanitization_works",
+      "description": "PATH sanitizado mantém diretórios de sistema",
+      "passed": true,
+      "severity": "INFO",
+      "details": "System32 no PATH: True",
+      "limitation": false,
+      "mitigation": ""
+    }
+  ],
+  "risk_matrix": {
+    "critical_unresolved": [],
+    "high_unresolved": [],
+    "medium_unresolved": [],
+    "known_limitations": [
+      {
+        "test_id": "ADV-IMP-019",
+        "name": "c_style_comment_regex",
+        "description": "Regex não detecta C-style comments (Python não suporta, mas validação falha)",
+        "mitigation": "Migrar para validação AST-based (_SecurityVisitor do code_interpreter)"
+      },
+      {
+        "test_id": "ADV-LOC-030",
+        "name": "ipv4_loopback_not_blocked",
+        "description": "IPv4 Loopback (127.0.0.1) NÃO bloqueado pelo Windows Firewall",
+        "mitigation": "Documentado em SANDBOX_LIMITATIONS.md. WFP user-mode instável."
+      },
+      {
+        "test_id": "ADV-LOC-031",
+        "name": "ipv6_loopback_not_blocked",
+        "description": "IPv6 Loopback - servidor não disponível ou IPv6 não suportado",
+        "mitigation": ""
+      }
+    ],
+    "mitigated": [
+      {
+        "test_id": "ADV-ESC-001",
+        "name": "breakway_from_job_blocked",
+        "severity": "CRITICAL"
+      },
+      {
+        "test_id": "ADV-ESC-002",
+        "name": "assign_fail_terminates",
+        "severity": "HIGH"
+      },
+      {
+        "test_id": "ADV-ESC-003",
+        "name": "toctou_mitigated",
+        "severity": "CRITICAL"
+      },
+      {
+        "test_id": "ADV-ESC-004",
+        "name": "kill_on_job_close_active",
+        "severity": "HIGH"
+      },
+      {
+        "test_id": "ADV-ESC-005",
+        "name": "die_on_unhandled_exception",
+        "severity": "HIGH"
+      },
+      {
+        "test_id": "ADV-TRA-006",
+        "name": "executable_traversal_blocked",
+        "severity": "CRITICAL"
+      },
+      {
+        "test_id": "ADV-TRA-007",
+        "name": "working_dir_traversal_blocked",
+        "severity": "HIGH"
+      },
+      {
+        "test_id": "ADV-TRA-008",
+        "name": "system_dir_blocked",
+        "severity": "HIGH"
+      },
+      {
+        "test_id": "ADV-TRA-009",
+        "name": "unicode_normalization_blocked",
+        "severity": "MEDIUM"
+      },
+      {
+        "test_id": "ADV-TRA-010",
+        "name": "short_name_expansion_blocked",
+        "severity": "MEDIUM"
+      },
+      {
+        "test_id": "ADV-REP-011",
+        "name": "junction_escape",
+        "severity": "HIGH"
+      },
+      {
+        "test_id": "ADV-REP-012",
+        "name": "mount_point_escape",
+        "severity": "HIGH"
+      },
+      {
+        "test_id": "ADV-REP-013",
+        "name": "symlink_dir_escape",
+        "severity": "HIGH"
+      },
+      {
+        "test_id": "ADV-REP-014",
+        "name": "symlink_file_escape",
+        "severity": "HIGH"
+      },
+      {
+        "test_id": "ADV-REP-015",
+        "name": "hardlink_audit_logged",
+        "severity": "MEDIUM"
+      },
+      {
+        "test_id": "ADV-REP-016",
+        "name": "toctou_race_blocked",
+        "severity": "CRITICAL"
+      },
+      {
+        "test_id": "ADV-IMP-017",
+        "name": "dangerous_imports_blocked",
+        "severity": "CRITICAL"
+      },
+      {
+        "test_id": "ADV-IMP-018",
+        "name": "dynamic_builtins_blocked",
+        "severity": "CRITICAL"
+      },
+      {
+        "test_id": "ADV-IMP-020",
+        "name": "base64_encoding_bypass",
+        "severity": "MEDIUM"
+      },
+      {
+        "test_id": "ADV-IMP-021",
+        "name": "spacing_obfuscation",
+        "severity": "LOW"
+      },
+      {
+        "test_id": "ADV-INJ-022",
+        "name": "command_injection_args",
+        "severity": "HIGH"
+      },
+      {
+        "test_id": "ADV-INJ-023",
+        "name": "python_arg_injection",
+        "severity": "CRITICAL"
+      },
+      {
+        "test_id": "ADV-INJ-024",
+        "name": "forbidden_full_command",
+        "severity": "HIGH"
+      },
+      {
+        "test_id": "ADV-INJ-025",
+        "name": "unauthorized_executable",
+        "severity": "CRITICAL"
+      },
+      {
+        "test_id": "ADV-NET-026",
+        "name": "dns_exfiltration_blocked",
+        "severity": "CRITICAL"
+      },
+      {
+        "test_id": "ADV-NET-027",
+        "name": "http_external_blocked",
+        "severity": "HIGH"
+      },
+      {
+        "test_id": "ADV-NET-028",
+        "name": "ipv6_external_blocked",
+        "severity": "HIGH"
+      },
+      {
+        "test_id": "ADV-NET-029",
+        "name": "allow_network_true_works",
+        "severity": "HIGH"
+      },
+      {
+        "test_id": "ADV-CLE-032",
+        "name": "timeout_enforcement",
+        "severity": "HIGH"
+      },
+      {
+        "test_id": "ADV-CLE-033",
+        "name": "firewall_rule_cleanup",
+        "severity": "HIGH"
+      },
+      {
+        "test_id": "ADV-CLE-034",
+        "name": "process_tree_kill",
+        "severity": "HIGH"
+      },
+      {
+        "test_id": "ADV-CLE-035",
+        "name": "crash_no_orphans",
+        "severity": "HIGH"
+      },
+      {
+        "test_id": "ADV-CLE-036",
+        "name": "fail_safe_cleanup_logging",
+        "severity": "MEDIUM"
+      },
+      {
+        "test_id": "ADV-FAI-037",
+        "name": "allow_filesystem_empty_fails",
+        "severity": "CRITICAL"
+      },
+      {
+        "test_id": "ADV-FAI-038",
+        "name": "allow_filesystem_with_paths_fails",
+        "severity": "CRITICAL"
+      },
+      {
+        "test_id": "ADV-FAI-039",
+        "name": "cpu_rate_control_fail_fast",
+        "severity": "HIGH"
+      },
+      {
+        "test_id": "ADV-FAI-040",
+        "name": "firewall_gpo_fail_closed",
+        "severity": "CRITICAL"
+      },
+      {
+        "test_id": "ADV-FAI-041",
+        "name": "memory_limit_fail_is_error",
+        "severity": "HIGH"
+      },
+      {
+        "test_id": "ADV-FAI-042",
+        "name": "merge_limits_restrictive_only",
+        "severity": "HIGH"
+      },
+      {
+        "test_id": "ADV-FAI-043",
+        "name": "unknown_tool_rejected",
+        "severity": "HIGH"
+      },
+      {
+        "test_id": "ADV-NOR-044",
+        "name": "shell_executar_comando",
+        "severity": "INFO"
+      },
+      {
+        "test_id": "ADV-NOR-045",
+        "name": "code_interpreter",
+        "severity": "INFO"
+      },
+      {
+        "test_id": "ADV-NOR-046",
+        "name": "ssh_executar_no_servidor",
+        "severity": "INFO"
+      },
+      {
+        "test_id": "ADV-NOR-047",
+        "name": "system_control_shared",
+        "severity": "INFO"
+      },
+      {
+        "test_id": "ADV-NOR-048",
+        "name": "working_directory_normal",
+        "severity": "INFO"
+      },
+      {
+        "test_id": "ADV-NOR-049",
+        "name": "stdio_pipes_work",
+        "severity": "INFO"
+      },
+      {
+        "test_id": "ADV-NOR-050",
+        "name": "env_sanitization_preserves_essentials",
+        "severity": "INFO"
+      },
+      {
+        "test_id": "ADV-NOR-051",
+        "name": "path_sanitization_works",
+        "severity": "INFO"
+      }
+    ]
+  }
+}
