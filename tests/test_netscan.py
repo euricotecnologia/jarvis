@@ -75,7 +75,6 @@ class LivePortScanTests(unittest.TestCase):
 
 class HttpHeaderAnalysisTests(unittest.TestCase):
     def test_missing_headers_flagged(self) -> None:
-        import io
         from email.message import Message
         from unittest.mock import patch
 

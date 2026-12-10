@@ -1,4 +1,3 @@
-import io
 import unittest
 
 from jarvis import websearch

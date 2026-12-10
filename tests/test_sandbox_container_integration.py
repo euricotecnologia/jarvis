@@ -3,17 +3,12 @@
 from __future__ import annotations
 
 from pathlib import Path
-from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
 from jarvis.config import AgentConfig, AppConfig, ProviderConfig
 from jarvis.core.application import Application, create_application_container
-from jarvis.core.container import Container
 from jarvis.core.sandbox import SandboxExecutor, SandboxLimits, create_sandbox_executor, create_default_capabilities
-from jarvis.database import Database
-from jarvis.cognition import CognitiveEngine
-from jarvis.mcp import MCPManager
 
 
 def _minimal_app_config(db_path: str = "data/test.db") -> AppConfig:
@@ -80,7 +75,6 @@ class TestSandboxExecutorRegistration:
         child = parent.create_child()
 
         # Tentar override deve falhar
-        from jarvis.core.container import Container
         with pytest.raises(RuntimeError) as cm:
             child.register_instance(SandboxExecutor, create_sandbox_executor())
 
@@ -237,7 +231,7 @@ class TestSandboxExecutorInApplication:
         app = Application(config)
 
         # Cria container de teste
-        from jarvis.core.sandbox import SandboxExecutor, create_sandbox_executor
+        from jarvis.core.sandbox import SandboxExecutor
         from jarvis.core.events import EventBus
 
         fresh_bus = EventBus()
