@@ -49,10 +49,11 @@ from jarvis import sysinfo
 from jarvis import toolbox
 from jarvis import vision as visionmod
 from jarvis.assistant import JarvisAssistant
+from jarvis.core.application import create_application_container
 from jarvis.errors import DatabaseUnavailable
 from jarvis.config import AppConfig
 from jarvis.models import Appointment, Contact, LLMRequest, Message, Routine
-from jarvis.routines import match_routine_command, seed_default_routines
+from jarvis.routines import match_routine_command
 from jarvis.scheduling import (
     build_schedule,
     describe_schedule,
@@ -65,7 +66,6 @@ from jarvis.weather import WeatherService
 from jarvis.whatsapp import WhatsAppManager
 from jarvis.secret_store import (
     delete_secret,
-    restore_secret_to_environment,
     save_secret,
     secret_configured,
 )
@@ -362,12 +362,13 @@ class JarvisBackend(QObject):
         super().__init__()
         self._config = config
         self._base_system_prompt = config.system_prompt
-        self._assistant = JarvisAssistant(config, on_media=self._emit_chat_media)
-        self._assistant.database.initialize()
-        self._assistant.database.sync_providers(config.providers)
-        seed_default_routines(self._assistant.database)
-        for secret_name in ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY"):
-            restore_secret_to_environment(self._assistant.database, secret_name)
+
+        # Cria ApplicationContainer e passa para JarvisAssistant
+        container = create_application_container(config)
+        self._assistant = JarvisAssistant(config, container=container, on_media=self._emit_chat_media)
+
+        # Inicialização síncrona para compatibilidade (run_gui fará initialize assíncrono)
+        # Nota: seed_default_routines e restore_secret_to_environment serão chamados em run_gui
         self._busy = False
         self._status = "SISTEMA PRONTO"
         self._active_provider = config.default_provider
@@ -406,6 +407,10 @@ class JarvisBackend(QObject):
         self.transcriptionReady.connect(self._submit_transcription)
         self.wakeWordDetected.connect(self._on_wake_word)
         self.scheduleTriggered.connect(self._on_schedule_triggered)
+
+        # Configura subscriptions do EventBus
+        self._setup_event_bus_subscriptions()
+
         preferences = self._assistant.database.get_setting("runtime_preferences", {})
         if isinstance(preferences, dict) and preferences:
             self._apply_runtime_preferences(preferences)
@@ -430,6 +435,34 @@ class JarvisBackend(QObject):
         self._whatsapp_state = status
         self.whatsappStatusChanged.emit()
         self.whatsappLogsChanged.emit()
+
+    def _setup_event_bus_subscriptions(self) -> None:
+        """Configura subscriptions do EventBus para telemetria, cognição e agentes."""
+        try:
+            from jarvis.core.events import event_bus, Events
+            event_bus.subscribe(Events.TELEMETRY_SAMPLE, self._on_telemetry_event)
+            event_bus.subscribe(Events.COGNITION_UPDATED, self._on_cognition_updated_event)
+            # agent.event would be a generic event - using a generic handler
+            event_bus.subscribe("agent.event", self._on_agent_event)
+        except Exception:
+            # EventBus might not be available or container not set up
+            pass
+
+    def _on_telemetry_event(self, payload: dict) -> None:
+        """Handler para eventos de telemetria."""
+        # Atualiza stats do sistema se necessário
+        pass
+
+    def _on_cognition_updated_event(self, payload: dict) -> None:
+        """Handler para eventos de atualização cognitiva."""
+        # Emite signal para UI atualizar memórias/sugestões
+        self.learnedMemoriesChanged.emit()
+        self.proactiveSuggestionsChanged.emit()
+
+    def _on_agent_event(self, payload: dict) -> None:
+        """Handler genérico para eventos de agente."""
+        # Pode ser expandido para lidar com eventos específicos de ferramentas
+        pass
 
     def _sync_wake_word(self) -> None:
         """Liga/desliga a escuta da palavra de ativação conforme a config."""

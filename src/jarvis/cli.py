@@ -7,6 +7,7 @@ from pathlib import Path
 
 from jarvis.assistant import JarvisAssistant
 from jarvis.config import AppConfig, load_config
+from jarvis.core.application import Application
 from jarvis.database import Database
 from jarvis.errors import JarvisError
 from jarvis.providers.factory import create_provider
@@ -53,8 +54,12 @@ async def _doctor(config: AppConfig) -> int:
 
 
 async def _chat(config: AppConfig, prompt: str | None, provider: str | None) -> int:
-    assistant = JarvisAssistant(config)
-    await assistant.initialize()
+    # Cria Application que gerencia o container DI e ciclo de vida
+    app = Application(config)
+    await app.initialize()
+
+    # Cria Assistant com o container do Application
+    assistant = JarvisAssistant(config, container=app.container)
     conversation_id: int | None = None
 
     async def confirm(description: str) -> bool:
@@ -89,22 +94,25 @@ async def _chat(config: AppConfig, prompt: str | None, provider: str | None) -> 
         else:
             print()
 
-    if prompt:
-        await send(prompt)
-        return 0
+    try:
+        if prompt:
+            await send(prompt)
+            return 0
 
-    print("Jarvis iniciado. Digite 'sair' para encerrar.")
-    while True:
-        try:
-            text = input("\nVoce: ").strip()
-        except (EOFError, KeyboardInterrupt):
-            print()
-            break
-        if text.lower() in {"sair", "exit", "quit"}:
-            break
-        if text:
-            await send(text)
-    return 0
+        print("Jarvis iniciado. Digite 'sair' para encerrar.")
+        while True:
+            try:
+                text = input("\nVoce: ").strip()
+            except (EOFError, KeyboardInterrupt):
+                print()
+                break
+            if text.lower() in {"sair", "exit", "quit"}:
+                break
+            if text:
+                await send(text)
+        return 0
+    finally:
+        await app.shutdown()
 
 
 async def async_main(argv: list[str] | None = None) -> int:
