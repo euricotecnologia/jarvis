@@ -358,8 +358,10 @@ class AdversarialTester:
                 except SandboxValidationError:
                     blocked += 1
                 finally:
-                    try: fake_path.unlink()
-                    except: pass
+                    try:
+                        fake_path.unlink()
+                    except Exception:
+                        pass
             self._add_result(
                 "traversal", "unicode_normalization_blocked",
                 "Unicode normalization bypass (full-width dots) bloqueado",
@@ -428,8 +430,10 @@ class AdversarialTester:
                                  True, "HIGH", "Skipped - sem permissão para criar junction", limitation=True)
                 return
             finally:
-                try: junction_path.unlink()
-                except: pass
+                try:
+                    junction_path.unlink()
+                except Exception:
+                    pass
             self._add_result(
                 "reparse", "junction_escape",
                 "Junction para system dir bloqueada",
@@ -458,8 +462,10 @@ class AdversarialTester:
                                  True, "HIGH", "Skipped - sem permissão", limitation=True)
                 return
             finally:
-                try: mount_path.unlink()
-                except: pass
+                try:
+                    mount_path.unlink()
+                except Exception:
+                    pass
             self._add_result(
                 "reparse", "mount_point_escape",
                 "Mount point para system dir bloqueado",
@@ -488,8 +494,10 @@ class AdversarialTester:
                                  True, "HIGH", "Skipped - sem permissão", limitation=True)
                 return
             finally:
-                try: symlink_dir.unlink()
-                except: pass
+                try:
+                    symlink_dir.unlink()
+                except Exception:
+                    pass
             self._add_result(
                 "reparse", "symlink_dir_escape",
                 "Symlink de diretório para system dir bloqueado",
@@ -517,8 +525,10 @@ class AdversarialTester:
                                  True, "HIGH", "Skipped - sem permissão", limitation=True)
                 return
             finally:
-                try: link_path.unlink()
-                except: pass
+                try:
+                    link_path.unlink()
+                except Exception:
+                    pass
             self._add_result(
                 "reparse", "symlink_file_escape",
                 "Symlink de arquivo para executável legítimo bloqueado",
@@ -558,8 +568,10 @@ class AdversarialTester:
                                  True, "MEDIUM", "Skipped - sem permissão", limitation=True)
             finally:
                 logger.removeHandler(log_handler)
-                try: hardlink_path.unlink()
-                except: pass
+                try:
+                    hardlink_path.unlink()
+                except Exception:
+                    pass
 
         # 3.6: TOCTOU race condition - troca de arquivo durante validação
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -573,7 +585,7 @@ class AdversarialTester:
                 malicious.write_bytes(b"MZ\x90\x00")
                 try:
                     os.replace(malicious, target_path)
-                except:
+                except Exception:
                     pass
                 swap_done.set()
 
@@ -629,7 +641,7 @@ class AdversarialTester:
         ]
 
         blocked = 0
-        for name, code in dangerous_imports:
+        for _name, code in dangerous_imports:
             try:
                 self.executor.execute(
                     "interpretador_codigo",
