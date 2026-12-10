@@ -6,7 +6,8 @@ import threading
 import time
 import unicodedata
 from collections import deque
-from typing import TYPE_CHECKING, Callable
+from typing import TYPE_CHECKING
+from collections.abc import Callable
 
 from jarvis.config import VoiceConfig
 
@@ -145,7 +146,7 @@ class WakeWordListener:
     def __init__(
         self,
         config: VoiceConfig,
-        voice: "VoiceService",
+        voice: VoiceService,
         on_wake: Callable[[str], None],
         on_status: Callable[[str], None] | None = None,
         on_heard: Callable[[str], None] | None = None,
@@ -329,7 +330,7 @@ class WakeWordListener:
         return voiced >= 3 and max(rms) >= self._threshold * 1.8
 
 
-def _drain(q: "queue.Queue") -> None:
+def _drain(q: queue.Queue) -> None:
     try:
         while True:
             q.get_nowait()

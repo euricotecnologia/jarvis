@@ -7,7 +7,7 @@ import zipfile
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from jarvis.tools.base import Risk, Tool, ToolResult
+from jarvis.tools.base import Risk, Tool
 
 if TYPE_CHECKING:
     from jarvis.tools.context import ToolContext
@@ -203,7 +203,7 @@ class PesquisarArquivosInteligente(Tool):
                 # Filtro por conteúdo
                 if content_term:
                     try:
-                        with open(fpath, "r", encoding="utf-8", errors="ignore") as file_handle:
+                        with open(fpath, encoding="utf-8", errors="ignore") as file_handle:
                             text_head = file_handle.read(100000)
                             if content_term not in text_head.lower():
                                 continue

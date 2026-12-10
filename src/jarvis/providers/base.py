@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import AsyncIterator
+from collections.abc import AsyncIterator
 
 from jarvis.config import ProviderConfig
 from jarvis.http import HttpClient, JsonHttpClient

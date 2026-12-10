@@ -4,7 +4,8 @@ import asyncio
 import json
 import urllib.error
 import urllib.request
-from typing import Any, AsyncIterator, Iterator, Protocol
+from typing import Any, Protocol
+from collections.abc import AsyncIterator, Iterator
 
 from jarvis.errors import ProviderError, ProviderUnavailable
 

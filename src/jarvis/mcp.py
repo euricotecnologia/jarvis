@@ -240,7 +240,7 @@ class MCPClient:
 class DynamicMCPTool(Tool):
     """Uma ferramenta remota de um servidor MCP, exposta ao agente."""
 
-    def __init__(self, manager: "MCPManager", server: str, tool: dict[str, Any]) -> None:
+    def __init__(self, manager: MCPManager, server: str, tool: dict[str, Any]) -> None:
         self._manager = manager
         self.server_name = server
         self.remote_name = str(tool.get("name"))
@@ -255,13 +255,13 @@ class DynamicMCPTool(Tool):
         self.parameters = schema
         self.risk = Risk.WRITE
 
-    def is_destructive(self, args: dict[str, Any], ctx: "ToolContext") -> bool:
+    def is_destructive(self, args: dict[str, Any], ctx: ToolContext) -> bool:
         return True  # ferramenta externa: confirma antes de rodar
 
     def confirm_message(self, args: dict[str, Any]) -> str:
         return f"MCP {self.server_name} → {self.remote_name}({json.dumps(args, ensure_ascii=False)[:120]})"
 
-    async def execute(self, args: dict[str, Any], ctx: "ToolContext") -> ToolResult:
+    async def execute(self, args: dict[str, Any], ctx: ToolContext) -> ToolResult:
         import asyncio
 
         try:
@@ -287,7 +287,7 @@ class MCPManager:
 
     _CACHE_TTL = 30.0
 
-    def __init__(self, database: "Database") -> None:
+    def __init__(self, database: Database) -> None:
         self.database = database
         self._clients: dict[str, MCPClient] = {}
         self._tool_cache: list[Tool] = []

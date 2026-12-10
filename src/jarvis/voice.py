@@ -13,7 +13,7 @@ import types
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
-from typing import Callable, Iterator
+from collections.abc import Callable, Iterator
 
 from jarvis.config import VoiceConfig
 
@@ -319,7 +319,7 @@ class VoiceService:
                 f"--{boundary}\r\n"
                 f'Content-Disposition: form-data; name="{name}"\r\n\r\n'
                 f"{value}\r\n"
-            ).encode("utf-8")
+            ).encode()
 
         body = b"".join(
             (
@@ -331,9 +331,9 @@ class VoiceService:
                     'Content-Disposition: form-data; name="file"; '
                     'filename="fala.wav"\r\n'
                     "Content-Type: audio/wav\r\n\r\n"
-                ).encode("utf-8"),
+                ).encode(),
                 wav_buffer.getvalue(),
-                f"\r\n--{boundary}--\r\n".encode("utf-8"),
+                f"\r\n--{boundary}--\r\n".encode(),
             )
         )
 

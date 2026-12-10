@@ -8,7 +8,7 @@ proprio usuario / autorizados.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 _AUTH = "[Teste de seguranca autorizado, em ativo proprio do usuario] "
 

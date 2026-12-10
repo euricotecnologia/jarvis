@@ -21,7 +21,7 @@ import sys
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 
 _UA = "jarvis-netscan/1.0"
 
@@ -285,8 +285,8 @@ def _name_from_cert(field) -> str:
 def _days_until(value: str) -> int | None:
     for fmt in ("%b %d %H:%M:%S %Y %Z", "%b %d %H:%M:%S %Y GMT"):
         try:
-            dt = datetime.strptime(value, fmt).replace(tzinfo=timezone.utc)
-            return (dt - datetime.now(timezone.utc)).days
+            dt = datetime.strptime(value, fmt).replace(tzinfo=UTC)
+            return (dt - datetime.now(UTC)).days
         except ValueError:
             continue
     return None
