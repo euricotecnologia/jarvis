@@ -1928,7 +1928,9 @@ if sys.platform == "win32":
             # Adiciona diretório do executável sendo validado se for Python interpreter
             # (não sys.executable do processo atual)
             exe_name = resolved_path.name.lower()
-            if exe_name == "python.exe" or (exe_name.startswith("python") and exe_name.endswith(".exe")):
+            if exe_name == "python.exe" or (
+                exe_name.startswith("python") and exe_name.endswith(".exe")
+            ):
                 python_dir = resolved_path.parent.resolve()
                 if python_dir not in trusted_dirs:
                     trusted_dirs.append(python_dir)
@@ -2206,7 +2208,8 @@ class SandboxExecutor:
             manifest=manifest,
             limits=effective_limits,
             cwd=cwd,
-            env=env or {},  # Pass raw env, sanitization happens in _execute_in_jobobject after verified_exe
+            env=env
+            or {},  # Pass raw env, sanitization happens in _execute_in_jobobject after verified_exe
             input_data=input_data,
             start_time=start_time,
         )
@@ -2630,7 +2633,9 @@ else:
         pass
 
 
-def _sanitize_environment(env: dict[str, str], executable_path: Path | None = None) -> dict[str, str]:
+def _sanitize_environment(
+    env: dict[str, str], executable_path: Path | None = None
+) -> dict[str, str]:
     """V4 FIX: Sanitiza bloco de ambiente para evitar vazamento de secrets.
 
     Args:
