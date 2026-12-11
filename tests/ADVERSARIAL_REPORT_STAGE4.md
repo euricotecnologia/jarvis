@@ -1,6 +1,6 @@
 # Relatório de Testes Adversariais - Etapa 4 Fase 0 SKYNET
 
-**Data:** 2026-12-10T21:02:48.865257
+**Data:** 2026-12-11T08:21:41.530586
 **Branch:** fix/sandbox-hardening-v1
 **Total de Testes:** 51
 **Passaram:** 51
@@ -202,7 +202,7 @@
 ### ADV-CLE-032: timeout_enforcement [HIGH] ✅ PASS
 **Categoria:** cleanup
 **Descrição:** Timeout enforcado via JOB_OBJECT_LIMIT_JOB_TIME + KILL_ON_JOB_CLOSE
-**Detalhes:** Timed out: True, exit code: 124, tempo: 1133ms
+**Detalhes:** Timed out: True, exit code: 124, tempo: 1119ms
 
 ### ADV-CLE-033: firewall_rule_cleanup [HIGH] ✅ PASS
 **Categoria:** cleanup

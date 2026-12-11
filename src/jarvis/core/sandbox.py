@@ -1925,11 +1925,13 @@ if sys.platform == "win32":
                 Path("C:/Program Files").resolve(),
                 Path("C:/Program Files (x86)").resolve(),
             ]
-            import sys
-
-            python_dir = Path(sys.executable).parent.resolve()
-            if python_dir not in trusted_dirs:
-                trusted_dirs.append(python_dir)
+            # Adiciona diretório do executável sendo validado se for Python interpreter
+            # (não sys.executable do processo atual)
+            exe_name = resolved_path.name.lower()
+            if exe_name == "python.exe" or (exe_name.startswith("python") and exe_name.endswith(".exe")):
+                python_dir = resolved_path.parent.resolve()
+                if python_dir not in trusted_dirs:
+                    trusted_dirs.append(python_dir)
 
         _validate_no_reparse_escape(executable_path, resolved_path, trusted_dirs)
 
@@ -2091,11 +2093,13 @@ def _validate_argv_against_manifest(
         Path("C:/Program Files (x86)").resolve(),
     ]
 
-    import sys
-
-    python_dir = Path(sys.executable).parent.resolve()
-    if python_dir not in trusted_dirs:
-        trusted_dirs.append(python_dir)
+    # Adiciona diretório do executável sendo validado se for Python interpreter
+    # (não sys.executable do processo atual)
+    exe_name = resolved_path.name.lower()
+    if exe_name == "python.exe" or (exe_name.startswith("python") and exe_name.endswith(".exe")):
+        python_dir = resolved_path.parent.resolve()
+        if python_dir not in trusted_dirs:
+            trusted_dirs.append(python_dir)
 
     is_trusted = False
     for trusted_dir in trusted_dirs:
@@ -2192,9 +2196,6 @@ class SandboxExecutor:
 
         cwd = _validate_working_directory(effective_limits.working_directory)
 
-        base_env = _sanitize_environment(os.environ.copy())
-        if env:
-            base_env.update(env)
         if not effective_limits.allow_network:
             _logger.debug(
                 "Network deny solicitado para '%s' (não enforcado por Job Object)", tool_name
@@ -2205,7 +2206,7 @@ class SandboxExecutor:
             manifest=manifest,
             limits=effective_limits,
             cwd=cwd,
-            env=base_env,
+            env=env or {},  # Pass raw env, sanitization happens in _execute_in_jobobject after verified_exe
             input_data=input_data,
             start_time=start_time,
         )
@@ -2285,6 +2286,12 @@ class SandboxExecutor:
         with JobObjectSandbox(limits) as job:
             verified_exe = _open_and_verify_executable(argv, manifest, self._trusted_dirs)
 
+            # Sanitize environment AFTER knowing which executable will be run
+            # Use verified_exe.original_path for correct PATH sanitization (fixes venv vs system Python bug)
+            base_env = _sanitize_environment(os.environ.copy(), verified_exe.original_path)
+            if env:
+                base_env.update(env)
+
             verified_argv = [str(verified_exe.temp_path)] + argv[1:]
             cmdline = _argv_to_cmdline(verified_argv)
 
@@ -2296,7 +2303,7 @@ class SandboxExecutor:
             _set_handle_inherit(stdout_write, True)
             _set_handle_inherit(stderr_write, True)
 
-            env_block = _create_env_block(env)
+            env_block = _create_env_block(base_env)
 
             sa = SECURITY_ATTRIBUTES()
             sa.nLength = ctypes.sizeof(SECURITY_ATTRIBUTES)
@@ -2623,8 +2630,14 @@ else:
         pass
 
 
-def _sanitize_environment(env: dict[str, str]) -> dict[str, str]:
-    """V4 FIX: Sanitiza bloco de ambiente para evitar vazamento de secrets."""
+def _sanitize_environment(env: dict[str, str], executable_path: Path | None = None) -> dict[str, str]:
+    """V4 FIX: Sanitiza bloco de ambiente para evitar vazamento de secrets.
+
+    Args:
+        env: Dicionário de variáveis de ambiente
+        executable_path: Caminho do executável que será executado (opcional).
+                        Usado para sanitização correta do PATH.
+    """
     allowed_exact = {
         "SYSTEMROOT",
         "WINDIR",
@@ -2652,7 +2665,7 @@ def _sanitize_environment(env: dict[str, str]) -> dict[str, str]:
     for key, value in env.items():
         if key in allowed_exact:
             if key == "PATH":
-                sanitized[key] = _sanitize_path(value)
+                sanitized[key] = _sanitize_path(value, executable_path)
             else:
                 sanitized[key] = value
         elif any(key.startswith(prefix) for prefix in allowed_prefixes):
@@ -2661,8 +2674,14 @@ def _sanitize_environment(env: dict[str, str]) -> dict[str, str]:
     return sanitized
 
 
-def _sanitize_path(path_str: str) -> str:
-    """Sanitiza PATH removendo diretórios não confiáveis."""
+def _sanitize_path(path_str: str, executable_path: Path | None = None) -> str:
+    """Sanitiza PATH removendo diretórios não confiáveis.
+
+    Args:
+        path_str: String PATH original
+        executable_path: Caminho do executável que será executado (opcional).
+                        Se for um Python interpreter, seu diretório será adicionado aos trusted_dirs.
+    """
     trusted_dirs = [
         Path(r"C:/Windows/System32").resolve(),
         Path(r"C:/Windows").resolve(),
@@ -2670,11 +2689,14 @@ def _sanitize_path(path_str: str) -> str:
         Path(r"C:/Program Files (x86)").resolve(),
     ]
 
-    import sys
-
-    python_dir = Path(sys.executable).parent.resolve()
-    if python_dir not in trusted_dirs:
-        trusted_dirs.append(python_dir)
+    # Se executable_path for fornecido e for um Python interpreter,
+    # adiciona o diretório do executável (não sys.executable do processo atual)
+    if executable_path is not None:
+        exe_name = executable_path.name.lower()
+        if exe_name == "python.exe" or exe_name.startswith("python") and exe_name.endswith(".exe"):
+            python_dir = executable_path.parent.resolve()
+            if python_dir not in trusted_dirs:
+                trusted_dirs.append(python_dir)
 
     path_entries = path_str.split(";")
     sanitized_entries = []
