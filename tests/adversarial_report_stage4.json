@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-10T20:19:01.861968",
+  "timestamp": "2026-12-10T21:02:48.865257",
   "branch": "fix/sandbox-hardening-v1",
   "total_tests": 51,
   "passed": 51,
@@ -354,7 +354,7 @@
       "description": "Timeout enforcado via JOB_OBJECT_LIMIT_JOB_TIME + KILL_ON_JOB_CLOSE",
       "passed": true,
       "severity": "HIGH",
-      "details": "Timed out: True, exit code: 124, tempo: 1128ms",
+      "details": "Timed out: True, exit code: 124, tempo: 1133ms",
       "limitation": false,
       "mitigation": ""
     },
