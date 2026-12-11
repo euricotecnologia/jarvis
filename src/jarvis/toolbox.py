@@ -18,7 +18,8 @@ import string
 from dataclasses import dataclass
 from importlib import import_module
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
+from collections.abc import Callable
 
 from jarvis.errors import JarvisError
 
@@ -29,7 +30,18 @@ class ToolboxError(JarvisError):
 
 AiRunner = Callable[[str, str], str]  # (system_prompt, user_content) -> resposta
 
-_TEXT_SUFFIXES = {".txt", ".md", ".markdown", ".rst", ".log", ".csv", ".json", ".xml", ".yaml", ".yml"}
+_TEXT_SUFFIXES = {
+    ".txt",
+    ".md",
+    ".markdown",
+    ".rst",
+    ".log",
+    ".csv",
+    ".json",
+    ".xml",
+    ".yaml",
+    ".yml",
+}
 _AI_CHAR_LIMIT = 16000
 
 
@@ -88,27 +100,41 @@ _DOC = ("Documentos (*.pdf *.docx *.txt *.md)",)
 UTILITIES: tuple[Utility, ...] = (
     # -------- documentos --------
     Utility(
-        "pdf_to_word", "PDF para Word", "Converte um PDF em .docx mantendo o texto e o layout.",
-        "documentos", (Field("arquivo", "Arquivo PDF", "file", "PDF (*.pdf)"),),
+        "pdf_to_word",
+        "PDF para Word",
+        "Converte um PDF em .docx mantendo o texto e o layout.",
+        "documentos",
+        (Field("arquivo", "Arquivo PDF", "file", "PDF (*.pdf)"),),
         needs=("pdf2docx",),
     ),
     Utility(
-        "extract_text", "Extrair texto", "Tira todo o texto de um PDF ou Word e salva em .txt.",
-        "documentos", (Field("arquivo", "Arquivo PDF ou Word", "file", "PDF ou Word (*.pdf *.docx)"),),
+        "extract_text",
+        "Extrair texto",
+        "Tira todo o texto de um PDF ou Word e salva em .txt.",
+        "documentos",
+        (Field("arquivo", "Arquivo PDF ou Word", "file", "PDF ou Word (*.pdf *.docx)"),),
         needs=("fitz", "docx"),
     ),
     Utility(
-        "pdf_merge", "Juntar PDFs", "Une varios PDFs em um so, na ordem escolhida.",
-        "documentos", (Field("arquivos", "PDFs para juntar", "files", "PDF (*.pdf)"),),
+        "pdf_merge",
+        "Juntar PDFs",
+        "Une varios PDFs em um so, na ordem escolhida.",
+        "documentos",
+        (Field("arquivos", "PDFs para juntar", "files", "PDF (*.pdf)"),),
         needs=("fitz",),
     ),
     Utility(
-        "pdf_split", "Dividir PDF", "Gera um arquivo separado para cada página do PDF.",
-        "documentos", (Field("arquivo", "Arquivo PDF", "file", "PDF (*.pdf)"),),
+        "pdf_split",
+        "Dividir PDF",
+        "Gera um arquivo separado para cada página do PDF.",
+        "documentos",
+        (Field("arquivo", "Arquivo PDF", "file", "PDF (*.pdf)"),),
         needs=("fitz",),
     ),
     Utility(
-        "pdf_extract_pages", "Extrair páginas", "Cria um novo PDF so com as páginas indicadas.",
+        "pdf_extract_pages",
+        "Extrair páginas",
+        "Cria um novo PDF so com as páginas indicadas.",
         "documentos",
         (
             Field("arquivo", "Arquivo PDF", "file", "PDF (*.pdf)"),
@@ -117,7 +143,9 @@ UTILITIES: tuple[Utility, ...] = (
         needs=("fitz",),
     ),
     Utility(
-        "pdf_to_images", "PDF para imagens", "Salva cada página do PDF como uma imagem PNG.",
+        "pdf_to_images",
+        "PDF para imagens",
+        "Salva cada página do PDF como uma imagem PNG.",
         "documentos",
         (
             Field("arquivo", "Arquivo PDF", "file", "PDF (*.pdf)"),
@@ -126,18 +154,26 @@ UTILITIES: tuple[Utility, ...] = (
         needs=("fitz",),
     ),
     Utility(
-        "images_to_pdf", "Imagens para PDF", "Junta varias imagens em um único PDF.",
-        "documentos", (Field("arquivos", "Imagens", "files", "Imagens (*.png *.jpg *.jpeg *.webp)"),),
+        "images_to_pdf",
+        "Imagens para PDF",
+        "Junta varias imagens em um único PDF.",
+        "documentos",
+        (Field("arquivos", "Imagens", "files", "Imagens (*.png *.jpg *.jpeg *.webp)"),),
         needs=("PIL",),
     ),
     Utility(
-        "pdf_editor", "Editar PDF", "Editor rico para abrir, formatar, modificar texto e salvar PDFs.",
-        "documentos", (Field("arquivo", "Arquivo PDF (opcional)", "file", "PDF (*.pdf)"),),
+        "pdf_editor",
+        "Editar PDF",
+        "Editor rico para abrir, formatar, modificar texto e salvar PDFs.",
+        "documentos",
+        (Field("arquivo", "Arquivo PDF (opcional)", "file", "PDF (*.pdf)"),),
         needs=("fitz",),
     ),
     # -------- imagens --------
     Utility(
-        "image_convert", "Converter imagem", "Troca o formato de uma imagem (PNG, JPG, WEBP...).",
+        "image_convert",
+        "Converter imagem",
+        "Troca o formato de uma imagem (PNG, JPG, WEBP...).",
         "imagens",
         (
             Field("arquivo", "Imagem", "file", "Imagens (*.png *.jpg *.jpeg *.webp *.bmp *.tiff)"),
@@ -146,7 +182,9 @@ UTILITIES: tuple[Utility, ...] = (
         needs=("PIL",),
     ),
     Utility(
-        "image_resize", "Redimensionar imagem", "Altera largura / altura mantendo a proporção.",
+        "image_resize",
+        "Redimensionar imagem",
+        "Altera largura / altura mantendo a proporção.",
         "imagens",
         (
             Field("arquivo", "Imagem", "file", "Imagens (*.png *.jpg *.jpeg *.webp *.bmp *.tiff)"),
@@ -156,7 +194,9 @@ UTILITIES: tuple[Utility, ...] = (
         needs=("PIL",),
     ),
     Utility(
-        "image_compress", "Comprimir imagem", "Diminui o tamanho do arquivo ajustando a qualidade.",
+        "image_compress",
+        "Comprimir imagem",
+        "Diminui o tamanho do arquivo ajustando a qualidade.",
         "imagens",
         (
             Field("arquivo", "Imagem", "file", "Imagens (*.png *.jpg *.jpeg *.webp *.bmp *.tiff)"),
@@ -165,17 +205,25 @@ UTILITIES: tuple[Utility, ...] = (
         needs=("PIL",),
     ),
     Utility(
-        "image_strip_metadata", "Remover metadados", "Tira EXIF, GPS e dados de camera da imagem.",
-        "imagens", (Field("arquivo", "Imagem", "file", "Imagens (*.png *.jpg *.jpeg *.webp *.bmp *.tiff)"),),
+        "image_strip_metadata",
+        "Remover metadados",
+        "Tira EXIF, GPS e dados de camera da imagem.",
+        "imagens",
+        (Field("arquivo", "Imagem", "file", "Imagens (*.png *.jpg *.jpeg *.webp *.bmp *.tiff)"),),
         needs=("PIL",),
     ),
     # -------- dados --------
     Utility(
-        "csv_to_json", "CSV para JSON", "Converte uma planilha CSV em arquivo JSON estruturado.",
-        "dados", (Field("arquivo", "Arquivo CSV", "file", "CSV (*.csv *.tsv)"),),
+        "csv_to_json",
+        "CSV para JSON",
+        "Converte uma planilha CSV em arquivo JSON estruturado.",
+        "dados",
+        (Field("arquivo", "Arquivo CSV", "file", "CSV (*.csv *.tsv)"),),
     ),
     Utility(
-        "json_format", "Formatar JSON", "Deixa um JSON identado e legivel (ou minificado).",
+        "json_format",
+        "Formatar JSON",
+        "Deixa um JSON identado e legivel (ou minificado).",
         "dados",
         (
             Field("arquivo", "Arquivo JSON", "file", "JSON (*.json)"),
@@ -183,15 +231,23 @@ UTILITIES: tuple[Utility, ...] = (
         ),
     ),
     Utility(
-        "file_hash", "Hash de arquivo", "Calcula SHA-256 e MD5 para conferir integridade.",
-        "dados", (Field("arquivo", "Qualquer arquivo", "file"),),
+        "file_hash",
+        "Hash de arquivo",
+        "Calcula SHA-256 e MD5 para conferir integridade.",
+        "dados",
+        (Field("arquivo", "Qualquer arquivo", "file"),),
     ),
     Utility(
-        "text_stats", "Contar palavras", "Conta palavras, linhas e caracteres de um arquivo de texto.",
-        "dados", (Field("arquivo", "Arquivo de texto", "file", "Texto (*.txt *.md *.csv *.log)"),),
+        "text_stats",
+        "Contar palavras",
+        "Conta palavras, linhas e caracteres de um arquivo de texto.",
+        "dados",
+        (Field("arquivo", "Arquivo de texto", "file", "Texto (*.txt *.md *.csv *.log)"),),
     ),
     Utility(
-        "password_gen", "Gerar senha", "Cria uma senha forte e aleatoria.",
+        "password_gen",
+        "Gerar senha",
+        "Cria uma senha forte e aleatoria.",
         "dados",
         (
             Field("tamanho", "Tamanho", "int", default="20"),
@@ -200,30 +256,56 @@ UTILITIES: tuple[Utility, ...] = (
     ),
     # -------- ia --------
     Utility(
-        "ai_summarize", "Resumir documento", "Le um PDF/Word/TXT e escreve um resumo em topicos.",
-        "ia", (Field("arquivo", "Documento", "file", "Documentos (*.pdf *.docx *.txt *.md)"),),
+        "ai_summarize",
+        "Resumir documento",
+        "Le um PDF/Word/TXT e escreve um resumo em topicos.",
+        "ia",
+        (Field("arquivo", "Documento", "file", "Documentos (*.pdf *.docx *.txt *.md)"),),
         ai=True,
     ),
     Utility(
-        "ai_translate", "Traduzir documento", "Traduz o conteúdo de um documento para outro idioma.",
+        "ai_translate",
+        "Traduzir documento",
+        "Traduz o conteúdo de um documento para outro idioma.",
         "ia",
         (
             Field("arquivo", "Documento", "file", "Documentos (*.pdf *.docx *.txt *.md)"),
-            Field("idioma", "Idioma de destino", "choice", choices=(
-                "Inglês", "Espanhol", "Francês", "Alemão", "Italiano",
-                "Português", "Japonês", "Chinês", "Russo", "Árabe", "Coreano", "Holandês"
-            )),
+            Field(
+                "idioma",
+                "Idioma de destino",
+                "choice",
+                choices=(
+                    "Inglês",
+                    "Espanhol",
+                    "Francês",
+                    "Alemão",
+                    "Italiano",
+                    "Português",
+                    "Japonês",
+                    "Chinês",
+                    "Russo",
+                    "Árabe",
+                    "Coreano",
+                    "Holandês",
+                ),
+            ),
         ),
         ai=True,
     ),
     Utility(
-        "ai_action_items", "Extrair tarefas", "Lista os itens de ação / pendencias de uma ata ou texto.",
-        "ia", (Field("arquivo", "Documento", "file", "Documentos (*.pdf *.docx *.txt *.md)"),),
+        "ai_action_items",
+        "Extrair tarefas",
+        "Lista os itens de ação / pendencias de uma ata ou texto.",
+        "ia",
+        (Field("arquivo", "Documento", "file", "Documentos (*.pdf *.docx *.txt *.md)"),),
         ai=True,
     ),
     Utility(
-        "ai_explain_code", "Explicar código", "Explica em português o que um arquivo de código faz.",
-        "ia", (Field("arquivo", "Arquivo de código", "file"),),
+        "ai_explain_code",
+        "Explicar código",
+        "Explica em português o que um arquivo de código faz.",
+        "ia",
+        (Field("arquivo", "Arquivo de código", "file"),),
         ai=True,
     ),
 )
@@ -471,7 +553,9 @@ def _image_compress(params, _ai):
     quality = max(1, min(100, _int(params, "qualidade", 80)))
     Image = import_module("PIL.Image")
     picture = Image.open(source).convert("RGB")
-    suffix = source.suffix.lower() if source.suffix.lower() in {".jpg", ".jpeg", ".webp"} else ".jpg"
+    suffix = (
+        source.suffix.lower() if source.suffix.lower() in {".jpg", ".jpeg", ".webp"} else ".jpg"
+    )
     target = _unique(source.with_name(f"{source.stem}_comprimido{suffix}"))
     picture.save(str(target), quality=quality, optimize=True)
     before = source.stat().st_size
@@ -570,8 +654,12 @@ def _ai_summarize(params, ai: AiRunner):
     source = _need_file(params)
     target = _unique(source.with_name(f"{source.stem}_resumo.md"))
     target.write_text(result, encoding="utf-8")
-    return {"ok": True, "message": f"Resumo salvo em {target.name}", "text": result,
-            "outputPath": str(target)}
+    return {
+        "ok": True,
+        "message": f"Resumo salvo em {target.name}",
+        "text": result,
+        "outputPath": str(target),
+    }
 
 
 def _pdf_editor(params, _ai):
@@ -616,25 +704,31 @@ def load_pdf_for_visual_edit(path: str) -> dict[str, Any]:
     try:
         for idx, page in enumerate(doc):
             pix = page.get_pixmap(dpi=140)
-            img_b64 = "data:image/png;base64," + base64.b64encode(pix.tobytes("png")).decode("ascii")
+            img_b64 = "data:image/png;base64," + base64.b64encode(pix.tobytes("png")).decode(
+                "ascii"
+            )
             blocks = []
             for b in page.get_text("blocks"):
                 text = b[4].strip() if len(b) > 4 else ""
                 if text:
-                    blocks.append({
-                        "x": float(b[0]),
-                        "y": float(b[1]),
-                        "width": float(b[2] - b[0]),
-                        "height": float(b[3] - b[1]),
-                        "text": text,
-                    })
-            pages.append({
-                "page": idx + 1,
-                "width": float(page.rect.width),
-                "height": float(page.rect.height),
-                "image": img_b64,
-                "blocks": blocks,
-            })
+                    blocks.append(
+                        {
+                            "x": float(b[0]),
+                            "y": float(b[1]),
+                            "width": float(b[2] - b[0]),
+                            "height": float(b[3] - b[1]),
+                            "text": text,
+                        }
+                    )
+            pages.append(
+                {
+                    "page": idx + 1,
+                    "width": float(page.rect.width),
+                    "height": float(page.rect.height),
+                    "image": img_b64,
+                    "blocks": blocks,
+                }
+            )
     finally:
         doc.close()
     return {
@@ -646,7 +740,9 @@ def load_pdf_for_visual_edit(path: str) -> dict[str, Any]:
     }
 
 
-def find_and_replace_pdf_text(source_path: str, find_text: str, replace_text: str, output_path: str = "") -> dict[str, Any]:
+def find_and_replace_pdf_text(
+    source_path: str, find_text: str, replace_text: str, output_path: str = ""
+) -> dict[str, Any]:
     if not find_text:
         raise ToolboxError("Informe o texto a ser localizado.")
     fitz = import_module("fitz")
@@ -686,7 +782,9 @@ def find_and_replace_pdf_text(source_path: str, find_text: str, replace_text: st
     }
 
 
-def apply_visual_pdf_edits(source_path: str, edits: list[dict[str, Any]], output_path: str = "") -> dict[str, Any]:
+def apply_visual_pdf_edits(
+    source_path: str, edits: list[dict[str, Any]], output_path: str = ""
+) -> dict[str, Any]:
     fitz = import_module("fitz")
     source = Path(source_path).expanduser()
     if not source.is_file():
@@ -776,7 +874,9 @@ def apply_visual_pdf_edits(source_path: str, edits: list[dict[str, Any]], output
     }
 
 
-def rotate_pdf_page(source_path: str, page_index: int, angle: int = 90, output_path: str = "") -> dict[str, Any]:
+def rotate_pdf_page(
+    source_path: str, page_index: int, angle: int = 90, output_path: str = ""
+) -> dict[str, Any]:
     fitz = import_module("fitz")
     source = Path(source_path).expanduser()
     if not source.is_file():
@@ -852,10 +952,12 @@ def load_pdf_pages(path: str) -> dict[str, Any]:
         for idx in range(len(doc)):
             page = doc[idx]
             text = page.get_text("text")
-            pages.append({
-                "page": idx + 1,
-                "text": text,
-            })
+            pages.append(
+                {
+                    "page": idx + 1,
+                    "text": text,
+                }
+            )
     finally:
         doc.close()
     return {
@@ -868,7 +970,9 @@ def load_pdf_pages(path: str) -> dict[str, Any]:
     }
 
 
-def export_text_to_pdf(content: str, output_path: str = "", original_path: str = "", title: str = "Documento") -> dict[str, Any]:
+def export_text_to_pdf(
+    content: str, output_path: str = "", original_path: str = "", title: str = "Documento"
+) -> dict[str, Any]:
     fitz = import_module("fitz")
     if output_path:
         target = Path(output_path).expanduser()
@@ -911,7 +1015,7 @@ code {{ font-family: monospace; background: #f0f4f8; padding: 2px 4px; border-ra
 </body>
 </html>"""
 
-    page = doc.new_page(width=595, height=842) # A4
+    page = doc.new_page(width=595, height=842)  # A4
     rect = fitz.Rect(45, 50, 550, 792)
     try:
         page.insert_htmlbox(rect, styled_html)
@@ -942,8 +1046,12 @@ def _ai_translate(params, ai: AiRunner):
     clean_lang = idioma.lower().replace(" ", "_")
     target = _unique(source.with_name(f"{source.stem}_{clean_lang}.md"))
     target.write_text(result, encoding="utf-8")
-    return {"ok": True, "message": f"Tradução salva em {target.name}", "text": result,
-            "outputPath": str(target)}
+    return {
+        "ok": True,
+        "message": f"Tradução salva em {target.name}",
+        "text": result,
+        "outputPath": str(target),
+    }
 
 
 def _ai_action_items(params, ai: AiRunner):

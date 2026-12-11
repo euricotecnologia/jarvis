@@ -4,7 +4,8 @@ import asyncio
 import json
 import urllib.error
 import urllib.request
-from typing import Any, AsyncIterator, Iterator, Protocol
+from typing import Any, Protocol
+from collections.abc import AsyncIterator, Iterator
 
 from jarvis.errors import ProviderError, ProviderUnavailable
 
@@ -99,9 +100,7 @@ class JsonHttpClient:
 
         def worker() -> None:
             try:
-                for line in self._stream_sse_sync(
-                    method, url, headers or {}, payload, timeout
-                ):
+                for line in self._stream_sse_sync(method, url, headers or {}, payload, timeout):
                     loop.call_soon_threadsafe(queue.put_nowait, line)
             except BaseException as exc:  # propaga a exceção ao consumidor
                 loop.call_soon_threadsafe(queue.put_nowait, exc)
@@ -155,4 +154,3 @@ class JsonHttpClient:
             raise ProviderError(f"HTTP {exc.code} em {url}: {detail}") from exc
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
             raise ProviderUnavailable(f"Não foi possível acessar {url}: {exc}") from exc
-

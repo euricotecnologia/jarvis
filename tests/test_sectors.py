@@ -7,9 +7,18 @@ class SectorTests(unittest.TestCase):
     def test_all_industries_present(self) -> None:
         ids = {s["id"] for s in sectors.sector_choices()}
         for expected in (
-            "geral", "saude", "juridico", "marketing", "financeiro", "varejo",
-            "educacao", "agronegocio", "imobiliario", "contabilidade",
-            "consultoria", "programacao",
+            "geral",
+            "saude",
+            "juridico",
+            "marketing",
+            "financeiro",
+            "varejo",
+            "educacao",
+            "agronegocio",
+            "imobiliario",
+            "contabilidade",
+            "consultoria",
+            "programacao",
         ):
             self.assertIn(expected, ids)
 
@@ -49,9 +58,7 @@ class SectorTests(unittest.TestCase):
         self.assertNotIn("pacientes", [n["key"] for n in sectors.nav_items("geral")])
 
     def test_saude_hides_cyber_and_dev_profiles(self) -> None:
-        self.assertEqual(
-            set(sectors.hidden_profiles("saude")), {"seguranca", "desenvolvimento"}
-        )
+        self.assertEqual(set(sectors.hidden_profiles("saude")), {"seguranca", "desenvolvimento"})
         self.assertEqual(sectors.hidden_profiles("geral"), [])
 
     def test_every_sector_has_persona_except_geral(self) -> None:

@@ -18,9 +18,15 @@ class PatientHelperTests(unittest.TestCase):
 
     def test_patient_context_is_confidential_and_compact(self) -> None:
         ctx = patients.patient_context(
-            {"name": "Ana", "birthdate": "2000-01-01", "sex": "F",
-             "allergies": "dipirona", "conditions": "asma", "medications": "",
-             "blood_type": "A+"},
+            {
+                "name": "Ana",
+                "birthdate": "2000-01-01",
+                "sex": "F",
+                "allergies": "dipirona",
+                "conditions": "asma",
+                "medications": "",
+                "blood_type": "A+",
+            },
             today=date(2026, 9, 1),
         )
         self.assertIn("confidencial", ctx.lower())
@@ -31,11 +37,19 @@ class PatientHelperTests(unittest.TestCase):
 
     def test_analyze_prompt_has_guardrails_and_content(self) -> None:
         system, user = patients.analyze_record_prompt(
-            {"name": "Ana", "birthdate": "2000-01-01", "conditions": "asma",
-             "medications": "varfarina, AAS"},
+            {
+                "name": "Ana",
+                "birthdate": "2000-01-01",
+                "conditions": "asma",
+                "medications": "varfarina, AAS",
+            },
             [],
-            {"kind": "laudo", "title": "Rx tórax", "occurred_at": "2026-08-10",
-             "body": "opacidade em base direita"},
+            {
+                "kind": "laudo",
+                "title": "Rx tórax",
+                "occurred_at": "2026-08-10",
+                "body": "opacidade em base direita",
+            },
             ["Creatinina 1,9"],
             today=date(2026, 9, 1),
         )
@@ -48,10 +62,12 @@ class PatientHelperTests(unittest.TestCase):
         self.assertIn("INTERAÇÕES DETECTADAS", user)
 
     def test_parse_and_format_analysis(self) -> None:
-        raw = ('```json\n{"nivel_risco":"critico","alertas":["anafilaxia"],'
-               '"resumo":"reação grave","conduta_sugerida":["adrenalina IM"],'
-               '"cid_sugeridos":[{"code":"T78.2","description":"choque anafilático",'
-               '"confianca":"alta","justificativa":"quadro"}]}\n```')
+        raw = (
+            '```json\n{"nivel_risco":"critico","alertas":["anafilaxia"],'
+            '"resumo":"reação grave","conduta_sugerida":["adrenalina IM"],'
+            '"cid_sugeridos":[{"code":"T78.2","description":"choque anafilático",'
+            '"confianca":"alta","justificativa":"quadro"}]}\n```'
+        )
         a = patients.parse_analysis(raw)
         self.assertEqual(a["nivel_risco"], "critico")
         full, resumo, flags = patients.format_analysis(a)
@@ -81,11 +97,16 @@ class PatientDbTests(unittest.TestCase):
         self.assertEqual(len(self.db.list_patients("nao-existe")), 0)
 
     def test_new_clinical_fields_persist(self) -> None:
-        pid = self.db.save_patient({
-            "name": "Ana", "background": "tabagista 20 maços-ano",
-            "family_background": "IAM precoce no pai", "cns": "123",
-            "city": "Campinas/SP", "insurance": "Unimed",
-        })
+        pid = self.db.save_patient(
+            {
+                "name": "Ana",
+                "background": "tabagista 20 maços-ano",
+                "family_background": "IAM precoce no pai",
+                "cns": "123",
+                "city": "Campinas/SP",
+                "insurance": "Unimed",
+            }
+        )
         p = self.db.get_patient(pid)
         self.assertEqual(p["background"], "tabagista 20 maços-ano")
         self.assertEqual(p["family_background"], "IAM precoce no pai")
@@ -93,10 +114,14 @@ class PatientDbTests(unittest.TestCase):
 
     def test_record_vitals_and_ai_json(self) -> None:
         pid = self.db.save_patient({"name": "Bia"})
-        rid = self.db.save_patient_record({
-            "patient_id": pid, "kind": "consulta", "title": "Retorno",
-            "vitals": '{"pa": "120/80", "fc": "72"}',
-        })
+        rid = self.db.save_patient_record(
+            {
+                "patient_id": pid,
+                "kind": "consulta",
+                "title": "Retorno",
+                "vitals": '{"pa": "120/80", "fc": "72"}',
+            }
+        )
         self.assertEqual(self.db.get_patient_record(rid)["vitals"], '{"pa": "120/80", "fc": "72"}')
         self.db.set_record_ai(rid, "resumo", "alerta", '{"nivel_risco": "baixo"}')
         r = self.db.get_patient_record(rid)
@@ -108,8 +133,15 @@ class PatientDbTests(unittest.TestCase):
             {"patient_id": pid, "kind": "laudo", "title": "Hemograma", "body": "Hb 9"}
         )
         fid = self.db.add_record_file(
-            {"record_id": rid, "patient_id": pid, "name": "l.pdf", "path": "/x/l.pdf",
-             "mime": "document", "size": 10, "extracted_text": "texto"}
+            {
+                "record_id": rid,
+                "patient_id": pid,
+                "name": "l.pdf",
+                "path": "/x/l.pdf",
+                "mime": "document",
+                "size": 10,
+                "extracted_text": "texto",
+            }
         )
         self.assertEqual(len(self.db.list_patient_records(pid)), 1)
         self.assertEqual(len(self.db.list_record_files(rid)), 1)

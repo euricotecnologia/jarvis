@@ -27,11 +27,27 @@ def _fake_urlopen(geocode: dict, forecast: dict):
 
 
 class WeatherServiceTests(unittest.TestCase):
-    GEO = {"results": [{"name": "Sao Paulo", "latitude": -23.5, "longitude": -46.6,
-                        "admin1": "Sao Paulo", "country_code": "BR"}]}
-    FORECAST = {"current": {"temperature_2m": 21.4, "relative_humidity_2m": 88,
-                            "apparent_temperature": 23.1, "weather_code": 3,
-                            "wind_speed_10m": 6.0, "is_day": 1}}
+    GEO = {
+        "results": [
+            {
+                "name": "Sao Paulo",
+                "latitude": -23.5,
+                "longitude": -46.6,
+                "admin1": "Sao Paulo",
+                "country_code": "BR",
+            }
+        ]
+    }
+    FORECAST = {
+        "current": {
+            "temperature_2m": 21.4,
+            "relative_humidity_2m": 88,
+            "apparent_temperature": 23.1,
+            "weather_code": 3,
+            "wind_speed_10m": 6.0,
+            "is_day": 1,
+        }
+    }
 
     def test_fetch_builds_report(self) -> None:
         with patch("urllib.request.urlopen", _fake_urlopen(self.GEO, self.FORECAST)):

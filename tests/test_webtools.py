@@ -55,9 +55,7 @@ class WebToolTests(unittest.IsolatedAsyncioTestCase):
             return fake_hits[:max_results]
 
         with patch("jarvis.websearch.search", fake_search):
-            result = await BuscarNaWeb().run(
-                {"consulta": "teste", "maximo": 2}, self._ctx()
-            )
+            result = await BuscarNaWeb().run({"consulta": "teste", "maximo": 2}, self._ctx())
         self.assertTrue(result.ok)
         self.assertIn("Resultado 1", result.content)
         self.assertIn("https://b.com", result.content)
@@ -74,9 +72,7 @@ class WebToolTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("falhou", result.content)
 
     async def test_ler_pagina_web_rejects_non_http(self) -> None:
-        result = await LerPaginaWeb().run(
-            {"url": "file:///c:/x.txt"}, self._ctx()
-        )
+        result = await LerPaginaWeb().run({"url": "file:///c:/x.txt"}, self._ctx())
         self.assertFalse(result.ok)
 
 

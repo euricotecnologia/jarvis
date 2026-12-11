@@ -93,9 +93,7 @@ class ComposePromptTests(unittest.TestCase):
         self.assertEqual(attachments.compose_prompt("oi", []), "oi")
 
     def test_document_text_is_appended(self) -> None:
-        out = attachments.compose_prompt(
-            "resuma", [self._doc("a.txt", "conteudo do arquivo")]
-        )
+        out = attachments.compose_prompt("resuma", [self._doc("a.txt", "conteudo do arquivo")])
         self.assertIn("resuma", out)
         self.assertIn("[Documento anexado: a.txt]", out)
         self.assertIn("conteudo do arquivo", out)
@@ -123,7 +121,10 @@ class ComposePromptTests(unittest.TestCase):
 
     def test_errored_attachment_is_noted(self) -> None:
         bad = attachments.Attachment(
-            path="b.pdf", name="b.pdf", kind="document", size=0,
+            path="b.pdf",
+            name="b.pdf",
+            kind="document",
+            size=0,
             error="arquivo nao encontrado",
         )
         out = attachments.compose_prompt("leia", [bad])

@@ -119,6 +119,15 @@ def default_vision_config() -> VisionConfig:
 
 
 @dataclass(frozen=True, slots=True)
+class SandboxConfig:
+    """Configuração do SandboxExecutor."""
+
+    # Diretórios confiáveis adicionais para executáveis (além dos padrões do sistema)
+    # Exemplo: ["C:/Users/user/AppData/Local/Programs/Python/Python312", ".venv/Scripts"]
+    trusted_paths: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
 class AppConfig:
     database_path: Path
     default_provider: str
@@ -128,6 +137,7 @@ class AppConfig:
     voice: VoiceConfig = field(default_factory=default_voice_config)
     agent: AgentConfig = field(default_factory=default_agent_config)
     vision: VisionConfig = field(default_factory=default_vision_config)
+    sandbox: SandboxConfig = field(default_factory=SandboxConfig)
     weather_city: str = "São Paulo"
 
 
@@ -147,6 +157,9 @@ def _default_data() -> dict[str, Any]:
             "fallback_order": ["ollama", "lmstudio", "openai", "claude", "gemini"],
             "system_prompt": DEFAULT_SYSTEM_PROMPT,
             "weather_city": "São Paulo",
+        },
+        "sandbox": {
+            "trusted_paths": [],
         },
         "voice": {
             "enabled": True,
@@ -269,9 +282,7 @@ def load_config(path: str | Path | None = None) -> AppConfig:
         model_cache_path=model_cache_path,
         sample_rate=int(voice_data.get("sample_rate", 16000)),
         silence_seconds=float(voice_data.get("silence_seconds", 3.5)),
-        no_speech_timeout_seconds=float(
-            voice_data.get("no_speech_timeout_seconds", 12.0)
-        ),
+        no_speech_timeout_seconds=float(voice_data.get("no_speech_timeout_seconds", 12.0)),
         max_record_seconds=float(voice_data.get("max_record_seconds", 45.0)),
         speech_rms_threshold=float(voice_data.get("speech_rms_threshold", 0.003)),
         tts_rate=int(voice_data.get("tts_rate", 185)),
@@ -279,11 +290,7 @@ def load_config(path: str | Path | None = None) -> AppConfig:
         max_spoken_chars=int(voice_data.get("max_spoken_chars", 800)),
         tts_engine=str(voice_data.get("tts_engine", "windows")),
         tts_model=str(voice_data.get("tts_model", "sapi5")),
-        tts_voice=str(
-            voice_data.get(
-                "tts_voice", "Microsoft Maria Desktop - Portuguese(Brazil)"
-            )
-        ),
+        tts_voice=str(voice_data.get("tts_voice", "Microsoft Maria Desktop - Portuguese(Brazil)")),
         tts_buffer_seconds=float(voice_data.get("tts_buffer_seconds", 0.4)),
         tts_stream=bool(voice_data.get("tts_stream", True)),
         wake_word_enabled=bool(voice_data.get("wake_word_enabled", False)),
@@ -329,6 +336,13 @@ def load_config(path: str | Path | None = None) -> AppConfig:
         timeout_seconds=float(vision_data.get("timeout_seconds", 45.0)),
     )
 
+    sandbox_data = data.get("sandbox", {})
+    sandbox = SandboxConfig(
+        trusted_paths=tuple(
+            str(item) for item in sandbox_data.get("trusted_paths", []) if str(item).strip()
+        ),
+    )
+
     return AppConfig(
         database_path=database_path,
         default_provider=default_provider,
@@ -338,5 +352,6 @@ def load_config(path: str | Path | None = None) -> AppConfig:
         voice=voice,
         agent=agent,
         vision=vision,
+        sandbox=sandbox,
         weather_city=str(app_data.get("weather_city", "São Paulo")).strip() or "São Paulo",
     )

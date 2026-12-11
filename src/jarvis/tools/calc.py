@@ -20,11 +20,25 @@ _BINOPS = {
 _UNARYOPS = {ast.UAdd: operator.pos, ast.USub: operator.neg}
 _NAMES: dict[str, float] = {"pi": math.pi, "e": math.e, "tau": math.tau}
 _FUNCS = {
-    "abs": abs, "round": round, "min": min, "max": max,
-    "sqrt": math.sqrt, "log": math.log, "ln": math.log, "log10": math.log10,
-    "log2": math.log2, "exp": math.exp, "sin": math.sin, "cos": math.cos,
-    "tan": math.tan, "asin": math.asin, "acos": math.acos, "atan": math.atan,
-    "ceil": math.ceil, "floor": math.floor, "factorial": math.factorial,
+    "abs": abs,
+    "round": round,
+    "min": min,
+    "max": max,
+    "sqrt": math.sqrt,
+    "log": math.log,
+    "ln": math.log,
+    "log10": math.log10,
+    "log2": math.log2,
+    "exp": math.exp,
+    "sin": math.sin,
+    "cos": math.cos,
+    "tan": math.tan,
+    "asin": math.asin,
+    "acos": math.acos,
+    "atan": math.atan,
+    "ceil": math.ceil,
+    "floor": math.floor,
+    "factorial": math.factorial,
 }
 
 
@@ -72,6 +86,4 @@ class Calculadora(Tool):
             value = _eval(tree)
         except (ValueError, SyntaxError, TypeError, OverflowError, ZeroDivisionError) as exc:
             return ToolResult.failure(f"Não consegui calcular: {exc}")
-        return ToolResult(
-            ok=True, content=f"{expression} = {value}", display=f"= {value}"
-        )
+        return ToolResult(ok=True, content=f"{expression} = {value}", display=f"= {value}")

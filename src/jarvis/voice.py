@@ -13,7 +13,7 @@ import types
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
-from typing import Callable, Iterator
+from collections.abc import Callable, Iterator
 
 from jarvis.config import VoiceConfig
 
@@ -152,7 +152,9 @@ class VoiceService:
                     if elapsed >= cfg.max_record_seconds:
                         break
                     if not heard_speech and elapsed >= cfg.no_speech_timeout_seconds:
-                        raise VoiceError("Não detectei fala. Tente novamente mais perto do microfone.")
+                        raise VoiceError(
+                            "Não detectei fala. Tente novamente mais perto do microfone."
+                        )
                     try:
                         block = blocks.get(timeout=0.25)
                     except queue.Empty:
@@ -259,8 +261,8 @@ class VoiceService:
                     condition_on_previous_text=False,
                     initial_prompt=(
                         f"O usuario chama o assistente pelo nome {name}. "
-                        f"Exemplos: \"{name}\". \"{name}, que horas sao?\". "
-                        f"\"Ei {name}, abre o YouTube.\""
+                        f'Exemplos: "{name}". "{name}, que horas sao?". '
+                        f'"Ei {name}, abre o YouTube."'
                     ),
                 )
             else:
@@ -299,9 +301,7 @@ class VoiceService:
 
         key = os.environ.get("OPENAI_API_KEY")
         if not key:
-            raise VoiceError(
-                "Defina a OPENAI_API_KEY para usar a transcrição da OpenAI."
-            )
+            raise VoiceError("Defina a OPENAI_API_KEY para usar a transcrição da OpenAI.")
 
         arr = np.asarray(audio, dtype=np.float32)
         pcm = (np.clip(arr, -1.0, 1.0) * 32767.0).astype("<i2").tobytes()
@@ -316,10 +316,8 @@ class VoiceService:
 
         def field(name: str, value: str) -> bytes:
             return (
-                f"--{boundary}\r\n"
-                f'Content-Disposition: form-data; name="{name}"\r\n\r\n'
-                f"{value}\r\n"
-            ).encode("utf-8")
+                f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n'
+            ).encode()
 
         body = b"".join(
             (
@@ -331,9 +329,9 @@ class VoiceService:
                     'Content-Disposition: form-data; name="file"; '
                     'filename="fala.wav"\r\n'
                     "Content-Type: audio/wav\r\n\r\n"
-                ).encode("utf-8"),
+                ).encode(),
                 wav_buffer.getvalue(),
-                f"\r\n--{boundary}--\r\n".encode("utf-8"),
+                f"\r\n--{boundary}--\r\n".encode(),
             )
         )
 
@@ -355,9 +353,7 @@ class VoiceService:
                 f"Transcrição OpenAI recusada (HTTP {exc.code}): {detail[:200]}"
             ) from exc
         except (OSError, urllib.error.URLError) as exc:
-            raise VoiceError(
-                f"Não consegui acessar a transcrição da OpenAI: {exc}"
-            ) from exc
+            raise VoiceError(f"Não consegui acessar a transcrição da OpenAI: {exc}") from exc
         if not text:
             raise VoiceError("A OpenAI ouviu o audio mas não devolveu texto.")
         return text
@@ -507,7 +503,7 @@ class VoiceService:
             except ImportError as exc:
                 raise VoiceError(
                     "Voz Kokoro ausente. Instale com: "
-                    '.\\.venv\\Scripts\\python.exe -m pip install kokoro-onnx'
+                    ".\\.venv\\Scripts\\python.exe -m pip install kokoro-onnx"
                 ) from exc
 
             model_path, voices_path = self._kokoro_paths()
@@ -562,17 +558,13 @@ class VoiceService:
         """
         key = os.environ.get("GEMINI_API_KEY")
         if not key:
-            raise VoiceError(
-                "Defina a variavel GEMINI_API_KEY para usar a voz Gemini TTS."
-            )
+            raise VoiceError("Defina a variavel GEMINI_API_KEY para usar a voz Gemini TTS.")
         model = self.config.tts_model
         payload: dict[str, object] = {
             "model": model,
             "input": f"[calmly, warm] {spoken}",
             "response_format": {"type": "audio"},
-            "generation_config": {
-                "speech_config": [{"voice": self.config.tts_voice}]
-            },
+            "generation_config": {"speech_config": [{"voice": self.config.tts_voice}]},
         }
         streaming = self.config.tts_stream and not model.startswith("gemini-2.5")
         if streaming:
@@ -679,16 +671,11 @@ class VoiceService:
                         expected_rate = sample_rate
                         expected_channels = channels
                     elif sample_rate != expected_rate or channels != expected_channels:
-                        raise VoiceError(
-                            "O formato do audio Gemini mudou durante o streaming."
-                        )
+                        raise VoiceError("O formato do audio Gemini mudou durante o streaming.")
                     buffered.append(pcm)
                     buffered_bytes += len(pcm)
                     target_bytes = int(
-                        expected_rate
-                        * expected_channels
-                        * 2
-                        * self.config.tts_buffer_seconds
+                        expected_rate * expected_channels * 2 * self.config.tts_buffer_seconds
                     )
                     if buffered_bytes >= target_bytes:
                         start_output()
@@ -774,11 +761,7 @@ def _decode_gemini_audio_blob(blob: dict[str, object]) -> tuple[bytes, int] | No
     if not pcm:
         return None
     match = re.search(r"rate=(\d+)", mime)
-    rate = (
-        int(match.group(1))
-        if match
-        else int(blob.get("sample_rate") or _GEMINI_DEFAULT_RATE)
-    )
+    rate = int(match.group(1)) if match else int(blob.get("sample_rate") or _GEMINI_DEFAULT_RATE)
     return pcm, rate
 
 
@@ -786,11 +769,7 @@ def _raise_gemini_error(event: dict[str, object]) -> None:
     error = event.get("error")
     if not isinstance(error, dict):
         interaction = event.get("interaction")
-        status = (
-            interaction.get("status")
-            if isinstance(interaction, dict)
-            else event.get("status")
-        )
+        status = interaction.get("status") if isinstance(interaction, dict) else event.get("status")
         raise VoiceError(f"O Gemini TTS terminou com status '{status}'.")
     code = str(error.get("code") or error.get("status") or "erro").lower()
     message = str(error.get("message", "Falha no Gemini TTS."))
@@ -861,9 +840,9 @@ def iter_gemini_audio_chunks(lines: object) -> Iterator[tuple[bytes, int, int]]:
             _raise_gemini_error(event)
         if event_type == "interaction.completed":
             interaction = event.get("interaction")
-            if (
-                isinstance(interaction, dict)
-                and interaction.get("status") not in (None, "completed")
+            if isinstance(interaction, dict) and interaction.get("status") not in (
+                None,
+                "completed",
             ):
                 _raise_gemini_error(event)
             continue

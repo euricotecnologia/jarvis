@@ -1,4 +1,3 @@
-import io
 import unittest
 
 from jarvis import websearch
@@ -70,9 +69,7 @@ def _opener_for(mapping: dict):
 
 class DDGParseTests(unittest.TestCase):
     def test_parses_ddg_html_and_unwraps_links(self) -> None:
-        hits = websearch.search(
-            "teste", opener=_opener_for({"duckduckgo.com/html": _DDG_HTML})
-        )
+        hits = websearch.search("teste", opener=_opener_for({"duckduckgo.com/html": _DDG_HTML}))
         self.assertEqual(len(hits), 2)
         self.assertEqual(hits[0].title, "Primeiro Resultado & Cia")
         self.assertEqual(hits[0].url, "https://exemplo.com/artigo")
@@ -82,9 +79,7 @@ class DDGParseTests(unittest.TestCase):
     def test_falls_back_to_bing_when_ddg_empty(self) -> None:
         hits = websearch.search(
             "teste",
-            opener=_opener_for(
-                {"duckduckgo.com/html": "<html></html>", "bing.com": _BING_HTML}
-            ),
+            opener=_opener_for({"duckduckgo.com/html": "<html></html>", "bing.com": _BING_HTML}),
         )
         self.assertEqual(hits[0].title, "Titulo Bing")
         self.assertEqual(hits[0].url, "https://bing-res.com/p")
@@ -94,9 +89,7 @@ class DDGParseTests(unittest.TestCase):
         with self.assertRaises(websearch.SearchError):
             websearch.search(
                 "teste",
-                opener=_opener_for(
-                    {"duckduckgo": None, "bing.com": None}
-                ),
+                opener=_opener_for({"duckduckgo": None, "bing.com": None}),
             )
 
     def test_empty_query_rejected(self) -> None:
@@ -105,7 +98,8 @@ class DDGParseTests(unittest.TestCase):
 
     def test_respects_max_results(self) -> None:
         hits = websearch.search(
-            "teste", max_results=1,
+            "teste",
+            max_results=1,
             opener=_opener_for({"duckduckgo.com/html": _DDG_HTML}),
         )
         self.assertEqual(len(hits), 1)

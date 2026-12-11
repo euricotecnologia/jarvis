@@ -1,13 +1,51 @@
 from __future__ import annotations
-
+from collections.abc import AsyncIterator
 from dataclasses import replace
-from typing import AsyncIterator
-
+from typing import Any
 from jarvis.config import AppConfig
+from jarvis.core.container import Container
 from jarvis.errors import NoProviderAvailable, ProviderUnavailable
 from jarvis.models import LLMRequest, LLMResponse
 from jarvis.providers.base import LLMProvider
 from jarvis.providers.factory import create_provider
+
+
+def create_router(
+    config: AppConfig, providers: dict[str, LLMProvider] | None = None
+) -> ModelRouter:
+    """
+    Factory para criar ModelRouter.
+
+    Permite injeção de providers pré-criados (útil para testes e DI Container).
+    """
+    return ModelRouter(config, providers=providers)
+
+
+def register_router_in_container(
+    container: Any,
+    config: AppConfig,
+    *,
+    providers: dict[str, LLMProvider] | None = None,
+    singleton: bool = True,
+) -> None:
+    """
+    Registra o ModelRouter no Container de DI.
+
+    Args:
+        container: Instância do Container (jarvis.core.container.Container)
+        config: Configuração da aplicação
+        providers: Providers pré-criados opcionais (para testes/override)
+        singleton: Se True, registra como singleton (padrão)
+    """
+    from jarvis.core.container import Container
+
+    if not isinstance(container, Container):
+        raise TypeError("container deve ser uma instância de jarvis.core.container.Container")
+
+    def _router_factory(c: Container) -> ModelRouter:
+        return create_router(config, providers=providers)
+
+    container.register(ModelRouter, _router_factory, singleton=singleton)
 
 
 class ModelRouter:
@@ -39,9 +77,7 @@ class ModelRouter:
                 result.append(name)
         return result
 
-    async def chat(
-        self, request: LLMRequest, provider_name: str | None = None
-    ) -> LLMResponse:
+    async def chat(self, request: LLMRequest, provider_name: str | None = None) -> LLMResponse:
         failures: list[str] = []
         for name in self._candidates(provider_name):
             provider = self.providers.get(name)
@@ -108,4 +144,3 @@ class ModelRouter:
 
         detail = "; ".join(failures) or "nenhum provedor habilitado"
         raise NoProviderAvailable(f"Nenhum provedor respondeu. {detail}")
-

@@ -17,15 +17,12 @@ class PortSpecTests(unittest.TestCase):
         self.assertEqual(netscan.resolve_ports_spec("80 443\t22"), [80, 443, 22])
 
     def test_garbage_falls_back(self) -> None:
-        self.assertEqual(
-            netscan.resolve_ports_spec("xyz"), netscan.resolve_ports_spec("comuns")
-        )
+        self.assertEqual(netscan.resolve_ports_spec("xyz"), netscan.resolve_ports_spec("comuns"))
 
 
 class HelperTests(unittest.TestCase):
     def test_grab_first_group(self) -> None:
-        self.assertEqual(netscan._grab("Registrar: Foo Inc", r"Registrar:\s*(.+)"),
-                         "Foo Inc")
+        self.assertEqual(netscan._grab("Registrar: Foo Inc", r"Registrar:\s*(.+)"), "Foo Inc")
         self.assertEqual(netscan._grab("nope", r"x:\s*(.+)"), "")
 
     def test_name_from_cert(self) -> None:
@@ -61,9 +58,7 @@ class LivePortScanTests(unittest.TestCase):
         self.srv.close()
 
     def test_finds_open_port_and_misses_closed(self) -> None:
-        result = netscan.scan_ports(
-            "127.0.0.1", f"{self.port},{self.port + 1}", timeout=0.5
-        )
+        result = netscan.scan_ports("127.0.0.1", f"{self.port},{self.port + 1}", timeout=0.5)
         opened = [p["port"] for p in result["open"]]
         self.assertIn(self.port, opened)
 
@@ -75,7 +70,6 @@ class LivePortScanTests(unittest.TestCase):
 
 class HttpHeaderAnalysisTests(unittest.TestCase):
     def test_missing_headers_flagged(self) -> None:
-        import io
         from email.message import Message
         from unittest.mock import patch
 

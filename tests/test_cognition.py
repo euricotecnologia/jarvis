@@ -29,13 +29,15 @@ class TestCognition(unittest.TestCase):
 
     def test_memory_crud(self) -> None:
         # 1. Salvar memória
-        mem_id = self.db.save_user_memory({
-            "category": "preferencia",
-            "key": "pref_lang",
-            "content": "O usuário prefere código em Python 3.12 com type hints.",
-            "confidence": 1.0,
-            "source": "teste",
-        })
+        mem_id = self.db.save_user_memory(
+            {
+                "category": "preferencia",
+                "key": "pref_lang",
+                "content": "O usuário prefere código em Python 3.12 com type hints.",
+                "confidence": 1.0,
+                "source": "teste",
+            }
+        )
         self.assertGreater(mem_id, 0)
 
         # 2. Obter memória
@@ -96,11 +98,11 @@ class TestCognition(unittest.TestCase):
         async def fake_chat(request, provider_name=None):
             self.assertEqual(request.messages[0].role, "system")
             payload = (
-                '```json\n['
+                "```json\n["
                 '{"category":"projeto","key":"db","content":"O projeto usa Postgres e Redis","confidence":0.9},'
                 '{"category":"fato","key":"socio","content":"O sócio do usuário se chama Bruno","confidence":0.9},'
                 '{"category":"lixo","key":"x","content":"categoria invalida ignorada","confidence":0.9}'
-                ']\n```'
+                "]\n```"
             )
             return LLMResponse(provider="fake", model="m", content=payload)
 
@@ -130,14 +132,22 @@ class TestCognition(unittest.TestCase):
     def test_query_relevance_prioritises(self) -> None:
         manager = ContextualMemoryManager(self.db)
         for i in range(20):
-            self.db.save_user_memory({
-                "category": "projeto", "key": f"p{i}",
-                "content": f"nota irrelevante numero {i}", "confidence": 0.9,
-            })
-        self.db.save_user_memory({
-            "category": "projeto", "key": "kubernetes",
-            "content": "O deploy do projeto usa Kubernetes na AWS", "confidence": 0.9,
-        })
+            self.db.save_user_memory(
+                {
+                    "category": "projeto",
+                    "key": f"p{i}",
+                    "content": f"nota irrelevante numero {i}",
+                    "confidence": 0.9,
+                }
+            )
+        self.db.save_user_memory(
+            {
+                "category": "projeto",
+                "key": "kubernetes",
+                "content": "O deploy do projeto usa Kubernetes na AWS",
+                "confidence": 0.9,
+            }
+        )
         block = manager.get_context_prompt("como faço o deploy no kubernetes?")
         self.assertIn("Kubernetes", block)
 
@@ -158,7 +168,9 @@ class TestCognition(unittest.TestCase):
 
     def test_proactive_suggestions(self) -> None:
         engine = ProactiveSuggestionsEngine(self.db)
-        suggestions = engine.generate_suggestions("hub", last_interaction="Como resolver esse bug no python?")
+        suggestions = engine.generate_suggestions(
+            "hub", last_interaction="Como resolver esse bug no python?"
+        )
 
         self.assertGreater(len(suggestions), 0)
         # Deve conter ação reativa para testes de código
@@ -168,7 +180,7 @@ class TestCognition(unittest.TestCase):
     def test_cognitive_engine_unification(self) -> None:
         self.cognition.process_user_turn(
             "Meu nome é Mariana e eu prefiro explicações em C++.",
-            "Olá Mariana! Perfeito, usarei exemplos em C++."
+            "Olá Mariana! Perfeito, usarei exemplos em C++.",
         )
 
         full_context = self.cognition.build_cognitive_context()

@@ -1,13 +1,10 @@
 from __future__ import annotations
-
 import ctypes
 import os
-import shutil
 import subprocess
 import sys
+from jarvis.tools.base import Tool, ToolResult
 from typing import TYPE_CHECKING, Any
-
-from jarvis.tools.base import Tool
 
 if TYPE_CHECKING:
     from jarvis.tools.context import ToolContext
@@ -78,7 +75,7 @@ class AbrirAplicativo(Tool):
         "required": ["nome_aplicativo"],
     }
 
-    async def run(self, args: dict[str, Any], context: ToolContext) -> str:
+    async def execute(self, args: dict[str, Any], context: ToolContext) -> ToolResult:
         app_name = str(args.get("nome_aplicativo", "")).strip().lower()
         extra_args = str(args.get("argumentos", "")).strip()
 
@@ -87,7 +84,11 @@ class AbrirAplicativo(Tool):
         try:
             if target_cmd.startswith("ms-settings:"):
                 os.system(f"start {target_cmd}")
-                return "Configurações do Windows abertas com sucesso."
+                return ToolResult(
+                    ok=True,
+                    content="Configurações do Windows abertas com sucesso.",
+                    display="Configurações abertas",
+                )
 
             # Verifica se está no PATH ou executa diretamente
             if extra_args:
@@ -99,9 +100,13 @@ class AbrirAplicativo(Tool):
                 except Exception:
                     subprocess.Popen(target_cmd, shell=True)
 
-            return f"Aplicativo '{app_name}' aberto com sucesso."
+            return ToolResult(
+                ok=True,
+                content=f"Aplicativo '{app_name}' aberto com sucesso.",
+                display=f"Aberto: {app_name}",
+            )
         except Exception as exc:
-            return f"Falha ao abrir o aplicativo '{app_name}': {exc}"
+            return ToolResult.failure(f"Falha ao abrir o aplicativo '{app_name}': {exc}")
 
 
 class GerenciarJanelas(Tool):
@@ -118,48 +123,75 @@ class GerenciarJanelas(Tool):
         "properties": {
             "acao": {
                 "type": "string",
-                "enum": ["minimizar_tudo", "restaurar_tudo", "minimizar_ativa", "maximizar_ativa", "restaurar_ativa", "fechar_ativa"],
+                "enum": [
+                    "minimizar_tudo",
+                    "restaurar_tudo",
+                    "minimizar_ativa",
+                    "maximizar_ativa",
+                    "restaurar_ativa",
+                    "fechar_ativa",
+                ],
                 "description": "Ação a executar nas janelas do sistema.",
             },
         },
         "required": ["acao"],
     }
 
-    async def run(self, args: dict[str, Any], context: ToolContext) -> str:
+    async def execute(self, args: dict[str, Any], context: ToolContext) -> ToolResult:
         action = str(args.get("acao", "")).strip().lower()
 
         if sys.platform != "win32":
-            return "Gerenciamento de janelas disponível apenas no ambiente Windows."
+            return ToolResult.failure(
+                "Gerenciamento de janelas disponível apenas no ambiente Windows."
+            )
 
         user32 = ctypes.windll.user32
 
         if action == "minimizar_tudo":
             # Mostra área de trabalho (Win + D / MinimizeAll)
-            os.system('powershell -command "(New-Object -ComObject Shell.Application).MinimizeAll()"')
-            return "Todas as janelas foram minimizadas (Área de Trabalho)."
+            os.system(
+                'powershell -command "(New-Object -ComObject Shell.Application).MinimizeAll()"'
+            )
+            return ToolResult(
+                ok=True,
+                content="Todas as janelas foram minimizadas (Área de Trabalho).",
+                display="Minimizar tudo",
+            )
 
         elif action == "restaurar_tudo":
-            os.system('powershell -command "(New-Object -ComObject Shell.Application).UndoMinimizeAll()"')
-            return "Todas as janelas minimizadas foram restauradas."
+            os.system(
+                'powershell -command "(New-Object -ComObject Shell.Application).UndoMinimizeAll()"'
+            )
+            return ToolResult(
+                ok=True,
+                content="Todas as janelas minimizadas foram restauradas.",
+                display="Restaurar tudo",
+            )
 
         hwnd = user32.GetForegroundWindow()
         if not hwnd:
-            return "Nenhuma janela ativa detectada no momento."
+            return ToolResult.failure("Nenhuma janela ativa detectada no momento.")
 
         if action == "minimizar_ativa":
             user32.ShowWindow(hwnd, 6)  # SW_MINIMIZE
-            return "Janela ativa minimizada com sucesso."
+            return ToolResult(
+                ok=True, content="Janela ativa minimizada com sucesso.", display="Minimizar ativa"
+            )
         elif action == "maximizar_ativa":
             user32.ShowWindow(hwnd, 3)  # SW_MAXIMIZE
-            return "Janela ativa maximizada com sucesso."
+            return ToolResult(
+                ok=True, content="Janela ativa maximizada com sucesso.", display="Maximizar ativa"
+            )
         elif action == "restaurar_ativa":
             user32.ShowWindow(hwnd, 9)  # SW_RESTORE
-            return "Janela ativa restaurada com sucesso."
+            return ToolResult(
+                ok=True, content="Janela ativa restaurada com sucesso.", display="Restaurar ativa"
+            )
         elif action == "fechar_ativa":
             user32.PostMessageW(hwnd, 0x0010, 0, 0)  # WM_CLOSE
-            return "Janela ativa fechada."
+            return ToolResult(ok=True, content="Janela ativa fechada.", display="Fechar ativa")
 
-        return f"Ação de janela '{action}' não reconhecida."
+        return ToolResult.failure(f"Ação de janela '{action}' não reconhecida.")
 
 
 class ControleConfiguracoesSistema(Tool):
@@ -176,46 +208,71 @@ class ControleConfiguracoesSistema(Tool):
         "properties": {
             "comando": {
                 "type": "string",
-                "enum": ["bloquear_tela", "abrir_configuracoes", "status_bateria", "desligar_tela", "gerenciador_tarefas"],
+                "enum": [
+                    "bloquear_tela",
+                    "abrir_configuracoes",
+                    "status_bateria",
+                    "desligar_tela",
+                    "gerenciador_tarefas",
+                ],
                 "description": "Comando de configuração do sistema a executar.",
             },
         },
         "required": ["comando"],
     }
 
-    async def run(self, args: dict[str, Any], context: ToolContext) -> str:
+    async def execute(self, args: dict[str, Any], context: ToolContext) -> ToolResult:
         cmd = str(args.get("comando", "")).strip().lower()
 
         if cmd == "bloquear_tela":
             if sys.platform == "win32":
                 ctypes.windll.user32.LockWorkStation()
-                return "Computador bloqueado com sucesso."
-            return "Bloqueio de tela disponível apenas no Windows."
+                return ToolResult(
+                    ok=True, content="Computador bloqueado com sucesso.", display="Tela bloqueada"
+                )
+            return ToolResult.failure("Bloqueio de tela disponível apenas no Windows.")
 
         elif cmd == "abrir_configuracoes":
             os.system("start ms-settings:")
-            return "Configurações do Windows abertas."
+            return ToolResult(
+                ok=True, content="Configurações do Windows abertas.", display="Configurações"
+            )
 
         elif cmd == "gerenciador_tarefas":
             os.system("start taskmgr")
-            return "Gerenciador de Tarefas aberto."
+            return ToolResult(
+                ok=True, content="Gerenciador de Tarefas aberto.", display="Gerenciador de Tarefas"
+            )
 
         elif cmd == "desligar_tela":
             if sys.platform == "win32":
                 # SC_MONITORPOWER: 2 (off)
                 ctypes.windll.user32.SendMessageW(0xFFFF, 0x0112, 0xF170, 2)
-                return "Monitor desligado (modo econômico)."
-            return "Comando suportado apenas no Windows."
+                return ToolResult(
+                    ok=True,
+                    content="Monitor desligado (modo econômico).",
+                    display="Monitor desligado",
+                )
+            return ToolResult.failure("Comando suportado apenas no Windows.")
 
         elif cmd == "status_bateria":
             try:
                 import psutil
+
                 battery = psutil.sensors_battery()
                 if battery is None:
-                    return "Este computador não possui bateria (computador desktop conectado à tomada)."
+                    return ToolResult(
+                        ok=True,
+                        content="Este computador não possui bateria (computador desktop conectado à tomada).",
+                        display="Sem bateria",
+                    )
                 plugged = "conectado à tomada" if battery.power_plugged else "na bateria"
-                return f"Bateria em {battery.percent:.0f}% ({plugged})."
+                return ToolResult(
+                    ok=True,
+                    content=f"Bateria em {battery.percent:.0f}% ({plugged}).",
+                    display=f"Bateria {battery.percent:.0f}%",
+                )
             except Exception as exc:
-                return f"Não foi possível consultar o status da bateria: {exc}"
+                return ToolResult.failure(f"Não foi possível consultar o status da bateria: {exc}")
 
-        return f"Comando '{cmd}' não reconhecido."
+        return ToolResult.failure(f"Comando '{cmd}' não reconhecido.")

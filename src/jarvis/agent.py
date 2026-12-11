@@ -6,7 +6,7 @@ import re
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import AsyncIterator
+from collections.abc import AsyncIterator
 
 from jarvis.config import AgentConfig
 from jarvis.models import LLMRequest, Message
@@ -15,8 +15,13 @@ from jarvis.tools.base import Tool, ToolResult
 from jarvis.tools.context import ToolContext
 
 _WEEKDAYS = (
-    "segunda-feira", "terca-feira", "quarta-feira", "quinta-feira",
-    "sexta-feira", "sabado", "domingo",
+    "segunda-feira",
+    "terca-feira",
+    "quarta-feira",
+    "quinta-feira",
+    "sexta-feira",
+    "sabado",
+    "domingo",
 )
 
 RESPONSE_STYLE = (
@@ -24,8 +29,8 @@ RESPONSE_STYLE = (
     "- Fale como uma pessoa: natural, calorosa, direta. Nada de tom de manual.\n"
     "- Seja breve. Uma ou duas frases na maioria das vezes.\n"
     "- Depois de fazer uma ação (abrir algo, pesquisar, rodar um comando), so "
-    "confirme o que fez em uma frase. Ex.: \"Pronto, abri a pesquisa da Sofia no "
-    "YouTube.\"\n"
+    'confirme o que fez em uma frase. Ex.: "Pronto, abri a pesquisa da Sofia no '
+    'YouTube."\n'
     "- NUNCA leia URLs, links, caminhos longos, código, JSON ou listas em voz "
     "alta - quem ouve não acompanha. Se precisar mostrar algo assim, diga que "
     "esta na tela.\n"
@@ -113,9 +118,7 @@ class ToolAgent:
         for _step in range(self.config.max_iterations):
             request = LLMRequest(messages=tuple(working), tools=tool_defs)
             try:
-                response = await self.router.chat(
-                    request, provider_name=provider_name
-                )
+                response = await self.router.chat(request, provider_name=provider_name)
             except Exception as exc:  # noqa: BLE001 - não deixa o turno explodir
                 message = (
                     f"Não consegui falar com o provedor de IA agora ({exc}). "
@@ -192,9 +195,7 @@ class ToolAgent:
                         # algumas ferramentas devolvem texto puro em vez de ToolResult
                         result = ToolResult(ok=True, content=result)
                     content = result.content
-                    display = result.display or (
-                        "ok" if result.ok else "falhou"
-                    )
+                    display = result.display or ("ok" if result.ok else "falhou")
                 except Exception as exc:  # noqa: BLE001 - vira contexto pro modelo
                     content = f"ERRO ao executar: {exc}"
                     display = f"{call.name}: erro"
@@ -211,9 +212,7 @@ class ToolAgent:
                     )
                 )
 
-        limit_message = (
-            "Cheguei ao limite de passos sem concluir. Me diga se quer que eu siga."
-        )
+        limit_message = "Cheguei ao limite de passos sem concluir. Me diga se quer que eu siga."
         for chunk in _wordwise(limit_message):
             yield AgentEvent("delta", chunk)
         yield AgentEvent("final", limit_message)

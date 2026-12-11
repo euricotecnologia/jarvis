@@ -39,9 +39,7 @@ class DataUtilitiesTests(unittest.TestCase):
             path.write_text('{\n  "a": 1\n}', encoding="utf-8")
             result = run_utility("json_format", {"arquivo": str(path), "modo": "Minificar"})
             self.assertTrue(result["ok"])
-            self.assertEqual(
-                Path(result["outputPath"]).read_text(encoding="utf-8"), '{"a":1}'
-            )
+            self.assertEqual(Path(result["outputPath"]).read_text(encoding="utf-8"), '{"a":1}')
 
     def test_json_format_invalid(self) -> None:
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as directory:
@@ -121,7 +119,9 @@ class AiUtilitiesTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as directory:
             path = Path(directory) / "d.txt"
             path.write_text("ola", encoding="utf-8")
-            run_utility("ai_translate", {"arquivo": str(path), "idioma": "Espanhol"}, ai_runner=fake_ai)
+            run_utility(
+                "ai_translate", {"arquivo": str(path), "idioma": "Espanhol"}, ai_runner=fake_ai
+            )
         self.assertIn("Espanhol", seen["system"])
 
 
@@ -134,7 +134,9 @@ class PdfEditorTests(unittest.TestCase):
     def test_export_and_load_pdf(self) -> None:
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as directory:
             out_file = Path(directory) / "test_doc.pdf"
-            html_content = "<h1>Documento de Teste</h1><p>Paragrafo formatado com <b>negrito</b>.</p>"
+            html_content = (
+                "<h1>Documento de Teste</h1><p>Paragrafo formatado com <b>negrito</b>.</p>"
+            )
             result = toolbox.export_text_to_pdf(html_content, output_path=str(out_file))
             self.assertTrue(result["ok"])
             self.assertTrue(out_file.exists())

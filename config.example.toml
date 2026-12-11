@@ -115,3 +115,9 @@ model = "gemini-3.7-flash"
 base_url = "https://generativelanguage.googleapis.com/v1beta/openai"
 api_key_env = "GEMINI_API_KEY"
 timeout_seconds = 120
+
+[sandbox]
+# SandboxExecutor configuration
+# Diretórios confiáveis adicionais para executáveis (além dos padrões: System32, Program Files, Python atual)
+# Exemplo: trusted_paths = ["C:/Users/user/AppData/Local/Programs/Python/Python312", ".venv/Scripts"]
+trusted_paths = []

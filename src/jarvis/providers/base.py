@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import AsyncIterator
+from collections.abc import AsyncIterator
 
 from jarvis.config import ProviderConfig
 from jarvis.http import HttpClient, JsonHttpClient
@@ -44,4 +44,3 @@ class LLMProvider(ABC):
             return True, f"online; modelo {self.config.model} disponível"
         sample = ", ".join(models[:5]) or "nenhum modelo listado"
         return False, f"online, mas o modelo {self.config.model} não foi encontrado ({sample})"
-

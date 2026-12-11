@@ -101,9 +101,7 @@ class BuscarNaWeb(Tool):
 
         lines: list[str] = []
         for index, hit in enumerate(hits, 1):
-            lines.append(
-                f"{index}. {hit.title}\n   {hit.url}\n   {hit.snippet[:400]}"
-            )
+            lines.append(f"{index}. {hit.title}\n   {hit.url}\n   {hit.snippet[:400]}")
         return ToolResult(
             ok=True,
             content="\n\n".join(lines)[: ctx.config.max_output_chars],

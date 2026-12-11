@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import json
-from typing import Any, AsyncIterator
+from typing import Any
+from collections.abc import AsyncIterator
 
 from jarvis.errors import ProviderError, ProviderUnavailable
 from jarvis.models import LLMRequest, LLMResponse
@@ -51,9 +52,7 @@ class OpenAICompatibleProvider(LLMProvider):
 
         usage_data = data.get("usage", {})
         usage = {
-            key: int(value)
-            for key, value in usage_data.items()
-            if isinstance(value, (int, float))
+            key: int(value) for key, value in usage_data.items() if isinstance(value, (int, float))
         }
         return LLMResponse(
             provider=self.name,
@@ -87,9 +86,7 @@ class OpenAICompatibleProvider(LLMProvider):
                 continue
             error = event.get("error")
             if isinstance(error, dict):
-                raise ProviderError(
-                    f"{self.name}: {error.get('message', 'erro no streaming')}"
-                )
+                raise ProviderError(f"{self.name}: {error.get('message', 'erro no streaming')}")
             for choice in event.get("choices", []):
                 delta = choice.get("delta") or {}
                 text = delta.get("content")

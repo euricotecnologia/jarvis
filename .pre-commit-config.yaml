@@ -1,0 +1,52 @@
+# Pre-commit hooks for JARVIS
+# Executar: pre-commit install && pre-commit run --all-files
+
+repos:
+  # Ruff - linting + formatting (substitui flake8, isort, pyupgrade)
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.3
+    hooks:
+      - id: ruff
+      - id: ruff-format
+
+  # MyPy - type checking (disabled in pre-commit, runs in CI)
+  # - repo: https://github.com/pre-commit/mirrors-mypy
+  #   rev: v2.4.1
+  #   hooks:
+  #     - id: mypy
+  #       additional_dependencies: [
+  #         "PySide6>=6.8",
+  #         "faster-whisper>=1.2",
+  #         "numpy>=1.26",
+  #         "pyttsx3>=2.99",
+  #         "sounddevice>=0.5",
+  #         "keyring>=25",
+  #         "psutil>=5.9",
+  #         "dnspython>=2.6",
+  #         "pillow>=10",
+  #       ]
+  #       args: [--config-file=mypy.ini]
+
+  # Generic hooks para arquivos não-Python
+  - repo: local
+    hooks:
+      # Verificar trailing whitespace em QML
+      - id: qml-trailing-whitespace
+        name: "Remove trailing whitespace from QML"
+        entry: sed -i 's/[[:space:]]*$//'
+        language: system
+        types: [file]
+        files: \.qml$
+        exclude: (.*\.bak$|.*\.safe$|.*v.*-safe.*)
+
+      # Verificar encoding UTF-8
+      - id: check-utf8
+        name: "Check UTF-8 encoding"
+        entry: python -c "import sys; [open(f, 'r', encoding='utf-8').read() for f in sys.argv[1:]]"
+        language: system
+        types: [text]
+        exclude: (.*\.bak$|.*\.safe$|.*v.*-safe.*|.*\.db$|.*\.onnx$)
+
+# Configurações globais
+default_stages: [pre-commit]
+fail_fast: false

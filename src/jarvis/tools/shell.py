@@ -1,13 +1,11 @@
 from __future__ import annotations
-
 import asyncio
 import re
 import subprocess
 import sys
-from typing import Any
-
 from jarvis.tools.base import Risk, Tool, ToolResult
 from jarvis.tools.context import ToolContext
+from typing import Any
 
 # Padroes que quase sempre destroem ou vazam algo: exigem confirmação mesmo
 # com a política "confirmar so o irreversivel".

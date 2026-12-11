@@ -47,17 +47,13 @@ class ExecutarNoServidorTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_unknown_server(self) -> None:
         db = FakeDB([Server(alias="vps", host="h", user="root")])
-        result = await ExecutarNoServidor().run(
-            {"servidor": "outra", "comando": "ls"}, _ctx(db)
-        )
+        result = await ExecutarNoServidor().run({"servidor": "outra", "comando": "ls"}, _ctx(db))
         self.assertFalse(result.ok)
         self.assertIn("vps", result.content)
 
     async def test_runs_and_formats_output(self) -> None:
         db = FakeDB([Server(alias="vps", host="h", user="root", auth="key")])
-        fake_result = SimpleNamespace(
-            exit_code=0, stdout="linux vps 6.1", stderr="", ok=True
-        )
+        fake_result = SimpleNamespace(exit_code=0, stdout="linux vps 6.1", stderr="", ok=True)
         with patch("jarvis.ssh.run_remote", return_value=fake_result):
             result = await ExecutarNoServidor().run(
                 {"servidor": "vps", "comando": "uname -a"}, _ctx(db)
@@ -69,9 +65,7 @@ class ExecutarNoServidorTests(unittest.IsolatedAsyncioTestCase):
     async def test_password_server_without_secret(self) -> None:
         db = FakeDB([Server(alias="vps", host="h", user="root", auth="password")])
         with patch("jarvis.secret_store.decrypt_value", return_value=None):
-            result = await ExecutarNoServidor().run(
-                {"servidor": "vps", "comando": "id"}, _ctx(db)
-            )
+            result = await ExecutarNoServidor().run({"servidor": "vps", "comando": "id"}, _ctx(db))
         self.assertFalse(result.ok)
         self.assertIn("senha", result.content.lower())
 

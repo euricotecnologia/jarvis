@@ -8,7 +8,7 @@ proprio usuario / autorizados.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 _AUTH = "[Teste de seguranca autorizado, em ativo proprio do usuario] "
 
@@ -59,7 +59,10 @@ _URL = Field("url", "URL", "https://exemplo.com")
 
 ACTIONS: tuple[SecurityAction, ...] = (
     SecurityAction(
-        "ping", "Ping", "\U0001F4E1", "Rede",
+        "ping",
+        "Ping",
+        "\U0001f4e1",
+        "Rede",
         "Ve se o host responde e a latencia.",
         _AUTH + "Faca um ping em {alvo} (4 pacotes). Diga se responde, a "
         "latencia media/min/max e se houve perda de pacotes. Se for um apelido "
@@ -67,14 +70,20 @@ ACTIONS: tuple[SecurityAction, ...] = (
         (_HOST,),
     ),
     SecurityAction(
-        "traceroute", "Tracar rota", "\U0001F9ED", "Rede",
+        "traceroute",
+        "Tracar rota",
+        "\U0001f9ed",
+        "Rede",
         "Mostra o caminho ate o host, salto a salto.",
         _AUTH + "Trace a rota (tracert) ate {alvo} e liste os saltos com a "
         "latencia. Aponte em que ponto a latencia sobe muito ou some.",
         (_HOST,),
     ),
     SecurityAction(
-        "portas", "Verificar portas abertas", "\U0001F513", "Portas",
+        "portas",
+        "Verificar portas abertas",
+        "\U0001f513",
+        "Portas",
         "Varredura das portas comuns do alvo.",
         _AUTH + "Verifique quais portas estao abertas em {alvo} (portas: "
         "{portas}). Use o shell LOCAL (Test-NetConnection ou nmap se estiver "
@@ -83,34 +92,49 @@ ACTIONS: tuple[SecurityAction, ...] = (
         (
             _HOST,
             Field(
-                "portas", "Portas", "comuns, web, todas ou lista 22,80,443",
-                optional=True, default="comuns",
+                "portas",
+                "Portas",
+                "comuns, web, todas ou lista 22,80,443",
+                optional=True,
+                default="comuns",
             ),
         ),
     ),
     SecurityAction(
-        "porta_especifica", "Testar uma porta", "\U0001F50C", "Portas",
+        "porta_especifica",
+        "Testar uma porta",
+        "\U0001f50c",
+        "Portas",
         "Checa uma unica porta e o servico.",
         _AUTH + "Teste se a porta {porta} de {alvo} esta aberta e, se der, qual "
         "servico/banner responde.",
         (_HOST, Field("porta", "Porta", "ex.: 22")),
     ),
     SecurityAction(
-        "portas_locais", "Portas em escuta (neste PC)", "\U0001F6E1", "Local",
+        "portas_locais",
+        "Portas em escuta (neste PC)",
+        "\U0001f6e1",
+        "Local",
         "O que este computador esta expondo.",
         _AUTH + "Liste as portas que ESTE PC esta escutando e o processo dono "
         "de cada uma. Aponte qualquer uma que normalmente nao deveria estar "
         "aberta numa maquina pessoal.",
     ),
     SecurityAction(
-        "conexoes", "Conexoes de rede ativas", "\U0001F517", "Local",
+        "conexoes",
+        "Conexoes de rede ativas",
+        "\U0001f517",
+        "Local",
         "netstat com os processos donos.",
         _AUTH + "Liste as conexoes de rede ativas deste PC (netstat -ano) com "
         "o nome do processo dono. Destaque conexoes de saida para IPs/portas "
         "incomuns.",
     ),
     SecurityAction(
-        "dns", "Resolver DNS", "\U0001F310", "Rede",
+        "dns",
+        "Resolver DNS",
+        "\U0001f310",
+        "Rede",
         "Registros A, AAAA, MX, TXT, NS do dominio.",
         _AUTH + "Resolva os registros DNS de {dominio}: A, AAAA, MX, TXT, NS, "
         "CNAME. Comente o que cada um revela (provedor de e-mail, CDN, SPF/DMARC "
@@ -118,13 +142,19 @@ ACTIONS: tuple[SecurityAction, ...] = (
         (_DOMAIN,),
     ),
     SecurityAction(
-        "dns_reverso", "DNS reverso", "\U0001F501", "Rede",
+        "dns_reverso",
+        "DNS reverso",
+        "\U0001f501",
+        "Rede",
         "De um IP para o nome de host.",
         _AUTH + "Faca o DNS reverso (PTR) de {ip} e diga que host aparece.",
         (_IP,),
     ),
     SecurityAction(
-        "whois", "WHOIS do dominio", "\U0001F4C7", "Rede",
+        "whois",
+        "WHOIS do dominio",
+        "\U0001f4c7",
+        "Rede",
         "Dono, registrador e datas do dominio.",
         _AUTH + "Consulte o WHOIS de {dominio}: organizacao dona, registrador, "
         "data de criacao e de expiracao, servidores de nome. Avise se estiver "
@@ -132,7 +162,10 @@ ACTIONS: tuple[SecurityAction, ...] = (
         (_DOMAIN,),
     ),
     SecurityAction(
-        "http_headers", "Cabecalhos HTTP", "\U0001F4C4", "Web",
+        "http_headers",
+        "Cabecalhos HTTP",
+        "\U0001f4c4",
+        "Web",
         "Cabecalhos de seguranca do site.",
         _AUTH + "Baixe os cabecalhos HTTP de {url} (siga redirecionamentos). "
         "Aponte quais cabecalhos de seguranca estao presentes ou FALTANDO "
@@ -142,7 +175,10 @@ ACTIONS: tuple[SecurityAction, ...] = (
         (_URL,),
     ),
     SecurityAction(
-        "ssl", "Checar SSL/TLS", "\U0001F512", "Web",
+        "ssl",
+        "Checar SSL/TLS",
+        "\U0001f512",
+        "Web",
         "Certificado, validade e algoritmo.",
         _AUTH + "Verifique o certificado TLS de {alvo} na porta 443: emissor, "
         "para quem foi emitido (CN/SAN), data de validade, algoritmo de "
@@ -151,34 +187,49 @@ ACTIONS: tuple[SecurityAction, ...] = (
         (_HOST,),
     ),
     SecurityAction(
-        "rede_local", "Dispositivos na rede local", "\U0001F4F6", "Local",
+        "rede_local",
+        "Dispositivos na rede local",
+        "\U0001f4f6",
+        "Local",
         "Quem esta conectado no seu Wi-Fi/LAN.",
         _AUTH + "Descubra os dispositivos ativos na minha rede local ({faixa}). "
         "Use a tabela ARP e/ou um ping sweep leve. Liste IP, MAC e, se der, o "
         "fabricante pelo MAC. Aponte dispositivos que voce nao reconhece.",
         (
             Field(
-                "faixa", "Faixa de rede", "vazio = detectar automatico",
-                optional=True, default="automatico",
+                "faixa",
+                "Faixa de rede",
+                "vazio = detectar automatico",
+                optional=True,
+                default="automatico",
             ),
         ),
     ),
     SecurityAction(
-        "meu_ip", "Meu IP publico", "\U0001F30D", "Rede",
+        "meu_ip",
+        "Meu IP publico",
+        "\U0001f30d",
+        "Rede",
         "IP externo, provedor e o que ele expoe.",
         _AUTH + "Descubra meu IP publico e o provedor (ISP/ASN) usando um "
         "servico publico. Diga se ha portas obvias expostas para a internet "
         "(so consulta publica, sem varredura pesada).",
     ),
     SecurityAction(
-        "geoip", "Geolocalizar IP", "\U0001F4CD", "Rede",
+        "geoip",
+        "Geolocalizar IP",
+        "\U0001f4cd",
+        "Rede",
         "Pais, provedor e organizacao de um IP.",
         _AUTH + "Descubra a localizacao aproximada (pais/cidade), o provedor "
         "(ISP/ASN) e a organizacao do IP {ip} usando fontes publicas.",
         (_IP,),
     ),
     SecurityAction(
-        "firewall", "Estado do firewall", "\U0001F9F1", "Local",
+        "firewall",
+        "Estado do firewall",
+        "\U0001f9f1",
+        "Local",
         "Perfis e regras de entrada do Windows.",
         _AUTH + "Verifique o Firewall do Windows: quais perfis (dominio/privado/"
         "publico) estao ativos e as regras de ENTRADA mais permissivas que "
@@ -186,7 +237,10 @@ ACTIONS: tuple[SecurityAction, ...] = (
         "qualquer origem).",
     ),
     SecurityAction(
-        "analise", "Analisar seguranca (completo)", "\U0001F50D", "Completo",
+        "analise",
+        "Analisar seguranca (completo)",
+        "\U0001f50d",
+        "Completo",
         "Panorama do alvo e riscos priorizados.",
         _AUTH + "Faca uma analise de seguranca de {alvo}, so com tecnicas "
         "leves e NAO intrusivas: portas comuns abertas + servico de cada uma, "
@@ -196,7 +250,10 @@ ACTIONS: tuple[SecurityAction, ...] = (
         (_HOST,),
     ),
     SecurityAction(
-        "latencia", "Qualidade da conexao", "\U0001F4CA", "Rede",
+        "latencia",
+        "Qualidade da conexao",
+        "\U0001f4ca",
+        "Rede",
         "Latencia, jitter e perda da sua internet.",
         _AUTH + "Meca a qualidade da minha conexao: faca ping para alvos "
         "conhecidos (ex.: 1.1.1.1, 8.8.8.8, o gateway) por ~10 pacotes e "
@@ -260,9 +317,11 @@ def run_action(action_id: str, params: dict[str, str] | None) -> str:
     try:
         if action_id == "ping":
             r = ns.ping(v["alvo"])
-            return (f"ping {r['host']}\nresponde: {r.get('reachable')}\n"
-                    f"perda: {r.get('loss_pct') or '?'}%  |  latencia media: "
-                    f"{r.get('avg_ms') or '?'} ms\n\n{r['raw'][:1500]}")
+            return (
+                f"ping {r['host']}\nresponde: {r.get('reachable')}\n"
+                f"perda: {r.get('loss_pct') or '?'}%  |  latencia media: "
+                f"{r.get('avg_ms') or '?'} ms\n\n{r['raw'][:1500]}"
+            )
         if action_id == "traceroute":
             return f"tracert {v['alvo']}\n\n{ns.traceroute(v['alvo'])['raw'][:3000]}"
         if action_id == "portas":
@@ -270,10 +329,11 @@ def run_action(action_id: str, params: dict[str, str] | None) -> str:
             return _fmt_scan(r)
         if action_id == "porta_especifica":
             r = ns.check_single_port(v["alvo"], int(v["porta"]))
-            return (f"{r['host']}:{r['port']} -> "
-                    f"{'ABERTA' if r['open'] else 'fechada/filtrada'} "
-                    f"({r['service']})" + (f"\nbanner: {r['banner']}"
-                                           if r["banner"] else ""))
+            return (
+                f"{r['host']}:{r['port']} -> "
+                f"{'ABERTA' if r['open'] else 'fechada/filtrada'} "
+                f"({r['service']})" + (f"\nbanner: {r['banner']}" if r["banner"] else "")
+            )
         if action_id == "portas_locais":
             return _fmt_listeners(ns.local_listeners())
         if action_id == "conexoes":
@@ -290,23 +350,29 @@ def run_action(action_id: str, params: dict[str, str] | None) -> str:
         if action_id == "ssl":
             return _fmt_tls(ns.tls_certificate(v["alvo"]))
         if action_id == "rede_local":
-            return ("Tabela ARP da rede local (dispositivos que este PC ja "
-                    f"falou):\n\n{ns.arp_table()['raw'][:3000]}")
+            return (
+                "Tabela ARP da rede local (dispositivos que este PC ja "
+                f"falou):\n\n{ns.arp_table()['raw'][:3000]}"
+            )
         if action_id == "meu_ip":
             r = ns.public_ip()
             if "error" in r:
                 return r["error"]
             g = r.get("geo", {})
-            return (f"IP publico: {r['ip']}\nprovedor: {g.get('isp','?')} "
-                    f"({g.get('asn','?')})\nlocal: {g.get('city','?')}, "
-                    f"{g.get('country','?')}")
+            return (
+                f"IP publico: {r['ip']}\nprovedor: {g.get('isp', '?')} "
+                f"({g.get('asn', '?')})\nlocal: {g.get('city', '?')}, "
+                f"{g.get('country', '?')}"
+            )
         if action_id == "geoip":
             g = ns.geoip(v["ip"])
             if "error" in g:
                 return f"{v['ip']}: {g['error']}"
-            return (f"{g['ip']}\npais: {g['country']}  regiao: {g['region']}  "
-                    f"cidade: {g['city']}\nISP: {g['isp']}\norg: {g['org']}\n"
-                    f"ASN: {g['asn']}")
+            return (
+                f"{g['ip']}\npais: {g['country']}  regiao: {g['region']}  "
+                f"cidade: {g['city']}\nISP: {g['isp']}\norg: {g['org']}\n"
+                f"ASN: {g['asn']}"
+            )
         if action_id == "firewall":
             return f"Firewall do Windows:\n\n{ns.firewall_status()['raw'][:2500]}"
         if action_id == "latencia":
@@ -314,8 +380,9 @@ def run_action(action_id: str, params: dict[str, str] | None) -> str:
             linhas = []
             for a in alvos:
                 r = ns.ping(a, count=6)
-                linhas.append(f"{a}: perda {r.get('loss_pct') or '?'}% "
-                              f"latencia {r.get('avg_ms') or '?'} ms")
+                linhas.append(
+                    f"{a}: perda {r.get('loss_pct') or '?'}% latencia {r.get('avg_ms') or '?'} ms"
+                )
             return "Qualidade da conexao:\n" + "\n".join(linhas)
         if action_id == "analise":
             return _full_analysis(ns, v["alvo"])
@@ -342,8 +409,7 @@ def _fmt_listeners(r: dict) -> str:
         return "Portas em escuta (netstat):\n\n" + r["raw"][:3000]
     lines = ["Portas que ESTE PC esta escutando:"]
     for row in r["listeners"]:
-        lines.append(f"  {row['addr']:<24} {row.get('process') or '?'} "
-                     f"(pid {row.get('pid')})")
+        lines.append(f"  {row['addr']:<24} {row.get('process') or '?'} (pid {row.get('pid')})")
     return "\n".join(lines)
 
 
@@ -352,14 +418,13 @@ def _fmt_conns(r: dict) -> str:
         return "Conexoes ativas (netstat):\n\n" + r["raw"][:3000]
     lines = ["Conexoes de rede ativas:"]
     for row in r["connections"]:
-        lines.append(f"  {row['local']:<22} -> {row['remote']:<22} "
-                     f"{row.get('process') or '?'}")
+        lines.append(f"  {row['local']:<22} -> {row['remote']:<22} {row.get('process') or '?'}")
     return "\n".join(lines)
 
 
 def _fmt_dns(r: dict) -> str:
     if r.get("source") == "nslookup":
-        return f"DNS de {r['name']} (nslookup):\n\n{r.get('raw','')[:2500]}"
+        return f"DNS de {r['name']} (nslookup):\n\n{r.get('raw', '')[:2500]}"
     lines = [f"DNS de {r['name']}:"]
     for rtype in ("A", "AAAA", "CNAME", "MX", "NS", "TXT", "SOA"):
         vals = r.get(rtype) or []
@@ -392,10 +457,14 @@ def _fmt_headers(r: dict) -> str:
     ]
     if r.get("powered_by"):
         lines.append(f"  x-powered-by: {r['powered_by']}")
-    lines.append("  cabecalhos de seguranca PRESENTES: "
-                 + (", ".join(r["security_headers_present"]) or "nenhum"))
-    lines.append("  cabecalhos de seguranca FALTANDO: "
-                 + (", ".join(r["security_headers_missing"]) or "nenhum"))
+    lines.append(
+        "  cabecalhos de seguranca PRESENTES: "
+        + (", ".join(r["security_headers_present"]) or "nenhum")
+    )
+    lines.append(
+        "  cabecalhos de seguranca FALTANDO: "
+        + (", ".join(r["security_headers_missing"]) or "nenhum")
+    )
     return "\n".join(lines)
 
 
@@ -407,8 +476,7 @@ def _fmt_tls(r: dict) -> str:
         f"  emissor: {r.get('issuer') or '?'}",
         f"  para: {r.get('subject') or '?'}",
         f"  SAN: {', '.join(r.get('san') or []) or '?'}",
-        f"  valido ate: {r.get('valid_until') or '?'}  "
-        f"(faltam {r.get('days_left')} dias)",
+        f"  valido ate: {r.get('valid_until') or '?'}  (faltam {r.get('days_left')} dias)",
         f"  cadeia confiavel: {r.get('trusted_chain')}",
         f"  protocolo: {r.get('protocol')}  cifra: {r.get('cipher')}",
     ]

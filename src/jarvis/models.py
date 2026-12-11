@@ -18,7 +18,7 @@ class Message:
     role: Role
     content: str = ""
     # Preenchido em mensagens `assistant` que chamaram ferramentas.
-    tool_calls: tuple["ToolCall", ...] = ()
+    tool_calls: tuple[ToolCall, ...] = ()
     # Preenchidos em mensagens `tool` (resultado de uma ferramenta).
     tool_call_id: str | None = None
     name: str | None = None
@@ -121,4 +121,3 @@ class LLMResponse:
 class AssistantReply:
     conversation_id: int
     response: LLMResponse
-

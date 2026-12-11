@@ -34,9 +34,7 @@ class SecretStoreTests(unittest.TestCase):
             self.assertTrue(secret_configured(database, "GEMINI_API_KEY"))
 
             os.environ.pop("GEMINI_API_KEY", None)
-            self.assertTrue(
-                restore_secret_to_environment(database, "GEMINI_API_KEY")
-            )
+            self.assertTrue(restore_secret_to_environment(database, "GEMINI_API_KEY"))
             self.assertEqual(os.environ["GEMINI_API_KEY"], "segredo-abc")
 
             delete_secret(database, "GEMINI_API_KEY")
@@ -49,9 +47,7 @@ class SecretStoreTests(unittest.TestCase):
             database = self._fresh_db(directory)
             os.environ.pop("ANTHROPIC_API_KEY", None)
             self.assertFalse(secret_configured(database, "ANTHROPIC_API_KEY"))
-            self.assertFalse(
-                restore_secret_to_environment(database, "ANTHROPIC_API_KEY")
-            )
+            self.assertFalse(restore_secret_to_environment(database, "ANTHROPIC_API_KEY"))
 
     @patch(
         "jarvis.secret_store._read_legacy_keyring",
@@ -61,9 +57,7 @@ class SecretStoreTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as directory:
             database = self._fresh_db(directory)
             os.environ.pop("OPENAI_API_KEY", None)
-            self.assertTrue(
-                restore_secret_to_environment(database, "OPENAI_API_KEY")
-            )
+            self.assertTrue(restore_secret_to_environment(database, "OPENAI_API_KEY"))
             self.assertEqual(os.environ["OPENAI_API_KEY"], "chave-antiga-do-windows")
             self.assertTrue(secret_configured(database, "OPENAI_API_KEY"))
             delete_secret(database, "OPENAI_API_KEY")

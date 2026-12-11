@@ -8,21 +8,22 @@ chave, ssh-agent ou senha (via SSH_ASKPASS, sem gravar a senha em arquivo).
 """
 
 from __future__ import annotations
-
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
 from dataclasses import dataclass
-from pathlib import Path
-
 from jarvis.errors import JarvisError
 from jarvis.models import Server
+from pathlib import Path
 
 # copia embutida: <raiz-do-projeto>/tools/ssh/ssh.exe
-_VENDORED_SSH = Path(__file__).resolve().parents[2] / "tools" / "ssh" / (
-    "ssh.exe" if sys.platform == "win32" else "ssh"
+_VENDORED_SSH = (
+    Path(__file__).resolve().parents[2]
+    / "tools"
+    / "ssh"
+    / ("ssh.exe" if sys.platform == "win32" else "ssh")
 )
 _SYSTEM_CANDIDATES = (
     r"C:\Windows\System32\OpenSSH\ssh.exe",
@@ -83,13 +84,17 @@ def _no_window() -> int:
 def _base_argv(server: Server, *, connect_timeout: int = 12) -> list[str]:
     argv = [
         _ssh_executable(),
-        "-p", str(server.port or 22),
-        "-o", f"ConnectTimeout={connect_timeout}",
-        "-o", "StrictHostKeyChecking=accept-new",
-        "-o", "NumberOfPasswordPrompts=1",
-        "-o", "PreferredAuthentications="
-        + ("password,keyboard-interactive" if server.auth == "password"
-           else "publickey"),
+        "-p",
+        str(server.port or 22),
+        "-o",
+        f"ConnectTimeout={connect_timeout}",
+        "-o",
+        "StrictHostKeyChecking=accept-new",
+        "-o",
+        "NumberOfPasswordPrompts=1",
+        "-o",
+        "PreferredAuthentications="
+        + ("password,keyboard-interactive" if server.auth == "password" else "publickey"),
     ]
     if server.auth != "password":
         argv += ["-o", "BatchMode=yes"]
@@ -106,13 +111,11 @@ def _write_askpass(python_exe: str) -> str:
 
     A senha NUNCA entra no arquivo -- so no ambiente do processo filho.
     """
-    handle = tempfile.NamedTemporaryFile(
-        "w", suffix=".cmd", delete=False, encoding="ascii"
-    )
+    handle = tempfile.NamedTemporaryFile("w", suffix=".cmd", delete=False, encoding="ascii")
     handle.write("@echo off\r\n")
     handle.write(
         f'"{python_exe}" -c '
-        '"import os,sys;sys.stdout.write(os.environ.get(\'JARVIS_SSH_PW\',\'\'))"\r\n'
+        "\"import os,sys;sys.stdout.write(os.environ.get('JARVIS_SSH_PW',''))\"\r\n"
     )
     handle.close()
     return handle.name
@@ -157,9 +160,7 @@ def run_remote(
                 stdin=subprocess.DEVNULL,
             )
         except subprocess.TimeoutExpired as exc:
-            raise SSHError(
-                f"o comando remoto passou de {timeout:.0f}s e foi encerrado"
-            ) from exc
+            raise SSHError(f"o comando remoto passou de {timeout:.0f}s e foi encerrado") from exc
         except OSError as exc:
             raise SSHError(f"não consegui executar o ssh: {exc}") from exc
     finally:

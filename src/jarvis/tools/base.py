@@ -26,7 +26,7 @@ class ToolResult:
     display: str = ""  # resumo curto para a interface
 
     @classmethod
-    def failure(cls, message: str) -> "ToolResult":
+    def failure(cls, message: str) -> ToolResult:
         return cls(ok=False, content=message, display=message)
 
 
@@ -48,7 +48,7 @@ class Tool:
             name=self.name, description=self.description, parameters=self.parameters
         )
 
-    async def run(self, args: dict[str, Any], ctx: "ToolContext") -> ToolResult:
+    async def run(self, args: dict[str, Any], ctx: ToolContext) -> ToolResult:
         """Executa a ferramenta, transformando erros previsiveis em falha limpa."""
         try:
             return await self.execute(args, ctx)
@@ -57,10 +57,10 @@ class Tool:
         except OSError as exc:
             return ToolResult.failure(f"Erro de sistema: {exc}")
 
-    async def execute(self, args: dict[str, Any], ctx: "ToolContext") -> ToolResult:
+    async def execute(self, args: dict[str, Any], ctx: ToolContext) -> ToolResult:
         raise NotImplementedError
 
-    def is_destructive(self, args: dict[str, Any], ctx: "ToolContext") -> bool:
+    def is_destructive(self, args: dict[str, Any], ctx: ToolContext) -> bool:
         """A política so confirma o irreversivel; ferramentas de escrita que
         podem sobrescrever algo existente respondem True aqui nesse caso."""
         return self.risk is Risk.IRREVERSIBLE

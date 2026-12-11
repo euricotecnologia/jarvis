@@ -48,9 +48,7 @@ class HelperTests(unittest.TestCase):
         self.assertIn("em 30 min", describe_when(appt, now))
 
     def test_reminder_due(self) -> None:
-        appt = Appointment(
-            title="x", start_at="2026-08-31T15:00", reminder_minutes=15
-        )
+        appt = Appointment(title="x", start_at="2026-08-31T15:00", reminder_minutes=15)
         self.assertFalse(reminder_due(appt, datetime(2026, 8, 31, 14, 30)))
         self.assertTrue(reminder_due(appt, datetime(2026, 8, 31, 14, 46)))
         done = Appointment(
@@ -60,9 +58,7 @@ class HelperTests(unittest.TestCase):
             reminded_at="2026-08-31T14:46:00",
         )
         self.assertFalse(reminder_due(done, datetime(2026, 8, 31, 14, 50)))
-        never = Appointment(
-            title="x", start_at="2026-08-31T15:00", reminder_minutes=-1
-        )
+        never = Appointment(title="x", start_at="2026-08-31T15:00", reminder_minutes=-1)
         self.assertFalse(reminder_due(never, datetime(2026, 8, 31, 14, 59)))
 
     def test_birthday(self) -> None:
@@ -70,12 +66,8 @@ class HelperTests(unittest.TestCase):
         self.assertEqual(parse_birthday("1990-03-14"), (3, 14, 1990))
         self.assertIsNone(parse_birthday("nope"))
         self.assertTrue(birthday_on("03-14", date(2027, 3, 14)))
-        self.assertEqual(
-            birthday_label("08-31", date(2026, 8, 31)), "Aniversário hoje"
-        )
-        self.assertIn(
-            "faz 36", birthday_label("1990-09-02", date(2026, 8, 31)) or ""
-        )
+        self.assertEqual(birthday_label("08-31", date(2026, 8, 31)), "Aniversário hoje")
+        self.assertIn("faz 36", birthday_label("1990-09-02", date(2026, 8, 31)) or "")
 
     def test_format_agenda_empty(self) -> None:
         self.assertIn("Nenhum", format_agenda([], {}, datetime.now()))
@@ -100,9 +92,7 @@ class AgendaToolTests(unittest.TestCase):
             self.assertTrue(result.ok)
             self.assertEqual(len(db.list_appointments()), 1)
 
-            query = asyncio.run(
-                ConsultarAgenda().execute({"periodo": "semana"}, ctx)
-            )
+            query = asyncio.run(ConsultarAgenda().execute({"periodo": "semana"}, ctx))
             self.assertIn("Dentista", query.content)
 
     def test_save_contact(self) -> None:

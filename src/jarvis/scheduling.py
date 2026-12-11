@@ -69,9 +69,7 @@ def is_due(schedule: Schedule, now: datetime) -> bool:
     elif schedule.kind != "daily":
         return False
 
-    target_today = now.replace(
-        hour=moment.hour, minute=moment.minute, second=0, microsecond=0
-    )
+    target_today = now.replace(hour=moment.hour, minute=moment.minute, second=0, microsecond=0)
     if now < target_today:
         return False
     if last_run is not None and last_run >= target_today:
@@ -95,9 +93,7 @@ def next_occurrence(schedule: Schedule, now: datetime) -> datetime | None:
     moment = parse_time_of_day(schedule.time_of_day)
     if moment is None:
         return None
-    candidate = now.replace(
-        hour=moment.hour, minute=moment.minute, second=0, microsecond=0
-    )
+    candidate = now.replace(hour=moment.hour, minute=moment.minute, second=0, microsecond=0)
     if schedule.kind == "daily":
         if candidate <= now:
             candidate += timedelta(days=1)

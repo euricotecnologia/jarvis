@@ -11,7 +11,8 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
+from collections.abc import Callable
 
 logger = logging.getLogger(__name__)
 
@@ -92,7 +93,9 @@ class WhatsAppManager:
                 target=self._monitor_loop, daemon=True, name="WhatsAppBridgeMonitor"
             )
             self._monitor_thread.start()
-            logger.info("WhatsApp Bridge iniciada na porta %d (PID: %d)", self.port, self._process.pid)
+            logger.info(
+                "WhatsApp Bridge iniciada na porta %d (PID: %d)", self.port, self._process.pid
+            )
             return True
         except Exception as exc:
             logger.exception("Falha ao iniciar WhatsApp Bridge: %s", exc)
@@ -120,7 +123,11 @@ class WhatsAppManager:
         }
 
     def _http_request(
-        self, endpoint: str, method: str = "GET", data: dict[str, Any] | None = None, timeout: float = 4.0
+        self,
+        endpoint: str,
+        method: str = "GET",
+        data: dict[str, Any] | None = None,
+        timeout: float = 4.0,
     ) -> dict[str, Any]:
         url = f"{self.base_url}{endpoint}"
         body_bytes = json.dumps(data).encode("utf-8") if data is not None else None
@@ -160,7 +167,9 @@ class WhatsAppManager:
     def send_message(self, to: str, text: str) -> dict[str, Any]:
         """Envia mensagem para número de WhatsApp."""
         try:
-            return self._http_request("/send", method="POST", data={"to": to, "text": text}, timeout=10.0)
+            return self._http_request(
+                "/send", method="POST", data={"to": to, "text": text}, timeout=10.0
+            )
         except urllib.error.HTTPError as err:
             try:
                 err_body = err.read().decode("utf-8")
@@ -190,7 +199,9 @@ class WhatsAppManager:
                     break
 
                 status = self.get_status()
-                state_signature = f"{status.get('status')}:{bool(status.get('qrCode'))}:{status.get('user')}"
+                state_signature = (
+                    f"{status.get('status')}:{bool(status.get('qrCode'))}:{status.get('user')}"
+                )
                 if state_signature != last_notified_state:
                     last_notified_state = state_signature
                     if self.on_status_changed:

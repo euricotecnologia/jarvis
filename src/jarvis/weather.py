@@ -77,9 +77,7 @@ class WeatherReport:
 
 def _get_json(url: str, params: dict[str, Any]) -> Any:
     query = urllib.parse.urlencode(params)
-    request = urllib.request.Request(
-        f"{url}?{query}", headers={"User-Agent": "JarvisPessoal/1.0"}
-    )
+    request = urllib.request.Request(f"{url}?{query}", headers={"User-Agent": "JarvisPessoal/1.0"})
     with urllib.request.urlopen(request, timeout=_TIMEOUT) as response:
         return json.loads(response.read().decode("utf-8"))
 
@@ -132,9 +130,7 @@ def _fetch(city: str) -> WeatherReport:
     is_day = bool(current.get("is_day", 1))
     description, icon = describe_code(current.get("weather_code", 3), is_day)
     region = " / ".join(
-        piece
-        for piece in (place.get("admin1"), place.get("country_code"))
-        if piece
+        piece for piece in (place.get("admin1"), place.get("country_code")) if piece
     )
     return WeatherReport(
         city=place.get("name", name),

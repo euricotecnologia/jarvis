@@ -32,7 +32,7 @@ class VoiceTests(unittest.TestCase):
 
     def test_speech_text_drops_urls_and_dangling_link_phrases(self) -> None:
         spoken = prepare_speech_text(
-            'Pronto, abri a pesquisa da Sofia no YouTube. Aqui esta o link: '
+            "Pronto, abri a pesquisa da Sofia no YouTube. Aqui esta o link: "
             "[https://www.youtube.com/results?search_query=Sofia]"
             "(https://www.youtube.com/results?search_query=Sofia)",
             800,
@@ -94,9 +94,7 @@ class VoiceTests(unittest.TestCase):
             tts_voice="Kore",
         )
         service = VoiceService(voice)
-        body = json.dumps(
-            {"output_audio": {"data": "AAA=", "sample_rate": 24000}}
-        ).encode("utf-8")
+        body = json.dumps({"output_audio": {"data": "AAA=", "sample_rate": 24000}}).encode("utf-8")
 
         class Response:
             def __enter__(self):
@@ -145,7 +143,10 @@ class VoiceTests(unittest.TestCase):
             attempts.append(1)
             if len(attempts) == 1:
                 raise urllib.error.HTTPError(
-                    request.full_url, 503, "overloaded", {},
+                    request.full_url,
+                    503,
+                    "overloaded",
+                    {},
                     io.BytesIO(b'{"error":{"status":"UNAVAILABLE"}}'),
                 )
             return Response()
@@ -162,9 +163,7 @@ class VoiceTests(unittest.TestCase):
         play.assert_called_once()
 
     def test_gemini_audio_reads_output_audio_and_steps(self) -> None:
-        pcm, rate = extract_gemini_audio(
-            {"output_audio": {"data": "AAA=", "sample_rate": 22050}}
-        )
+        pcm, rate = extract_gemini_audio({"output_audio": {"data": "AAA=", "sample_rate": 22050}})
         self.assertEqual((pcm, rate), (b"\x00\x00", 22050))
 
         pcm, rate = extract_gemini_audio(
@@ -206,8 +205,7 @@ class VoiceTests(unittest.TestCase):
 
     def test_gemini_failed_interaction_status_raises(self) -> None:
         lines = [
-            b'data: {"event_type":"interaction.completed",'
-            b'"interaction":{"status":"failed"}}\n',
+            b'data: {"event_type":"interaction.completed","interaction":{"status":"failed"}}\n',
             b"\n",
         ]
         with self.assertRaises(VoiceError):
@@ -240,9 +238,7 @@ class VoiceTests(unittest.TestCase):
     def test_kokoro_engine_routes_to_speak_kokoro(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             config = load_config(Path(directory) / "missing.toml")
-        service = VoiceService(
-            replace(config.voice, tts_engine="kokoro", tts_voice="pf_dora")
-        )
+        service = VoiceService(replace(config.voice, tts_engine="kokoro", tts_voice="pf_dora"))
         with (
             patch.object(service, "assert_available"),
             patch.object(service, "_speak_kokoro") as kokoro,
@@ -277,9 +273,7 @@ class VoiceTests(unittest.TestCase):
             patch.dict("os.environ", {"OPENAI_API_KEY": "sk-test"}),
             patch("urllib.request.urlopen", return_value=Response()) as urlopen,
         ):
-            text = service._transcribe_openai(
-                np.zeros(16000, dtype="float32")
-            )
+            text = service._transcribe_openai(np.zeros(16000, dtype="float32"))
 
         self.assertEqual(text, "Bom dia, Jarvis.")
         request = urlopen.call_args.args[0]
@@ -291,17 +285,11 @@ class VoiceTests(unittest.TestCase):
     def test_transcribe_falls_back_to_local_when_openai_fails(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             config = load_config(Path(directory) / "missing.toml")
-        service = VoiceService(
-            replace(config.voice, transcription_engine="openai")
-        )
+        service = VoiceService(replace(config.voice, transcription_engine="openai"))
         with (
             patch.object(service, "assert_available"),
-            patch.object(
-                service, "_transcribe_openai", side_effect=VoiceError("sem chave")
-            ),
-            patch.object(
-                service, "_transcribe_local", return_value="texto local"
-            ) as local,
+            patch.object(service, "_transcribe_openai", side_effect=VoiceError("sem chave")),
+            patch.object(service, "_transcribe_local", return_value="texto local") as local,
         ):
             self.assertEqual(service.transcribe(object()), "texto local")
         local.assert_called_once()
@@ -312,9 +300,7 @@ class VoiceTests(unittest.TestCase):
         service = VoiceService(replace(config.voice, tts_engine="kokoro"))
         with (
             patch.object(service, "assert_available"),
-            patch.object(
-                service, "_speak_kokoro", side_effect=VoiceError("modelo ausente")
-            ),
+            patch.object(service, "_speak_kokoro", side_effect=VoiceError("modelo ausente")),
             patch.object(service, "_speak_windows") as local_voice,
         ):
             warning = service.speak("Ola")

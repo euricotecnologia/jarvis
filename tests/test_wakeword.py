@@ -98,24 +98,20 @@ class MatchesWakeWordTests(unittest.TestCase):
             matches_wake_word("acho que jarvis e um bom nome", "jarvis", at_start=True)
         )
         # nome na frente ativa
-        self.assertTrue(
-            matches_wake_word("jarvis abra o youtube", "jarvis", at_start=True)
-        )
-        self.assertTrue(
-            matches_wake_word("ei jarvis, que horas sao", "jarvis", at_start=True)
-        )
+        self.assertTrue(matches_wake_word("jarvis abra o youtube", "jarvis", at_start=True))
+        self.assertTrue(matches_wake_word("ei jarvis, que horas sao", "jarvis", at_start=True))
         # o Whisper as vezes poe um ruido/interjeicao antes do nome -> ainda ativa
-        for heard in ("e o jarvis abre o site", "hmm jarvis liga a luz",
-                      "ah jarvis", "opa jarvis tudo bem"):
+        for heard in (
+            "e o jarvis abre o site",
+            "hmm jarvis liga a luz",
+            "ah jarvis",
+            "opa jarvis tudo bem",
+        ):
             self.assertTrue(matches_wake_word(heard, "jarvis", at_start=True), heard)
         # mas duas palavras REAIS antes do nome nao ativam
-        self.assertFalse(
-            matches_wake_word("meu amigo jarvis chegou", "jarvis", at_start=True)
-        )
+        self.assertFalse(matches_wake_word("meu amigo jarvis chegou", "jarvis", at_start=True))
         # digitado (at_start=False): aceita em qualquer lugar
-        self.assertTrue(
-            matches_wake_word("ontem eu vi o jarvis no cinema", "jarvis")
-        )
+        self.assertTrue(matches_wake_word("ontem eu vi o jarvis no cinema", "jarvis"))
 
     def test_custom_wake_word(self) -> None:
         self.assertTrue(matches_wake_word("ok computador, abra o navegador", "computador"))
@@ -128,9 +124,7 @@ class StripWakePrefixTests(unittest.TestCase):
         from jarvis.wakeword import strip_wake_prefix
 
         self.assertEqual(strip_wake_prefix("jarvis, abra o D:", "jarvis"), "abra o D:")
-        self.assertEqual(
-            strip_wake_prefix("Jarvis abra o youtube", "jarvis"), "abra o youtube"
-        )
+        self.assertEqual(strip_wake_prefix("Jarvis abra o youtube", "jarvis"), "abra o youtube")
         self.assertEqual(strip_wake_prefix("ok jarvis", "jarvis"), "")
         self.assertIsNone(strip_wake_prefix("abra o D:", "jarvis"))
         self.assertIsNone(strip_wake_prefix("abre a janela, jarvis", "jarvis"))

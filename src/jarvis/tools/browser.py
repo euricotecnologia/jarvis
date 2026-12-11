@@ -69,9 +69,7 @@ class AbrirSite(Tool):
     risk = Risk.WRITE
     parameters = {
         "type": "object",
-        "properties": {
-            "endereco": {**_STR, "description": "URL ou nome do site a abrir."}
-        },
+        "properties": {"endereco": {**_STR, "description": "URL ou nome do site a abrir."}},
         "required": ["endereco"],
         "additionalProperties": False,
     }
@@ -84,9 +82,7 @@ class AbrirSite(Tool):
                 f"apelido: {', '.join(sorted(SITE_HOMES))}."
             )
         if not webbrowser.open(url, new=2):
-            return ToolResult.failure(
-                "Não consegui acionar o navegador padrão do sistema."
-            )
+            return ToolResult.failure("Não consegui acionar o navegador padrão do sistema.")
         return ToolResult(
             ok=True,
             content="Site aberto no navegador do usuário.",
@@ -128,9 +124,7 @@ class PesquisarWeb(Tool):
         encoded = urllib.parse.quote_plus(query)
         url = template.replace("{consulta}", encoded)
         if not webbrowser.open(url, new=2):
-            return ToolResult.failure(
-                "Não consegui acionar o navegador padrão do sistema."
-            )
+            return ToolResult.failure("Não consegui acionar o navegador padrão do sistema.")
         return ToolResult(
             ok=True,
             content=f"Pesquisa por '{query}' aberta no {site}.",
@@ -154,9 +148,17 @@ class GerenciarGuiasNavegador(Tool):
             "acao": {
                 "type": "string",
                 "enum": [
-                    "nova_guia", "fechar_guia", "reabrir_guia_fechada",
-                    "proxima_guia", "guia_anterior", "recarregar_pagina",
-                    "voltar_pagina", "avancar_pagina", "zoom_in", "zoom_out", "zoom_reset"
+                    "nova_guia",
+                    "fechar_guia",
+                    "reabrir_guia_fechada",
+                    "proxima_guia",
+                    "guia_anterior",
+                    "recarregar_pagina",
+                    "voltar_pagina",
+                    "avancar_pagina",
+                    "zoom_in",
+                    "zoom_out",
+                    "zoom_reset",
                 ],
                 "description": "Ação a executar nas guias ou página do navegador.",
             },
@@ -192,28 +194,46 @@ class GerenciarGuiasNavegador(Tool):
 
         if acao == "nova_guia":
             press(VK_CONTROL, 0x54)  # Ctrl + T
-            return ToolResult(ok=True, content="Nova guia aberta no navegador.", display="abriu nova guia")
+            return ToolResult(
+                ok=True, content="Nova guia aberta no navegador.", display="abriu nova guia"
+            )
         elif acao == "fechar_guia":
             press(VK_CONTROL, 0x57)  # Ctrl + W
-            return ToolResult(ok=True, content="Guia atual do navegador fechada.", display="fechou guia")
+            return ToolResult(
+                ok=True, content="Guia atual do navegador fechada.", display="fechou guia"
+            )
         elif acao == "reabrir_guia_fechada":
             press(VK_CONTROL, VK_SHIFT, 0x54)  # Ctrl + Shift + T
-            return ToolResult(ok=True, content="Última guia fechada foi reaberta.", display="reabriu guia fechada")
+            return ToolResult(
+                ok=True, content="Última guia fechada foi reaberta.", display="reabriu guia fechada"
+            )
         elif acao == "proxima_guia":
             press(VK_CONTROL, VK_TAB)  # Ctrl + Tab
-            return ToolResult(ok=True, content="Alternado para a próxima guia.", display="próxima guia")
+            return ToolResult(
+                ok=True, content="Alternado para a próxima guia.", display="próxima guia"
+            )
         elif acao == "guia_anterior":
             press(VK_CONTROL, VK_SHIFT, VK_TAB)  # Ctrl + Shift + Tab
-            return ToolResult(ok=True, content="Alternado para a guia anterior.", display="guia anterior")
+            return ToolResult(
+                ok=True, content="Alternado para a guia anterior.", display="guia anterior"
+            )
         elif acao == "recarregar_pagina":
             press(VK_F5)
             return ToolResult(ok=True, content="Página recarregada.", display="recarregou página")
         elif acao == "voltar_pagina":
             press(VK_MENU, VK_LEFT)  # Alt + Left
-            return ToolResult(ok=True, content="Voltou para a página anterior no histórico.", display="voltou página")
+            return ToolResult(
+                ok=True,
+                content="Voltou para a página anterior no histórico.",
+                display="voltou página",
+            )
         elif acao == "avancar_pagina":
             press(VK_MENU, VK_RIGHT)  # Alt + Right
-            return ToolResult(ok=True, content="Avançou para a próxima página no histórico.", display="avançou página")
+            return ToolResult(
+                ok=True,
+                content="Avançou para a próxima página no histórico.",
+                display="avançou página",
+            )
         elif acao == "zoom_in":
             press(VK_CONTROL, 0xBB)  # Ctrl + Plus
             return ToolResult(ok=True, content="Zoom aumentado.", display="zoom in")

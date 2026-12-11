@@ -48,15 +48,11 @@ class RouterTests(unittest.IsolatedAsyncioTestCase):
                 "first": StubProvider(configs["first"], error=ProviderUnavailable("offline")),
                 "second": StubProvider(
                     configs["second"],
-                    response=LLMResponse(
-                        provider="second", model="test", content="funcionou"
-                    ),
+                    response=LLMResponse(provider="second", model="test", content="funcionou"),
                 ),
             }
             router = ModelRouter(config, providers=providers)
-            response = await router.chat(
-                LLMRequest(messages=(Message(role="user", content="oi"),))
-            )
+            response = await router.chat(LLMRequest(messages=(Message(role="user", content="oi"),)))
 
         self.assertEqual(response.provider, "second")
 
@@ -78,9 +74,7 @@ class RouterTests(unittest.IsolatedAsyncioTestCase):
         router = ModelRouter(
             config,
             providers={
-                "first": StubProvider(
-                    provider_config, error=ProviderUnavailable("offline")
-                )
+                "first": StubProvider(provider_config, error=ProviderUnavailable("offline"))
             },
         )
         with self.assertRaises(ProviderUnavailable):
@@ -88,4 +82,3 @@ class RouterTests(unittest.IsolatedAsyncioTestCase):
                 LLMRequest(messages=(Message(role="user", content="oi"),)),
                 provider_name="first",
             )
-

@@ -87,21 +87,29 @@ class MCPManagerTests(unittest.TestCase):
         self.server.write_text(_FAKE_SERVER, encoding="utf-8")
         self.db = Database(Path(self.tmp) / "t.db")
         self.db.initialize()
-        self.db.save_mcp_server({
-            "name": "calc", "command": sys.executable,
-            "args": json.dumps([str(self.server)]), "env_vars": "{}",
-            "enabled": True,
-        })
+        self.db.save_mcp_server(
+            {
+                "name": "calc",
+                "command": sys.executable,
+                "args": json.dumps([str(self.server)]),
+                "env_vars": "{}",
+                "enabled": True,
+            }
+        )
         self.mgr = MCPManager(self.db)
 
     def tearDown(self) -> None:
         self.mgr.shutdown()
 
     def test_probe_ok(self) -> None:
-        res = self.mgr.probe({
-            "name": "calc", "command": sys.executable,
-            "args": json.dumps([str(self.server)]), "env_vars": "{}",
-        })
+        res = self.mgr.probe(
+            {
+                "name": "calc",
+                "command": sys.executable,
+                "args": json.dumps([str(self.server)]),
+                "env_vars": "{}",
+            }
+        )
         self.assertTrue(res["ok"])
         self.assertEqual([t["name"] for t in res["tools"]], ["soma"])
 
@@ -145,9 +153,7 @@ class MCPManagerTests(unittest.TestCase):
             ["mcp_calc_soma"],
         )
         rows = self.db.list_mcp_servers()
-        self.db.save_mcp_server(
-            {**rows[0], "args": json.dumps([str(server2)])}
-        )
+        self.db.save_mcp_server({**rows[0], "args": json.dumps([str(server2)])})
         self.mgr.invalidate()
         self.assertEqual(
             [t.name for t in self.mgr.load_active_mcp_tools(force=True)],

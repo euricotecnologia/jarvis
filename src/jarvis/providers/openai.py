@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import json
-from typing import Any, AsyncIterator
+from typing import Any
+from collections.abc import AsyncIterator
 
 from jarvis.errors import ProviderError, ProviderUnavailable
 from jarvis.models import LLMRequest, LLMResponse, ToolCall
@@ -39,24 +40,18 @@ class OpenAIProvider(LLMProvider):
                 continue
             if message.role == "assistant" and message.tool_calls:
                 if message.content:
-                    input_messages.append(
-                        {"role": "assistant", "content": message.content}
-                    )
+                    input_messages.append({"role": "assistant", "content": message.content})
                 for call in message.tool_calls:
                     input_messages.append(
                         {
                             "type": "function_call",
                             "call_id": call.id,
                             "name": call.name,
-                            "arguments": json.dumps(
-                                call.arguments, ensure_ascii=False
-                            ),
+                            "arguments": json.dumps(call.arguments, ensure_ascii=False),
                         }
                     )
                 continue
-            input_messages.append(
-                {"role": message.role, "content": message.content}
-            )
+            input_messages.append({"role": message.role, "content": message.content})
         payload: dict[str, Any] = {
             "model": self.config.model,
             "input": input_messages,
@@ -144,9 +139,7 @@ class OpenAIProvider(LLMProvider):
             raise ProviderError(f"A OpenAI não concluiu a resposta: {data.get('error')}")
         usage_data = data.get("usage", {})
         usage = {
-            key: int(value)
-            for key, value in usage_data.items()
-            if isinstance(value, (int, float))
+            key: int(value) for key, value in usage_data.items() if isinstance(value, (int, float))
         }
         return LLMResponse(
             provider=self.name,
@@ -165,4 +158,3 @@ class OpenAIProvider(LLMProvider):
             timeout=min(self.config.timeout_seconds, 10),
         )
         return [str(item["id"]) for item in data.get("data", []) if "id" in item]
-

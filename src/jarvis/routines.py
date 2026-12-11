@@ -22,12 +22,8 @@ _TRIGGER = re.compile(
     r"(?:a\s+)?(?:rotina\s+)?(.+?)\s*$",
     re.IGNORECASE,
 )
-_EXPLICIT = re.compile(
-    r"^\s*(?:jarvis[,:\s]+)?rotina\s+(.+?)\s*$", re.IGNORECASE
-)
-_FILLERS = re.compile(
-    r"\b(agora|por favor|pra mim|para mim|pfv|ai|entao|de novo)\b", re.IGNORECASE
-)
+_EXPLICIT = re.compile(r"^\s*(?:jarvis[,:\s]+)?rotina\s+(.+?)\s*$", re.IGNORECASE)
+_FILLERS = re.compile(r"\b(agora|por favor|pra mim|para mim|pfv|ai|entao|de novo)\b", re.IGNORECASE)
 
 
 def _normalize(text: str) -> str:

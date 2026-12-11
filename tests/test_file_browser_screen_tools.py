@@ -30,7 +30,9 @@ class TestFileBrowserScreenTools(unittest.IsolatedAsyncioTestCase):
             config=AgentConfig(),
             confirm=AsyncMock(return_value=True),
             database=self.db,
-            describe_image=MagicMock(return_value="A tela mostra o VS Code aberto com o projeto Jarvis."),
+            describe_image=MagicMock(
+                return_value="A tela mostra o VS Code aberto com o projeto Jarvis."
+            ),
         )
 
     async def asyncTearDown(self) -> None:
@@ -57,11 +59,14 @@ class TestFileBrowserScreenTools(unittest.IsolatedAsyncioTestCase):
         (search_folder / "anotacoes.txt").write_text("Notas rápidas de reuniões.")
 
         tool = PesquisarArquivosInteligente()
-        res = await tool.run({
-            "caminho_pasta": str(search_folder),
-            "termo_nome": "contrato",
-            "extensoes": [".pdf"],
-        }, self.context)
+        res = await tool.run(
+            {
+                "caminho_pasta": str(search_folder),
+                "termo_nome": "contrato",
+                "extensoes": [".pdf"],
+            },
+            self.context,
+        )
         self.assertIn("contrato_2026.pdf", res)
 
     async def test_zip_and_unzip(self) -> None:
@@ -73,21 +78,27 @@ class TestFileBrowserScreenTools(unittest.IsolatedAsyncioTestCase):
         # 1. Compactar
         zip_tool = CompactarDescompactar()
         zip_dest = self.root_path / "pacote.zip"
-        res_zip = await zip_tool.run({
-            "acao": "compactar",
-            "origem": str(data_folder),
-            "destino": str(zip_dest),
-        }, self.context)
+        res_zip = await zip_tool.run(
+            {
+                "acao": "compactar",
+                "origem": str(data_folder),
+                "destino": str(zip_dest),
+            },
+            self.context,
+        )
         self.assertIn("sucesso", res_zip)
         self.assertTrue(zip_dest.exists())
 
         # 2. Descompactar
         extract_folder = self.root_path / "extraido"
-        res_unzip = await zip_tool.run({
-            "acao": "descompactar",
-            "origem": str(zip_dest),
-            "destino": str(extract_folder),
-        }, self.context)
+        res_unzip = await zip_tool.run(
+            {
+                "acao": "descompactar",
+                "origem": str(zip_dest),
+                "destino": str(extract_folder),
+            },
+            self.context,
+        )
         self.assertIn("extraído", res_unzip)
         self.assertTrue((extract_folder / "arquivo1.txt").exists())
 
@@ -98,11 +109,14 @@ class TestFileBrowserScreenTools(unittest.IsolatedAsyncioTestCase):
         (rename_folder / "img_b.png").write_text("2")
 
         tool = RenomearArquivosLote()
-        res = await tool.run({
-            "caminho_pasta": str(rename_folder),
-            "prefixo": "Viagem_",
-            "numerar_sequencial": True,
-        }, self.context)
+        res = await tool.run(
+            {
+                "caminho_pasta": str(rename_folder),
+                "prefixo": "Viagem_",
+                "numerar_sequencial": True,
+            },
+            self.context,
+        )
         self.assertIn("renomeado", res)
         self.assertTrue((rename_folder / "Viagem_img_a_01.png").exists())
 

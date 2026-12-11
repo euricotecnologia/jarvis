@@ -1,0 +1,56 @@
+# Ruff configuration for JARVIS - minimal for pre-commit
+
+target-version = "py311"
+line-length = 100
+
+exclude = [
+    ".venv*",
+    "venv*",
+    "env*",
+    "__pycache__",
+    "*.bak",
+    "*.safe",
+    "*v*-safe*",
+    "NOME_DO_ARQUIVO.py",
+    "v10-backend-map.txt",
+    "data/",
+    "node_modules/",
+    "build/",
+    "dist/",
+]
+
+[lint]
+select = ["E", "W", "F", "I", "UP", "B", "C4", "T20"]
+ignore = [
+    "E501",   # line too long
+    "B008",   # function calls in default arguments
+    "C901",   # too complex
+    "F404",   # future imports not at top (existing pattern)
+    "T201",   # print statements (CLI output)
+    "B904",   # raise from in except
+    "F821",   # undefined name (will fix in Phase 1)
+    "C416",   # unnecessary comprehension
+    "F811",   # redefinition
+    "F841",   # unused variable
+    "UP042",  # StrEnum (Python 3.11+)
+    "C408",   # unnecessary dict() call
+    "E402",   # module level import not at top (conflicts with future imports)
+    "I001",   # import sorting conflicts with __future__ at top
+]
+
+per-file-ignores = {
+    "src/jarvis/gui.py" = ["C901", "B008", "T201", "C416", "F811"],
+    "src/jarvis/database.py" = ["C901", "B008"],
+    "src/jarvis/sysinfo.py" = ["F841"],
+    "src/jarvis/telemetry.py" = ["C416"],
+    "src/jarvis/tools/base.py" = ["UP042"],
+    "tests/" = ["S101", "T201", "C408", "F841"],
+}
+
+[lint.isort]
+known-first-party = ["jarvis"]
+section-order = ["THIRDPARTY"]
+default-section = "THIRDPARTY"
+
+[lint.pyupgrade]
+keep-runtime-typing = true
