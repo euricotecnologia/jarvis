@@ -4,7 +4,12 @@ import unittest
 from pathlib import Path
 
 from jarvis import toolbox
-from jarvis.toolbox import ToolboxError, available_utilities, extract_text_from, run_utility
+from jarvis.toolbox import (
+    ToolboxError,
+    available_utilities,
+    extract_text_from,
+    run_utility,
+)
 
 
 class RegistryTests(unittest.TestCase):

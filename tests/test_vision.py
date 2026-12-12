@@ -101,9 +101,8 @@ class DescribeSceneTests(unittest.TestCase):
                 request.full_url, 400, "bad", {}, io.BytesIO(b'{"error":"no vision"}')
             )
 
-        with patch("urllib.request.urlopen", opener):
-            with self.assertRaises(VisionError):
-                describe_scene("ve?", self.FRAME, provider)
+        with patch("urllib.request.urlopen", opener), self.assertRaises(VisionError):
+            describe_scene("ve?", self.FRAME, provider)
 
     def test_bad_response_shape(self) -> None:
         provider = ProviderConfig(
@@ -111,9 +110,8 @@ class DescribeSceneTests(unittest.TestCase):
             base_url="http://localhost:11434/v1",
         )
         opener, _ = _fake_urlopen({"weird": True})
-        with patch("urllib.request.urlopen", opener):
-            with self.assertRaises(VisionError):
-                describe_scene("ve?", self.FRAME, provider)
+        with patch("urllib.request.urlopen", opener), self.assertRaises(VisionError):
+            describe_scene("ve?", self.FRAME, provider)
 
 
 class _Bright:
