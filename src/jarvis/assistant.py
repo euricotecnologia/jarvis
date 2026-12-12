@@ -1,8 +1,11 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import threading
-from typing import AsyncIterator, Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
+
+logger = logging.getLogger(__name__)
 
 from jarvis.agent import (
     RESPONSE_STYLE,
@@ -80,7 +83,9 @@ class JarvisAssistant:
                 raise vision_module.VisionError("Nenhum provedor de IA configurado.")
             frame = vision_module.Frame(jpeg=jpeg, width=0, height=0)
             return vision_module.describe_scene(
-                question, frame, provider,
+                question,
+                frame,
+                provider,
                 timeout_seconds=self.config.vision.timeout_seconds,
             )
 
@@ -104,7 +109,11 @@ class JarvisAssistant:
         )
         history = await asyncio.to_thread(self.database.get_messages, conversation_id)
         cog_ctx = self.cognition.build_cognitive_context(text)
-        sys_prompt = f"{self.config.system_prompt}\n\n{cog_ctx}" if cog_ctx else self.config.system_prompt
+        sys_prompt = (
+            f"{self.config.system_prompt}\n\n{cog_ctx}"
+            if cog_ctx
+            else self.config.system_prompt
+        )
 
         request = LLMRequest(
             messages=(Message(role="system", content=sys_prompt), *history)
@@ -119,7 +128,9 @@ class JarvisAssistant:
             metadata={"usage": response.usage},
         )
         # Aprendizado e extração cognitiva
-        await asyncio.to_thread(self.cognition.process_user_turn, text, response.content)
+        await asyncio.to_thread(
+            self.cognition.process_user_turn, text, response.content
+        )
         return AssistantReply(conversation_id=conversation_id, response=response)
 
     async def ask_stream(
@@ -153,7 +164,11 @@ class JarvisAssistant:
         history = await asyncio.to_thread(self.database.get_messages, conversation_id)
 
         cog_ctx = self.cognition.build_cognitive_context(text)
-        base_sys_prompt = f"{self.config.system_prompt}\n\n{cog_ctx}" if cog_ctx else self.config.system_prompt
+        base_sys_prompt = (
+            f"{self.config.system_prompt}\n\n{cog_ctx}"
+            if cog_ctx
+            else self.config.system_prompt
+        )
 
         agent_config = self.config.agent
         vision_on = self.config.vision.enabled
@@ -165,8 +180,8 @@ class JarvisAssistant:
         if agent_config.enabled:
             try:
                 tools += await asyncio.to_thread(self.mcp.load_active_mcp_tools)
-            except Exception:  # noqa: BLE001 - MCP nunca derruba o chat
-                pass
+            except Exception as exc:  # noqa: BLE001 - MCP nunca derruba o chat
+                logger.warning("Falha ao carregar ferramentas MCP: %s", exc)
 
         parts: list[str] = []
         final_text = ""
@@ -175,9 +190,7 @@ class JarvisAssistant:
 
         try:
             if agent_config.enabled and tools:
-                system_prompt = build_agent_system_prompt(
-                    base_sys_prompt, tools
-                )
+                system_prompt = build_agent_system_prompt(base_sys_prompt, tools)
                 messages = [
                     Message(role="system", content=system_prompt),
                     *history,
@@ -262,10 +275,9 @@ class JarvisAssistant:
                         messages, self.router.chat, provider_name=provider_name
                     )
                 )
-            except Exception:  # noqa: BLE001 - consolidação nunca derruba nada
-                pass
+            except Exception as exc:  # noqa: BLE001 - consolidação nunca derruba nada
+                logger.warning("Falha na consolidação de memória: %s", exc)
 
         threading.Thread(
             target=_work, daemon=True, name="jarvis-memory-consolidate"
         ).start()
-
