@@ -91,7 +91,7 @@ jobs:
 
       - name: Run MyPy
         run: |
-          mypy src/jarvis --config-file mypy.ini
+          python -m mypy src/ --strict
 
   test:
     name: Tests (Pytest)
