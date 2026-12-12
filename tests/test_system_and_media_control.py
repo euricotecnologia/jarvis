@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -87,6 +88,7 @@ class TestSystemAndMediaControl(unittest.IsolatedAsyncioTestCase):
         res = await tool.run({"comando": "abrir_configuracoes"}, self.context)
         self.assertIn("Configurações", res)
 
+    @unittest.skipUnless(sys.platform == "win32", "Windows only test for media control")
     @patch("jarvis.tools.media_control._send_media_key")
     async def test_media_playback_control(self, mock_send_key: MagicMock) -> None:
         tool = ControleReproducao()
@@ -94,6 +96,7 @@ class TestSystemAndMediaControl(unittest.IsolatedAsyncioTestCase):
         self.assertIn("acionado", res)
         mock_send_key.assert_called()
 
+    @unittest.skipUnless(sys.platform == "win32", "Windows only test for media control")
     @patch("jarvis.tools.media_control._send_media_key")
     async def test_volume_adjustment(self, mock_send_key: MagicMock) -> None:
         tool = AjustarVolume()
