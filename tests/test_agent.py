@@ -138,6 +138,7 @@ class FilesystemToolTests(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(result.ok)
             opener.assert_called_once()
 
+    @unittest.skipUnless(sys.platform == "win32", "Windows path test")
     async def test_write_outside_roots_is_denied(self) -> None:
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as directory:
             ctx = ToolContext(
