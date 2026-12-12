@@ -69,6 +69,7 @@ class TestSystemAndMediaControl(unittest.IsolatedAsyncioTestCase):
         output = await tool.run({"categoria": "regra"}, self.context)
         self.assertIn("Sempre escrever testes", output)
 
+    @unittest.skipUnless(sys.platform == "win32", "Windows only test for app launching")
     @patch("subprocess.Popen")
     @patch("os.startfile", create=True)
     async def test_open_application(self, mock_startfile: MagicMock, mock_popen: MagicMock) -> None:
@@ -76,12 +77,14 @@ class TestSystemAndMediaControl(unittest.IsolatedAsyncioTestCase):
         res = await tool.run({"nome_aplicativo": "vscode"}, self.context)
         self.assertIn("sucesso", res)
 
+    @unittest.skipUnless(sys.platform == "win32", "Windows only test for window management")
     @patch("os.system")
     async def test_window_management(self, mock_os_system: MagicMock) -> None:
         tool = GerenciarJanelas()
         res = await tool.run({"acao": "minimizar_tudo"}, self.context)
         self.assertIn("minimizadas", res)
 
+    @unittest.skipUnless(sys.platform == "win32", "Windows only test for system settings")
     @patch("os.system")
     async def test_system_settings_control(self, mock_os_system: MagicMock) -> None:
         tool = ControleConfiguracoesSistema()
@@ -104,6 +107,7 @@ class TestSystemAndMediaControl(unittest.IsolatedAsyncioTestCase):
         self.assertIn("aumentado", res)
         mock_send_key.assert_called()
 
+    @unittest.skipUnless(sys.platform == "win32", "Windows only test for media playback")
     @patch("os.system")
     async def test_play_music_youtube(self, mock_os_system: MagicMock) -> None:
         tool = TocarMusicaOuVideo()
