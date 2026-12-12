@@ -1,3 +1,4 @@
+import sys
 import tempfile
 import unittest
 from jarvis.agent import ToolAgent, system_context
@@ -125,6 +126,7 @@ class FilesystemToolTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(_normalize_raw_path(raw), "D:\\", raw)
         self.assertEqual(_normalize_raw_path("D:/Projetos"), "D:/Projetos")
 
+    @unittest.skipUnless(sys.platform == "win32", "Windows-only test for os.startfile")
     async def test_abrir_pasta_calls_os_open(self) -> None:
         from jarvis.tools.filesystem import AbrirPasta
         from unittest.mock import patch
