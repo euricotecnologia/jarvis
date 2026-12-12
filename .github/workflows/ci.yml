@@ -9,6 +9,7 @@ name: CI
     branches: [main, 'refactor/**', 'feat/**']
   pull_request:
     branches: [main, 'refactor/**', 'feat/**']
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
