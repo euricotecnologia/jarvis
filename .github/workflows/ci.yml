@@ -91,7 +91,7 @@ jobs:
 
       - name: Run MyPy
         run: |
-          python -m mypy src/ --strict
+          python -m mypy src/ --config-file mypy.ini
 
   test:
     name: Tests (Pytest)
