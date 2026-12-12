@@ -66,10 +66,10 @@ jobs:
             pyproject.toml
             requirements*.txt
 
-      - name: Install dev dependencies
+      - name: Install dev dependencies + all optional deps for stubs
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[dev]"
+          pip install -e ".[dev,full]"
 
       # PySide6 e outros deps precisam de libs sistema no Linux
       - name: Install system dependencies for PySide6
@@ -85,13 +85,9 @@ jobs:
             libatspi2.0-0 libcups2 libnss3 libxcomposite1 \
             libxdamage1 libxrandr2 libgbm1 libasound2t64
 
-      - name: Install PySide6 for type checking
+      - name: Run MyPy (matching local audit command exactly)
         run: |
-          pip install pyside6
-
-      - name: Run MyPy
-        run: |
-          python -m mypy src/ --config-file mypy.ini
+          python -m mypy src/ --strict --no-incremental
 
   test:
     name: Tests (Pytest)
