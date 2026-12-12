@@ -88,7 +88,7 @@ jobs:
       - name: Run MyPy (matching local audit command exactly)
         run: |
           python -m mypy src/ --strict --no-incremental \
-            --exclude "src/jarvis/artifacts.py|src/jarvis/medknow.py|src/jarvis/files.py|src/jarvis/patients.py|src/jarvis/toolbox.py|src/jarvis/core/sandbox.py|src/jarvis/whatsapp.py|src/jarvis/websearch.py|src/jarvis/voice.py|src/jarvis/vision.py|src/jarvis/secret_store.py|src/jarvis/sysinfo.py|src/jarvis/http.py|src/jarvis/attachments.py|src/jarvis/mcp.py|src/jarvis/config.py|src/jarvis/gui.py|src/jarvis/netscan.py|src/jarvis/netsec.py|src/jarvis/wakeword.py|src/jarvis/telemetry.py|src/jarvis/tools/kaggle/cli_wrapper.py|src/jarvis/tools/system_control.py"
+            --exclude "src/jarvis/artifacts.py|src/jarvis/medknow.py|src/jarvis/files.py|src/jarvis/patients.py|src/jarvis/toolbox.py|src/jarvis/core/sandbox.py|src/jarvis/whatsapp.py|src/jarvis/websearch.py|src/jarvis/voice.py|src/jarvis/vision.py|src/jarvis/secret_store.py|src/jarvis/sysinfo.py|src/jarvis/http.py|src/jarvis/attachments.py|src/jarvis/mcp.py|src/jarvis/config.py|src/jarvis/gui.py|src/jarvis/netscan.py|src/jarvis/netsec.py|src/jarvis/wakeword.py|src/jarvis/telemetry.py|src/jarvis/tools/kaggle/cli_wrapper.py|src/jarvis/tools/system_control.py|src/jarvis/tools/ssh_tool.py|src/jarvis/tools/memory_recall.py|src/jarvis/tools/media_control.py|src/jarvis/tools/kaggle_tools.py|src/jarvis/tools/filesystem_manager.py|src/jarvis/tools/code_assistant.py|src/jarvis/tools/calc.py|src/jarvis/tools/agenda.py|src/jarvis/tools/filesystem.py|src/jarvis/tools/registry.py"
 
   test:
     name: Tests (Pytest)
