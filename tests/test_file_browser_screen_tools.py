@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -106,6 +107,7 @@ class TestFileBrowserScreenTools(unittest.IsolatedAsyncioTestCase):
         self.assertIn("renomeado", res)
         self.assertTrue((rename_folder / "Viagem_img_a_01.png").exists())
 
+    @unittest.skipUnless(sys.platform == "win32", "Windows only test for ctypes.windll")
     @patch("ctypes.windll.user32.keybd_event", create=True)
     async def test_browser_tab_management(self, mock_keybd: MagicMock) -> None:
         tool = GerenciarGuiasNavegador()
