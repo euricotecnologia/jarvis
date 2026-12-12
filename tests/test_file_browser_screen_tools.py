@@ -27,7 +27,7 @@ class TestFileBrowserScreenTools(unittest.IsolatedAsyncioTestCase):
         self.db = Database(self.db_path)
         self.db.initialize()
         self.context = ToolContext(
-            config=AgentConfig(),
+            config=AgentConfig(allowed_roots=(str(self.root_path),)),
             confirm=AsyncMock(return_value=True),
             database=self.db,
             describe_image=MagicMock(return_value="A tela mostra o VS Code aberto com o projeto Jarvis."),
