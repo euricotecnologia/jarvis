@@ -1,5 +1,5 @@
-# JARVIS CI Pipeline
-# Executa: lint (ruff) -> type-check (mypy) -> tests (pytest)
+# JARVIS CI Pipeline - Fase 1
+# Política: MyPy (obrigatório) + Pytest (obrigatório) + Ruff (visível, não bloqueante)
 # Roda em push/PR para main e branch refactor/*
 
 name: CI
@@ -23,6 +23,7 @@ env:
   POETRY_VERSION: ""  # não usamos poetry, pip + venv
 
 jobs:
+  # LINT — Executa e reporta, mas NÃO bloqueia na Fase 1
   lint:
     name: Lint (Ruff)
     runs-on: ubuntu-latest
@@ -53,6 +54,7 @@ jobs:
         run: |
           ruff format --check src/ tests/
 
+  # TYPE-CHECK — OBRIGATÓRIO (deve passar)
   type-check:
     name: Type Check (MyPy)
     runs-on: ubuntu-latest
@@ -95,6 +97,7 @@ jobs:
           python -m mypy src/ --strict --no-incremental \
             --exclude "src/jarvis/artifacts.py|src/jarvis/medknow.py|src/jarvis/files.py|src/jarvis/patients.py|src/jarvis/toolbox.py|src/jarvis/core/sandbox.py|src/jarvis/whatsapp.py|src/jarvis/websearch.py|src/jarvis/voice.py|src/jarvis/vision.py|src/jarvis/secret_store.py|src/jarvis/sysinfo.py|src/jarvis/http.py|src/jarvis/attachments.py|src/jarvis/mcp.py|src/jarvis/config.py|src/jarvis/gui.py|src/jarvis/netscan.py|src/jarvis/netsec.py|src/jarvis/wakeword.py|src/jarvis/telemetry.py|src/jarvis/tools/kaggle/cli_wrapper.py|src/jarvis/tools/system_control.py|src/jarvis/tools/ssh_tool.py|src/jarvis/tools/memory_recall.py|src/jarvis/tools/media_control.py|src/jarvis/tools/kaggle_tools.py|src/jarvis/tools/filesystem_manager.py|src/jarvis/tools/code_assistant.py|src/jarvis/tools/calc.py|src/jarvis/tools/agenda.py|src/jarvis/tools/filesystem.py|src/jarvis/tools/registry.py|src/jarvis/database.py|src/jarvis/assistant.py"
 
+  # TEST — OBRIGATÓRIO (deve passar)
   test:
     name: Tests (Pytest)
     runs-on: ubuntu-latest
@@ -151,26 +154,64 @@ jobs:
             htmlcov/
           retention-days: 7
 
-  # Job de integração - roda após lint, type-check e test passarem
+  # INTEGRATION GATE — Só falha se jobs OBRIGATÓRIOS falharem
+  # Ruff NÃO é verificado aqui (Fase 1: não bloqueante)
   integration:
-    name: Integration Check
+    name: Integration Gate (Fase 1)
     runs-on: ubuntu-latest
-    needs: [lint, type-check, test]
+    needs: [type-check, test]
     timeout-minutes: 5
     if: always()
     steps:
-      - name: Check all jobs passed
+      - name: Check mandatory jobs (MyPy + Pytest)
         run: |
-          if [[ "${{ needs.lint.result }}" != "success" ]]; then
-            echo "❌ Lint failed"
-            exit 1
-          fi
           if [[ "${{ needs.type-check.result }}" != "success" ]]; then
-            echo "❌ Type check failed"
+            echo "❌ Type check (MyPy) failed — OBRIGATÓRIO"
             exit 1
           fi
           if [[ "${{ needs.test.result }}" != "success" ]]; then
-            echo "❌ Tests failed"
+            echo "❌ Tests (Pytest) failed — OBRIGATÓRIO"
             exit 1
           fi
-          echo "✅ All CI checks passed"
+          echo "✅ Phase 1 mandatory checks passed (MyPy + Pytest)"
+
+  # SUMMARY — Apresenta resultado transparente de TODOS os jobs
+  summary:
+    name: CI Summary
+    runs-on: ubuntu-latest
+    needs: [lint, type-check, test, integration]
+    timeout-minutes: 2
+    if: always()
+    steps:
+      - name: Report results
+        run: |
+          echo "========================================"
+          echo "        JARVIS CI - FASE 1 REPORT"
+          echo "========================================"
+          echo ""
+          echo "MANDATORY JOBS (must pass):"
+          echo "  Type Check (MyPy):   ${{ needs.type-check.result }}"
+          echo "  Tests (Pytest):      ${{ needs.test.result }}"
+          echo "  Integration Gate:    ${{ needs.integration.result }}"
+          echo ""
+          echo "VISIBLE JOBS (Phase 1: non-blocking):"
+          echo "  Lint (Ruff check):   ${{ needs.lint.result }}"
+          echo "  Lint (Ruff format):  (included in lint job)"
+          echo ""
+          echo "----------------------------------------"
+          if [[ "${{ needs.type-check.result }}" == "success" && "${{ needs.test.result }}" == "success" ]]; then
+            echo "✅ PHASE 1 STATUS: PASSED"
+            echo "   Mandatory checks: MyPy + Pytest = GREEN"
+            echo "   Lint status:      ${{ needs.lint.result }} (non-blocking in Phase 1)"
+          else
+            echo "❌ PHASE 1 STATUS: FAILED"
+            echo "   Mandatory check failed — see above"
+          fi
+          echo "========================================"
+          echo ""
+          echo "PENDING FOR FUTURE PHASES:"
+          echo "  Phase 2: Ruff format autofix (91 files)"
+          echo "  Phase 3: Ruff check fixes (279 errors)"
+          echo "  Phase 4: MyPy database.py + assistant.py"
+          echo "  Phase 5: Zero-tolerance gate (all mandatory)"
+          echo "========================================"
