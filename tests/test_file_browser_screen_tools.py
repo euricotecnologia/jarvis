@@ -47,7 +47,7 @@ class TestFileBrowserScreenTools(unittest.IsolatedAsyncioTestCase):
 
         tool = OrganizarPasta()
         res = await tool.run({"caminho_pasta": str(test_folder), "modo": "categoria"}, self.context)
-        self.assertIn("organizado", res)
+        self.assertIn("organizado", res.content)
         self.assertTrue((test_folder / "Imagens" / "foto.png").exists())
         self.assertTrue((test_folder / "Documentos" / "relatorio.pdf").exists())
         self.assertTrue((test_folder / "Codigos" / "script.py").exists())
@@ -67,7 +67,7 @@ class TestFileBrowserScreenTools(unittest.IsolatedAsyncioTestCase):
             },
             self.context,
         )
-        self.assertIn("contrato_2026.pdf", res)
+        self.assertIn("contrato_2026.pdf", res.content)
 
     async def test_zip_and_unzip(self) -> None:
         data_folder = self.root_path / "data"
@@ -86,7 +86,7 @@ class TestFileBrowserScreenTools(unittest.IsolatedAsyncioTestCase):
             },
             self.context,
         )
-        self.assertIn("sucesso", res_zip)
+        self.assertIn("sucesso", res_zip.content)
         self.assertTrue(zip_dest.exists())
 
         # 2. Descompactar
@@ -99,7 +99,7 @@ class TestFileBrowserScreenTools(unittest.IsolatedAsyncioTestCase):
             },
             self.context,
         )
-        self.assertIn("extraído", res_unzip)
+        self.assertIn("extraído", res_unzip.content)
         self.assertTrue((extract_folder / "arquivo1.txt").exists())
 
     async def test_batch_rename(self) -> None:
@@ -117,7 +117,7 @@ class TestFileBrowserScreenTools(unittest.IsolatedAsyncioTestCase):
             },
             self.context,
         )
-        self.assertIn("renomeado", res)
+        self.assertIn("renomeado", res.content)
         self.assertTrue((rename_folder / "Viagem_img_a_01.png").exists())
 
     @patch("ctypes.windll.user32.keybd_event", create=True)

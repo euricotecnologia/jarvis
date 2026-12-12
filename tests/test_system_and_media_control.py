@@ -60,8 +60,8 @@ class TestSystemAndMediaControl(unittest.IsolatedAsyncioTestCase):
         # 2. Test tool execution
         tool = ConsultarHistoricoConversas()
         output = await tool.run({"termo_busca": "janelas"}, self.context)
-        self.assertIn("janelas", output)
-        self.assertIn("USUÁRIO", output)
+        self.assertIn("janelas", output.content)
+        self.assertIn("USUÁRIO", output.content)
 
     async def test_memory_recall_tool(self) -> None:
         self.db.save_user_memory(
@@ -74,39 +74,39 @@ class TestSystemAndMediaControl(unittest.IsolatedAsyncioTestCase):
         )
         tool = ConsultarMemoriaLongoPrazo()
         output = await tool.run({"categoria": "regra"}, self.context)
-        self.assertIn("Sempre escrever testes", output)
+        self.assertIn("Sempre escrever testes", output.content)
 
     @patch("subprocess.Popen")
     @patch("os.startfile", create=True)
     async def test_open_application(self, mock_startfile: MagicMock, mock_popen: MagicMock) -> None:
         tool = AbrirAplicativo()
         res = await tool.run({"nome_aplicativo": "vscode"}, self.context)
-        self.assertIn("sucesso", res)
+        self.assertIn("sucesso", res.content)
 
     @patch("os.system")
     async def test_window_management(self, mock_os_system: MagicMock) -> None:
         tool = GerenciarJanelas()
         res = await tool.run({"acao": "minimizar_tudo"}, self.context)
-        self.assertIn("minimizadas", res)
+        self.assertIn("minimizadas", res.content)
 
     @patch("os.system")
     async def test_system_settings_control(self, mock_os_system: MagicMock) -> None:
         tool = ControleConfiguracoesSistema()
         res = await tool.run({"comando": "abrir_configuracoes"}, self.context)
-        self.assertIn("Configurações", res)
+        self.assertIn("Configurações", res.content)
 
     @patch("jarvis.tools.media_control._send_media_key")
     async def test_media_playback_control(self, mock_send_key: MagicMock) -> None:
         tool = ControleReproducao()
         res = await tool.run({"acao": "play_pause"}, self.context)
-        self.assertIn("acionado", res)
+        self.assertIn("acionado", res.content)
         mock_send_key.assert_called()
 
     @patch("jarvis.tools.media_control._send_media_key")
     async def test_volume_adjustment(self, mock_send_key: MagicMock) -> None:
         tool = AjustarVolume()
         res = await tool.run({"acao": "aumentar_volume"}, self.context)
-        self.assertIn("aumentado", res)
+        self.assertIn("aumentado", res.content)
         mock_send_key.assert_called()
 
     @patch("os.system")
@@ -115,12 +115,26 @@ class TestSystemAndMediaControl(unittest.IsolatedAsyncioTestCase):
         res = await tool.run(
             {"termo_busca": "Queen Bohemian Rhapsody", "plataforma": "youtube"}, self.context
         )
-        self.assertIn("YouTube", res)
+        self.assertIn("YouTube", res.content)
 
     async def test_str_returning_tool_through_agent(self) -> None:
         """Ferramentas que devolvem str (não ToolResult) não podem quebrar o agente."""
         from jarvis.agent import ToolAgent
         from jarvis.models import LLMResponse, ToolCall
+        from jarvis.tools.base import Tool
+
+        # Tool que retorna string diretamente (não ToolResult)
+        class StringReturningTool(Tool):
+            name = "string_tool"
+            description = "Tool que retorna string pura"
+            parameters = {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": False,
+            }
+
+            async def execute(self, args: dict[str, Any], ctx: ToolContext) -> str:
+                return "string result ok"
 
         class FakeRouter:
             def __init__(self) -> None:
@@ -136,29 +150,29 @@ class TestSystemAndMediaControl(unittest.IsolatedAsyncioTestCase):
                         tool_calls=[
                             ToolCall(
                                 id="c1",
-                                name="abrir_aplicativo",
-                                arguments={"nome_aplicativo": "calculadora"},
+                                name="string_tool",
+                                arguments={},
                             )
                         ],
                     )
                 return LLMResponse(
                     provider="fake",
                     model="m",
-                    content="Pronto, abri a calculadora.",
+                    content="Done.",
                     tool_calls=[],
                 )
 
         agent = ToolAgent(FakeRouter(), AgentConfig(enabled=True))
         kinds = []
-        with patch("os.startfile", create=True), patch("subprocess.Popen"):
-            async for ev in agent.run_stream(
-                [Message(role="user", content="abra a calculadora")],
-                [AbrirAplicativo()],
-                self.context,
-            ):
-                kinds.append((ev.kind, ev.text))
+        async for ev in agent.run_stream(
+            [Message(role="user", content="test string tool")],
+            [StringReturningTool()],
+            self.context,
+        ):
+            kinds.append((ev.kind, ev.text))
         # nenhum evento de erro; a nota deve reportar sucesso
         self.assertNotIn("error", [k for k, _ in kinds])
+        # notice event deve conter "ok" (display padrão para string tools)
         self.assertTrue(any(k == "notice" and "ok" in t for k, t in kinds))
 
     def test_tools_registered_in_build_tools(self) -> None:
