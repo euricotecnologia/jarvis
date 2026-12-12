@@ -6,7 +6,7 @@ name: CI
 
 'on':
   push:
-    branches: [main, 'refactor/**', 'feat/**']
+    branches: [main, 'refactor/**', 'feat/**', 'ci/**']
   pull_request:
     branches: [main, 'refactor/**', 'feat/**']
   workflow_dispatch:
