@@ -85,6 +85,10 @@ jobs:
             libatspi2.0-0 libcups2 libnss3 libxcomposite1 \
             libxdamage1 libxrandr2 libgbm1 libasound2t64
 
+      - name: Install PySide6 for type checking
+        run: |
+          pip install pyside6
+
       - name: Run MyPy
         run: |
           mypy src/jarvis --config-file mypy.ini
