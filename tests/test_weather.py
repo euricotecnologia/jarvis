@@ -13,7 +13,7 @@ class DescribeCodeTests(unittest.TestCase):
         self.assertEqual(describe_code(95)[0], "Tempestade")
 
     def test_unknown_code(self) -> None:
-        text, icon = describe_code(1234)
+        _, icon = describe_code(1234)
         self.assertEqual(icon, "cloud")
 
 
@@ -27,14 +27,37 @@ def _fake_urlopen(geocode: dict, forecast: dict):
 
 
 class WeatherServiceTests(unittest.TestCase):
-    GEO = {"results": [{"name": "Sao Paulo", "latitude": -23.5, "longitude": -46.6,
-                        "admin1": "Sao Paulo", "country_code": "BR"}]}
-    FORECAST = {"current": {"temperature_2m": 21.4, "relative_humidity_2m": 88,
-                            "apparent_temperature": 23.1, "weather_code": 3,
-                            "wind_speed_10m": 6.0, "is_day": 1}}
+    @classmethod
+    def _geo(cls) -> dict:
+        return {
+            "results": [
+                {
+                    "name": "Sao Paulo",
+                    "latitude": -23.5,
+                    "longitude": -46.6,
+                    "admin1": "Sao Paulo",
+                    "country_code": "BR",
+                }
+            ]
+        }
+
+    @classmethod
+    def _forecast(cls) -> dict:
+        return {
+            "current": {
+                "temperature_2m": 21.4,
+                "relative_humidity_2m": 88,
+                "apparent_temperature": 23.1,
+                "weather_code": 3,
+                "wind_speed_10m": 6.0,
+                "is_day": 1,
+            }
+        }
 
     def test_fetch_builds_report(self) -> None:
-        with patch("urllib.request.urlopen", _fake_urlopen(self.GEO, self.FORECAST)):
+        with patch(
+            "urllib.request.urlopen", _fake_urlopen(self._geo(), self._forecast())
+        ):
             report = WeatherService().get("Sao Paulo")
         self.assertTrue(report.ok)
         self.assertEqual(report.city, "Sao Paulo")
@@ -50,7 +73,7 @@ class WeatherServiceTests(unittest.TestCase):
         def opener(request, timeout=0):
             calls["n"] += 1
             url = request.full_url
-            payload = self.GEO if "geocoding-api" in url else self.FORECAST
+            payload = self._geo() if "geocoding-api" in url else self._forecast()
             return io.BytesIO(json.dumps(payload).encode("utf-8"))
 
         service = WeatherService()

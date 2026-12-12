@@ -1,4 +1,3 @@
-import io
 import unittest
 
 from jarvis import websearch
@@ -94,9 +93,7 @@ class DDGParseTests(unittest.TestCase):
         with self.assertRaises(websearch.SearchError):
             websearch.search(
                 "teste",
-                opener=_opener_for(
-                    {"duckduckgo": None, "bing.com": None}
-                ),
+                opener=_opener_for({"duckduckgo": None, "bing.com": None}),
             )
 
     def test_empty_query_rejected(self) -> None:
@@ -105,7 +102,8 @@ class DDGParseTests(unittest.TestCase):
 
     def test_respects_max_results(self) -> None:
         hits = websearch.search(
-            "teste", max_results=1,
+            "teste",
+            max_results=1,
             opener=_opener_for({"duckduckgo.com/html": _DDG_HTML}),
         )
         self.assertEqual(len(hits), 1)
