@@ -15,9 +15,10 @@ if TYPE_CHECKING:
 
 # Regex para detectar tentativas de path traversal
 # Match: .. no início da string, ou precedido por / ou \, seguido por / ou \ ou fim
-# Não matcha paths absolutos Windows normais (C:\...) pois são válidos
+# Match: ~ (expansão de home directory - pode ser suspeito)
+# Não matcha paths absolutos Unix normais (/...) nem Windows (C:\...) pois são válidos
 # O check de diretórios de sistema é feito separadamente em _is_system_path
-_PATH_TRAVERSAL = re.compile(r"(?:(?:^|[/\\])\.\.(?:[/\\]|$)|~|^/|^/[^/])")
+_PATH_TRAVERSAL = re.compile(r"(?:(?:^|[/\\])\.\.(?:[/\\]|$)|~)")
 
 
 def _is_system_path(path: Path | str) -> bool:
