@@ -27,7 +27,12 @@ class TestFileBrowserScreenTools(unittest.IsolatedAsyncioTestCase):
         self.db = Database(self.db_path)
         self.db.initialize()
         self.context = ToolContext(
-            config=AgentConfig(),
+            config=AgentConfig(
+                enabled=True,
+                filesystem_read=True,
+                filesystem_write=True,
+                allowed_roots=(self.root_path,),
+            ),
             confirm=AsyncMock(return_value=True),
             database=self.db,
             describe_image=MagicMock(
