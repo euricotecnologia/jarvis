@@ -32,6 +32,7 @@ def _normalize_raw_path(raw: str) -> str:
         return text[0].upper() + ":\\"
     return text
 
+
 ConfirmFn = Callable[[str], Awaitable[bool]]
 
 

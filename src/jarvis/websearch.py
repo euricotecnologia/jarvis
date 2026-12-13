@@ -19,8 +19,12 @@ _USER_AGENT = (
     "(KHTML, like Gecko) Chrome/124.0 Safari/537.36"
 )
 _REGION_TO_DDG = {
-    "br-pt": "br-pt", "pt-br": "br-pt", "pt": "br-pt",
-    "us-en": "us-en", "en": "us-en", "": "wt-wt",
+    "br-pt": "br-pt",
+    "pt-br": "br-pt",
+    "pt": "br-pt",
+    "us-en": "us-en",
+    "en": "us-en",
+    "": "wt-wt",
 }
 
 
@@ -83,7 +87,7 @@ class _DDGHtmlParser(HTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.hits: list[SearchHit] = []
-        self._mode: str | None = None          # "title" | "snippet"
+        self._mode: str | None = None  # "title" | "snippet"
         self._href = ""
         self._title_parts: list[str] = []
         self._snippet_parts: list[str] = []
@@ -119,9 +123,7 @@ class _DDGHtmlParser(HTMLParser):
             snippet = " ".join("".join(self._snippet_parts).split())
             url = _unwrap_ddg(self._pending_href)
             if self._pending_title and url.startswith("http"):
-                self.hits.append(
-                    SearchHit(self._pending_title, url, snippet)
-                )
+                self.hits.append(SearchHit(self._pending_title, url, snippet))
             self._pending_title = ""
             self._pending_href = ""
         self._mode = None
@@ -215,16 +217,29 @@ def search(
     q = urllib.parse.quote_plus(query)
 
     attempts = (
-        ("ddg-html", f"https://html.duckduckgo.com/html/?q={q}&kl={kl}", _DDGHtmlParser),
+        (
+            "ddg-html",
+            f"https://html.duckduckgo.com/html/?q={q}&kl={kl}",
+            _DDGHtmlParser,
+        ),
         ("bing", f"https://www.bing.com/search?q={q}&setlang=pt-br", _BingParser),
-        ("ddg-lite", f"https://lite.duckduckgo.com/lite/?q={q}&kl={kl}", _DDGHtmlParser),
+        (
+            "ddg-lite",
+            f"https://lite.duckduckgo.com/lite/?q={q}&kl={kl}",
+            _DDGHtmlParser,
+        ),
     )
 
     last_error: Exception | None = None
     for _name, url, parser_cls in attempts:
         try:
             html = _fetch(url, opener, timeout=timeout)
-        except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, OSError) as exc:
+        except (
+            urllib.error.URLError,
+            urllib.error.HTTPError,
+            TimeoutError,
+            OSError,
+        ) as exc:
             last_error = exc
             continue
         parser = parser_cls()

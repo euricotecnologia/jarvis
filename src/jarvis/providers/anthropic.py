@@ -54,9 +54,7 @@ class AnthropicProvider(LLMProvider):
                     )
                 messages.append({"role": "assistant", "content": blocks})
             elif message.role in {"user", "assistant"}:
-                messages.append(
-                    {"role": message.role, "content": message.content}
-                )
+                messages.append({"role": message.role, "content": message.content})
         payload: dict[str, Any] = {
             "model": self.config.model,
             "messages": messages,
@@ -148,4 +146,3 @@ class AnthropicProvider(LLMProvider):
             timeout=min(self.config.timeout_seconds, 10),
         )
         return [str(item["id"]) for item in data.get("data", []) if "id" in item]
-

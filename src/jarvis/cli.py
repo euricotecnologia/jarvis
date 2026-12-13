@@ -25,7 +25,9 @@ def build_parser() -> argparse.ArgumentParser:
     commands.add_parser("gui", help="Abre a interface grafica futurista.")
 
     chat = commands.add_parser("chat", help="Inicia uma conversa.")
-    chat.add_argument("prompt", nargs="?", help="Pergunta única; omita para modo interativo.")
+    chat.add_argument(
+        "prompt", nargs="?", help="Pergunta única; omita para modo interativo."
+    )
     chat.add_argument("--provider", help="Forca um provedor especifico.")
     return parser
 

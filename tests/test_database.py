@@ -70,8 +70,12 @@ class DatabaseTests(unittest.TestCase):
             database.initialize()
             new_id = database.save_server(
                 Server(
-                    alias="vps", host="1.2.3.4", user="root", port=2222,
-                    auth="key", key_path="~/.ssh/id_ed25519",
+                    alias="vps",
+                    host="1.2.3.4",
+                    user="root",
+                    port=2222,
+                    auth="key",
+                    key_path="~/.ssh/id_ed25519",
                 )
             )
             self.assertGreater(new_id, 0)
@@ -79,8 +83,15 @@ class DatabaseTests(unittest.TestCase):
             self.assertEqual(database.get_server(new_id).port, 2222)
 
             database.save_server(
-                Server(id=new_id, alias="vps", host="9.9.9.9", user="ubuntu",
-                       port=22, auth="password", password_enc="blob")
+                Server(
+                    id=new_id,
+                    alias="vps",
+                    host="9.9.9.9",
+                    user="ubuntu",
+                    port=22,
+                    auth="password",
+                    password_enc="blob",
+                )
             )
             updated = database.get_server(new_id)
             self.assertEqual(updated.user, "ubuntu")
@@ -99,8 +110,10 @@ class DatabaseTests(unittest.TestCase):
             chat = db.create_conversation("Como faco um bolo")
             db.add_message(chat, Message(role="user", content="me ensina um bolo"))
             db.add_message(
-                chat, Message(role="assistant", content="Bata os ovos..."),
-                provider="lmstudio", model="qwen3",
+                chat,
+                Message(role="assistant", content="Bata os ovos..."),
+                provider="lmstudio",
+                model="qwen3",
             )
             db.add_message(chat, Message(role="system", content="ignora isso"))
 
@@ -158,6 +171,3 @@ class DatabaseTests(unittest.TestCase):
                 database.get_setting("runtime_preferences"),
                 {"system_name": "Jarvis"},
             )
-
-
-

@@ -155,4 +155,3 @@ class JsonHttpClient:
             raise ProviderError(f"HTTP {exc.code} em {url}: {detail}") from exc
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
             raise ProviderUnavailable(f"Não foi possível acessar {url}: {exc}") from exc
-

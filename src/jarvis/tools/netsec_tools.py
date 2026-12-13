@@ -59,7 +59,10 @@ class ReconRede(Tool):
         "properties": {
             "acao": {**_STR, "description": "O que investigar (ver descricao)."},
             "alvo": {**_STR, "description": "IP, dominio ou URL."},
-            "extra": {**_STR, "description": "Portas (ex.: comuns, 1-1000, 22,80) ou numero."},
+            "extra": {
+                **_STR,
+                "description": "Portas (ex.: comuns, 1-1000, 22,80) ou numero.",
+            },
         },
         "required": ["acao"],
         "additionalProperties": False,

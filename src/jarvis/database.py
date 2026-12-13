@@ -316,7 +316,10 @@ class Database:
 
     def _friendly(self, exc: sqlite3.Error) -> Exception:
         message = str(exc).lower()
-        if any(marker in message for marker in _TRANSIENT) or "unable to open" in message:
+        if (
+            any(marker in message for marker in _TRANSIENT)
+            or "unable to open" in message
+        ):
             return DatabaseUnavailable(
                 f"O banco local ({self.path}) não pode ser gravado agora. "
                 "Quase sempre e o antivirus bloqueando o app nesta pasta. "
@@ -360,7 +363,9 @@ class Database:
                 connection.executescript(SCHEMA)
 
                 # Migração automática de colunas para communication_agents se já existia
-                cols_info = connection.execute("PRAGMA table_info(communication_agents)").fetchall()
+                cols_info = connection.execute(
+                    "PRAGMA table_info(communication_agents)"
+                ).fetchall()
                 existing_cols = {col[1] for col in cols_info}
                 new_cols = [
                     ("company_description", "TEXT NOT NULL DEFAULT ''"),
@@ -374,24 +379,33 @@ class Database:
                 for col_name, col_type in new_cols:
                     if col_name not in existing_cols:
                         try:
-                            connection.execute(f"ALTER TABLE communication_agents ADD COLUMN {col_name} {col_type}")
+                            connection.execute(
+                                f"ALTER TABLE communication_agents ADD COLUMN {col_name} {col_type}"
+                            )
                         except Exception:
                             pass
 
                 # Migração de colunas do setor Saúde (bancos anteriores)
                 _extra = {
                     "patients": [
-                        "cns", "background", "family_background",
-                        "social_background", "insurance", "emergency_contact",
+                        "cns",
+                        "background",
+                        "family_background",
+                        "social_background",
+                        "insurance",
+                        "emergency_contact",
                         "city",
                     ],
                     "patient_records": ["vitals", "ai_json"],
                 }
                 for table, cols in _extra.items():
                     try:
-                        have = {c[1] for c in connection.execute(
-                            f"PRAGMA table_info({table})"
-                        ).fetchall()}
+                        have = {
+                            c[1]
+                            for c in connection.execute(
+                                f"PRAGMA table_info({table})"
+                            ).fetchall()
+                        }
                     except Exception:
                         continue
                     for col in cols:
@@ -533,9 +547,7 @@ class Database:
                 label = (
                     f"{(row['provider'] or '').upper()} / {row['model'] or ''}"
                 ).strip(" /") or "JARVIS"
-            out.append(
-                {"role": row["role"], "content": row["content"], "label": label}
-            )
+            out.append({"role": row["role"], "content": row["content"], "label": label})
         return out
 
     def rename_conversation(self, conversation_id: int, title: str) -> None:
@@ -578,7 +590,11 @@ class Database:
         counts: dict[str, int] = {}
         with self.session() as connection:
             for table in (
-                "conversations", "messages", "routines", "appointments", "contacts"
+                "conversations",
+                "messages",
+                "routines",
+                "appointments",
+                "contacts",
             ):
                 try:
                     row = connection.execute(
@@ -715,9 +731,7 @@ class Database:
                 "DELETE FROM schedules WHERE routine_id = ?", (routine_id,)
             )
 
-    def mark_schedule_ran(
-        self, schedule_id: int, when: str, *, disable: bool
-    ) -> None:
+    def mark_schedule_ran(self, schedule_id: int, when: str, *, disable: bool) -> None:
         with self.session() as connection:
             connection.execute(
                 "UPDATE schedules SET last_run_at = ?, enabled = ? WHERE id = ?",
@@ -811,7 +825,8 @@ class Database:
             end_at=row["end_at"],
             location=row["location"] or "",
             notes=row["notes"] or "",
-            contact_id=row["contact_id"] if row["contact_id"] is None
+            contact_id=row["contact_id"]
+            if row["contact_id"] is None
             else int(row["contact_id"]),
             reminder_minutes=int(row["reminder_minutes"]),
             reminded_at=row["reminded_at"],
@@ -899,9 +914,7 @@ class Database:
             )
 
     # -- servidores (SSH) ----------------------------------------------
-    _SERVER_COLS = (
-        "id, alias, host, user, port, auth, key_path, password_enc, notes"
-    )
+    _SERVER_COLS = "id, alias, host, user, port, auth, key_path, password_enc, notes"
 
     @staticmethod
     def _row_to_server(row: sqlite3.Row) -> Server:
@@ -920,8 +933,7 @@ class Database:
     def list_servers(self) -> list[Server]:
         with self.session() as connection:
             rows = connection.execute(
-                f"SELECT {self._SERVER_COLS} FROM servers "
-                "ORDER BY alias COLLATE NOCASE"
+                f"SELECT {self._SERVER_COLS} FROM servers ORDER BY alias COLLATE NOCASE"
             ).fetchall()
         return [self._row_to_server(row) for row in rows]
 
@@ -950,9 +962,15 @@ class Database:
                     "auth = ?, key_path = ?, password_enc = ?, notes = ?, "
                     "updated_at = CURRENT_TIMESTAMP WHERE id = ?",
                     (
-                        server.alias, server.host, server.user, server.port,
-                        server.auth, server.key_path, server.password_enc,
-                        server.notes, server.id,
+                        server.alias,
+                        server.host,
+                        server.user,
+                        server.port,
+                        server.auth,
+                        server.key_path,
+                        server.password_enc,
+                        server.notes,
+                        server.id,
                     ),
                 )
                 return int(server.id)
@@ -960,8 +978,14 @@ class Database:
                 "INSERT INTO servers(alias, host, user, port, auth, key_path, "
                 "password_enc, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                 (
-                    server.alias, server.host, server.user, server.port,
-                    server.auth, server.key_path, server.password_enc, server.notes,
+                    server.alias,
+                    server.host,
+                    server.user,
+                    server.port,
+                    server.auth,
+                    server.key_path,
+                    server.password_enc,
+                    server.notes,
                 ),
             )
             return int(cursor.lastrowid)
@@ -1007,8 +1031,15 @@ class Database:
                     "api_key = ?, base_url = ?, system_prompt = ?, temperature = ?, "
                     "active = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
                     (
-                        name, provider, model, api_key, base_url,
-                        system_prompt, temperature, active, int(agent_id),
+                        name,
+                        provider,
+                        model,
+                        api_key,
+                        base_url,
+                        system_prompt,
+                        temperature,
+                        active,
+                        int(agent_id),
                     ),
                 )
                 return int(agent_id)
@@ -1016,7 +1047,16 @@ class Database:
             cursor = connection.execute(
                 "INSERT INTO ai_agents(name, provider, model, api_key, base_url, "
                 "system_prompt, temperature, active) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                (name, provider, model, api_key, base_url, system_prompt, temperature, active),
+                (
+                    name,
+                    provider,
+                    model,
+                    api_key,
+                    base_url,
+                    system_prompt,
+                    temperature,
+                    active,
+                ),
             )
             return int(cursor.lastrowid)
 
@@ -1072,10 +1112,16 @@ class Database:
             company_segment = str(agent.get("company_segment", "")).strip()
             company_description = str(agent.get("company_description", "")).strip()
             company_products = str(agent.get("company_products", "")).strip()
-            company_target_audience = str(agent.get("company_target_audience", "")).strip()
+            company_target_audience = str(
+                agent.get("company_target_audience", "")
+            ).strip()
             company_regions = str(agent.get("company_regions", "")).strip()
-            company_business_hours = str(agent.get("company_business_hours", "")).strip()
-            company_payment_methods = str(agent.get("company_payment_methods", "")).strip()
+            company_business_hours = str(
+                agent.get("company_business_hours", "")
+            ).strip()
+            company_payment_methods = str(
+                agent.get("company_payment_methods", "")
+            ).strip()
             company_policies = str(agent.get("company_policies", "")).strip()
             company_info = str(agent.get("company_info", "")).strip()
             active = 1 if agent.get("active", True) else 0
@@ -1091,13 +1137,31 @@ class Database:
                     "company_policies = ?, company_info = ?, "
                     "active = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
                     (
-                        name, age, gender, role, model_id, model_name,
-                        tone, formality, emoji_level, response_style, language,
-                        job_description, responsibilities, company_name, company_segment,
-                        company_description, company_products, company_target_audience,
-                        company_regions, company_business_hours, company_payment_methods,
-                        company_policies, company_info,
-                        active, int(agent_id),
+                        name,
+                        age,
+                        gender,
+                        role,
+                        model_id,
+                        model_name,
+                        tone,
+                        formality,
+                        emoji_level,
+                        response_style,
+                        language,
+                        job_description,
+                        responsibilities,
+                        company_name,
+                        company_segment,
+                        company_description,
+                        company_products,
+                        company_target_audience,
+                        company_regions,
+                        company_business_hours,
+                        company_payment_methods,
+                        company_policies,
+                        company_info,
+                        active,
+                        int(agent_id),
                     ),
                 )
                 return int(agent_id)
@@ -1111,19 +1175,39 @@ class Database:
                 "company_policies, company_info, active) "
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
-                    name, age, gender, role, model_id, model_name,
-                    tone, formality, emoji_level, response_style, language,
-                    job_description, responsibilities, company_name, company_segment,
-                    company_description, company_products, company_target_audience,
-                    company_regions, company_business_hours, company_payment_methods,
-                    company_policies, company_info, active,
+                    name,
+                    age,
+                    gender,
+                    role,
+                    model_id,
+                    model_name,
+                    tone,
+                    formality,
+                    emoji_level,
+                    response_style,
+                    language,
+                    job_description,
+                    responsibilities,
+                    company_name,
+                    company_segment,
+                    company_description,
+                    company_products,
+                    company_target_audience,
+                    company_regions,
+                    company_business_hours,
+                    company_payment_methods,
+                    company_policies,
+                    company_info,
+                    active,
                 ),
             )
             return int(cursor.lastrowid)
 
     def delete_communication_agent(self, agent_id: int) -> None:
         with self.session() as connection:
-            connection.execute("DELETE FROM communication_agents WHERE id = ?", (int(agent_id),))
+            connection.execute(
+                "DELETE FROM communication_agents WHERE id = ?", (int(agent_id),)
+            )
 
     # ---------------------------------------------- Memória & Cognição Global do Sistema Jarvis
     def list_user_memories(self, category: str | None = None) -> list[dict[str, Any]]:
@@ -1193,7 +1277,9 @@ class Database:
 
     def delete_user_memory(self, memory_id: int) -> None:
         with self.session() as connection:
-            connection.execute("DELETE FROM user_memories WHERE id = ?", (int(memory_id),))
+            connection.execute(
+                "DELETE FROM user_memories WHERE id = ?", (int(memory_id),)
+            )
 
     def clear_user_memories(self) -> None:
         with self.session() as connection:
@@ -1227,9 +1313,18 @@ class Database:
             rows = connection.execute(
                 "SELECT feature, value, score, updated_at FROM user_behavior_profile"
             ).fetchall()
-        return {row["feature"]: {"value": row["value"], "score": row["score"], "updated_at": row["updated_at"]} for row in rows}
+        return {
+            row["feature"]: {
+                "value": row["value"],
+                "score": row["score"],
+                "updated_at": row["updated_at"],
+            }
+            for row in rows
+        }
 
-    def set_behavior_feature(self, feature: str, value: str, score: float = 1.0) -> None:
+    def set_behavior_feature(
+        self, feature: str, value: str, score: float = 1.0
+    ) -> None:
         with self.session() as connection:
             connection.execute(
                 "INSERT INTO user_behavior_profile(feature, value, score, updated_at) "
@@ -1256,7 +1351,9 @@ class Database:
         return [dict(row) for row in rows]
 
     # ---------------------------------------------- Lembrança Perfeita & Recall de Histórico
-    def search_conversation_messages(self, query: str, limit: int = 20) -> list[dict[str, Any]]:
+    def search_conversation_messages(
+        self, query: str, limit: int = 20
+    ) -> list[dict[str, Any]]:
         """Busca em todas as mensagens de todas as conversas salvas no banco."""
         clean_q = f"%{query.strip()}%"
         with self.session() as connection:
@@ -1354,14 +1451,30 @@ class Database:
 
     def delete_mcp_server(self, server_id: int) -> None:
         with self.session() as connection:
-            connection.execute("DELETE FROM mcp_servers WHERE id = ?", (int(server_id),))
+            connection.execute(
+                "DELETE FROM mcp_servers WHERE id = ?", (int(server_id),)
+            )
 
     # ---------------------------------------------- Setor Saúde: pacientes
     _PATIENT_FIELDS = (
-        "name", "birthdate", "sex", "phone", "email", "document", "cns",
-        "blood_type", "allergies", "conditions", "medications", "background",
-        "family_background", "social_background", "insurance",
-        "emergency_contact", "city", "notes",
+        "name",
+        "birthdate",
+        "sex",
+        "phone",
+        "email",
+        "document",
+        "cns",
+        "blood_type",
+        "allergies",
+        "conditions",
+        "medications",
+        "background",
+        "family_background",
+        "social_background",
+        "insurance",
+        "emergency_contact",
+        "city",
+        "notes",
     )
     _PATIENT_COLS = "id, " + ", ".join(_PATIENT_FIELDS) + ", created_at, updated_at"
 
@@ -1392,7 +1505,9 @@ class Database:
 
     def save_patient(self, patient: dict[str, Any]) -> int:
         pid = patient.get("id")
-        vals = tuple(str(patient.get(k, "") or "").strip() for k in self._PATIENT_FIELDS)
+        vals = tuple(
+            str(patient.get(k, "") or "").strip() for k in self._PATIENT_FIELDS
+        )
         with self.session() as connection:
             if pid:
                 sets = ", ".join(f"{k}=?" for k in self._PATIENT_FIELDS)
@@ -1459,7 +1574,9 @@ class Database:
             )
             return int(cursor.lastrowid or 0)
 
-    def set_record_ai(self, record_id: int, summary: str, flags: str, ai_json: str = "") -> None:
+    def set_record_ai(
+        self, record_id: int, summary: str, flags: str, ai_json: str = ""
+    ) -> None:
         with self.session() as connection:
             connection.execute(
                 "UPDATE patient_records SET ai_summary=?, ai_flags=?, ai_json=?, "
@@ -1490,9 +1607,12 @@ class Database:
                 "INSERT INTO patient_files(record_id, patient_id, name, path, mime, "
                 "size, extracted_text) VALUES (?, ?, ?, ?, ?, ?, ?)",
                 (
-                    int(file["record_id"]), int(file["patient_id"]),
-                    str(file.get("name", "")), str(file.get("path", "")),
-                    str(file.get("mime", "")), int(file.get("size", 0)),
+                    int(file["record_id"]),
+                    int(file["patient_id"]),
+                    str(file.get("name", "")),
+                    str(file.get("path", "")),
+                    str(file.get("mime", "")),
+                    int(file.get("size", 0)),
                     str(file.get("extracted_text", "")),
                 ),
             )
@@ -1512,4 +1632,3 @@ class Database:
             connection.execute(
                 "DELETE FROM patient_files WHERE id = ?", (int(file_id),)
             )
-

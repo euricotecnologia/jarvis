@@ -54,8 +54,6 @@ class RunRemoteTests(unittest.TestCase):
 
     def test_password_auth_sets_askpass_and_cleans_helper(self) -> None:
         captured = {}
-        created = []
-        real_unlink = __import__("os").unlink
 
         def fake_run(argv, **kw):
             captured["env"] = kw.get("env", {})
@@ -71,18 +69,18 @@ class RunRemoteTests(unittest.TestCase):
         self.assertEqual(captured["env"].get("SSH_ASKPASS_REQUIRE"), "force")
         self.assertTrue(captured["helper_exists"])
         # helper removido depois
-        self.assertFalse(
-            __import__("os").path.exists(captured["env"]["SSH_ASKPASS"])
-        )
+        self.assertFalse(__import__("os").path.exists(captured["env"]["SSH_ASKPASS"]))
 
     def test_password_auth_without_password_errors(self) -> None:
         with self.assertRaises(ssh.SSHError):
             ssh.run_remote(_server(auth="password"), "id")
 
     def test_timeout_becomes_ssh_error(self) -> None:
-        with patch("subprocess.run", side_effect=subprocess.TimeoutExpired("ssh", 5)):
-            with self.assertRaises(ssh.SSHError):
-                ssh.run_remote(_server(), "sleep 100", timeout=5)
+        with (
+            patch("subprocess.run", side_effect=subprocess.TimeoutExpired("ssh", 5)),
+            self.assertRaises(ssh.SSHError),
+        ):
+            ssh.run_remote(_server(), "sleep 100", timeout=5)
 
     def test_empty_command_rejected(self) -> None:
         with self.assertRaises(ssh.SSHError):

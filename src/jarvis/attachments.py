@@ -14,19 +14,43 @@ from pathlib import Path
 
 from jarvis.errors import JarvisError
 
-MAX_BYTES = 25 * 1024 * 1024          # 25 MB por arquivo
-TEXT_LIMIT = 20_000                   # caracteres de texto por documento
-IMAGE_MAX_EDGE = 1600                 # px -- reduz imagens grandes antes de enviar
+MAX_BYTES = 25 * 1024 * 1024  # 25 MB por arquivo
+TEXT_LIMIT = 20_000  # caracteres de texto por documento
+IMAGE_MAX_EDGE = 1600  # px -- reduz imagens grandes antes de enviar
 
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tif", ".tiff"}
 DOC_SUFFIXES = {
-    ".pdf", ".docx", ".txt", ".md", ".markdown", ".rst", ".log",
-    ".csv", ".tsv", ".json", ".xml", ".yaml", ".yml", ".ini",
-    ".xlsx", ".xlsm",
+    ".pdf",
+    ".docx",
+    ".txt",
+    ".md",
+    ".markdown",
+    ".rst",
+    ".log",
+    ".csv",
+    ".tsv",
+    ".json",
+    ".xml",
+    ".yaml",
+    ".yml",
+    ".ini",
+    ".xlsx",
+    ".xlsm",
 }
 _PLAIN_SUFFIXES = {
-    ".txt", ".md", ".markdown", ".rst", ".log", ".csv", ".tsv",
-    ".json", ".xml", ".yaml", ".yml", ".ini", "",
+    ".txt",
+    ".md",
+    ".markdown",
+    ".rst",
+    ".log",
+    ".csv",
+    ".tsv",
+    ".json",
+    ".xml",
+    ".yaml",
+    ".yml",
+    ".ini",
+    "",
 }
 
 
@@ -38,9 +62,9 @@ class AttachmentError(JarvisError):
 class Attachment:
     path: str
     name: str
-    kind: str                 # "image" | "document"
+    kind: str  # "image" | "document"
     size: int
-    text: str = ""            # texto extraido (documentos)
+    text: str = ""  # texto extraido (documentos)
     jpeg: bytes = field(default=b"", repr=False)  # imagem normalizada
     width: int = 0
     height: int = 0
@@ -97,22 +121,37 @@ def load_attachment(raw: str) -> Attachment:
         if kind == "image":
             jpeg, width, height = _normalize_image(path)
             return Attachment(
-                path=str(path), name=name, kind="image", size=size,
-                jpeg=jpeg, width=width, height=height,
+                path=str(path),
+                name=name,
+                kind="image",
+                size=size,
+                jpeg=jpeg,
+                width=width,
+                height=height,
             )
         text = _read_document(path)
         return Attachment(
-            path=str(path), name=name, kind="document", size=size, text=text,
+            path=str(path),
+            name=name,
+            kind="document",
+            size=size,
+            text=text,
         )
     except AttachmentError as exc:
         return Attachment(
-            path=str(path), name=name, kind=kind,
-            size=_safe_size(path), error=str(exc),
+            path=str(path),
+            name=name,
+            kind=kind,
+            size=_safe_size(path),
+            error=str(exc),
         )
     except Exception as exc:  # noqa: BLE001
         return Attachment(
-            path=str(path), name=name, kind=kind,
-            size=_safe_size(path), error=f"não consegui ler: {exc}",
+            path=str(path),
+            name=name,
+            kind=kind,
+            size=_safe_size(path),
+            error=f"não consegui ler: {exc}",
         )
 
 
@@ -126,7 +165,7 @@ def _safe_size(path: Path) -> int:
 def _normalize_image(path: Path) -> tuple[bytes, int, int]:
     try:
         Image = import_module("PIL.Image")
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         raise AttachmentError(
             "suporte a imagens indisponível (instale o extra .[tools])"
         ) from exc
@@ -183,7 +222,7 @@ def _read_via_toolbox(path: Path) -> str:
 def _read_xlsx(path: Path) -> str:
     try:
         openpyxl = import_module("openpyxl")
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         raise AttachmentError(
             "leitura de Excel indisponível (instale o extra .[tools])"
         ) from exc
@@ -219,7 +258,7 @@ def compose_prompt(text: str, attachments: list[Attachment], *, describe=None) -
     blocks: list[str] = []
     for att in attachments:
         if att.error:
-            blocks.append(f"[Anexo \"{att.name}\": não consegui ler -- {att.error}]")
+            blocks.append(f'[Anexo "{att.name}": não consegui ler -- {att.error}]')
         elif att.kind == "document":
             blocks.append(f"[Documento anexado: {att.name}]\n{att.text}")
         else:  # image

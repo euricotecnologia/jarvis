@@ -17,16 +17,18 @@ class PersonaTests(unittest.TestCase):
         self.assertIn("tts_rate", p)
 
     def test_save_and_prompt(self) -> None:
-        self.db.save_assistant_persona({
-            "name": "Sexta-feira",
-            "personality": "Bem-humorado",
-            "tone": "Animado",
-            "accent": "Português (Brasil)",
-            "tts_voice": "Maria",
-            "tts_rate": 200,
-            "tts_volume": 0.8,
-            "custom_instructions": "Me chame de chefe.",
-        })
+        self.db.save_assistant_persona(
+            {
+                "name": "Sexta-feira",
+                "personality": "Bem-humorado",
+                "tone": "Animado",
+                "accent": "Português (Brasil)",
+                "tts_voice": "Maria",
+                "tts_rate": 200,
+                "tts_volume": 0.8,
+                "custom_instructions": "Me chame de chefe.",
+            }
+        )
         p = self.db.get_assistant_persona()
         self.assertEqual(p["name"], "Sexta-feira")
         self.assertEqual(p["tts_rate"], 200)

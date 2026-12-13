@@ -145,14 +145,21 @@ class ProviderTests(unittest.IsolatedAsyncioTestCase):
                     content="",
                     tool_calls=(ToolCall(id="t1", name="get_time", arguments={}),),
                 ),
-                Message(role="tool", tool_call_id="t1", name="get_time", content="15:04"),
+                Message(
+                    role="tool", tool_call_id="t1", name="get_time", content="15:04"
+                ),
             )
         )
 
-        oc = FakeHttp({"model": "m", "choices": [{"message": {"content": "Sao 15:04."}}]})
+        oc = FakeHttp(
+            {"model": "m", "choices": [{"message": {"content": "Sao 15:04."}}]}
+        )
         await OpenAICompatibleProvider(
             ProviderConfig(
-                name="ollama", kind="ollama", enabled=True, model="m",
+                name="ollama",
+                kind="ollama",
+                enabled=True,
+                model="m",
                 base_url="http://x/v1",
             ),
             http=oc,
@@ -166,8 +173,12 @@ class ProviderTests(unittest.IsolatedAsyncioTestCase):
         with patch.dict(os.environ, {"TEST_OPENAI_KEY": "k"}):
             await OpenAIProvider(
                 ProviderConfig(
-                    name="openai", kind="openai", enabled=True, model="m",
-                    base_url="https://api.openai.com/v1", api_key_env="TEST_OPENAI_KEY",
+                    name="openai",
+                    kind="openai",
+                    enabled=True,
+                    model="m",
+                    base_url="https://api.openai.com/v1",
+                    api_key_env="TEST_OPENAI_KEY",
                 ),
                 http=oa,
             ).chat(convo)
@@ -179,7 +190,10 @@ class ProviderTests(unittest.IsolatedAsyncioTestCase):
         with patch.dict(os.environ, {"TEST_ANTHROPIC_KEY": "k"}):
             await AnthropicProvider(
                 ProviderConfig(
-                    name="claude", kind="anthropic", enabled=True, model="m",
+                    name="claude",
+                    kind="anthropic",
+                    enabled=True,
+                    model="m",
                     base_url="https://api.anthropic.com/v1",
                     api_key_env="TEST_ANTHROPIC_KEY",
                 ),
@@ -195,7 +209,12 @@ class ProviderTests(unittest.IsolatedAsyncioTestCase):
                 "model": "claude-test",
                 "content": [
                     {"type": "text", "text": "Vou verificar."},
-                    {"type": "tool_use", "id": "tool-1", "name": "get_time", "input": {}},
+                    {
+                        "type": "tool_use",
+                        "id": "tool-1",
+                        "name": "get_time",
+                        "input": {},
+                    },
                 ],
                 "usage": {"input_tokens": 8, "output_tokens": 3},
             }

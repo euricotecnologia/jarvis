@@ -48,7 +48,7 @@ class _FakeVoice:
     def warm_up(self) -> None:
         pass
 
-    def transcribe_probe(self, audio) -> str:  # noqa: ARG002
+    def transcribe_probe(self, audio) -> str:
         self.calls += 1
         return self.transcript
 
@@ -105,20 +105,24 @@ class MatchesWakeWordTests(unittest.TestCase):
             matches_wake_word("ei jarvis, que horas sao", "jarvis", at_start=True)
         )
         # o Whisper as vezes poe um ruido/interjeicao antes do nome -> ainda ativa
-        for heard in ("e o jarvis abre o site", "hmm jarvis liga a luz",
-                      "ah jarvis", "opa jarvis tudo bem"):
+        for heard in (
+            "e o jarvis abre o site",
+            "hmm jarvis liga a luz",
+            "ah jarvis",
+            "opa jarvis tudo bem",
+        ):
             self.assertTrue(matches_wake_word(heard, "jarvis", at_start=True), heard)
         # mas duas palavras REAIS antes do nome nao ativam
         self.assertFalse(
             matches_wake_word("meu amigo jarvis chegou", "jarvis", at_start=True)
         )
         # digitado (at_start=False): aceita em qualquer lugar
-        self.assertTrue(
-            matches_wake_word("ontem eu vi o jarvis no cinema", "jarvis")
-        )
+        self.assertTrue(matches_wake_word("ontem eu vi o jarvis no cinema", "jarvis"))
 
     def test_custom_wake_word(self) -> None:
-        self.assertTrue(matches_wake_word("ok computador, abra o navegador", "computador"))
+        self.assertTrue(
+            matches_wake_word("ok computador, abra o navegador", "computador")
+        )
         self.assertFalse(matches_wake_word("jarvis", "computador"))
         self.assertFalse(matches_wake_word("liga a luz da cozinha", "computador"))
 
@@ -184,7 +188,9 @@ class WakeWordListenerLoopTests(unittest.TestCase):
 
         self.assertTrue(fired_once, "deveria disparar on_wake ao ouvir 'Jarvis'")
         self.assertTrue(thread_alive, "a thread deve continuar viva apos disparar")
-        self.assertGreaterEqual(len(wakes), 2, "deve poder disparar de novo apos resume()")
+        self.assertGreaterEqual(
+            len(wakes), 2, "deve poder disparar de novo apos resume()"
+        )
         self.assertEqual(wakes[0], "que horas sao", "passa o comando dito junto")
 
     def test_stream_stays_open_across_utterances(self) -> None:
@@ -197,7 +203,9 @@ class WakeWordListenerLoopTests(unittest.TestCase):
                 opens.append(1)
                 return super().__enter__()
 
-        with patch.dict("sys.modules", {"sounddevice": type("sd", (), {"InputStream": _Counting})}):
+        with patch.dict(
+            "sys.modules", {"sounddevice": type("sd", (), {"InputStream": _Counting})}
+        ):
             listener = WakeWordListener(self._config(), voice, on_wake=lambda _c: None)
             listener.start()
             time.sleep(1.0)

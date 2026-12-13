@@ -101,15 +101,28 @@ AI_PROVIDER_LABELS = {
 }
 # opções da tela de Personalização (texto livre, mas com sugestões)
 _PERSONALITY_LABELS = (
-    "Prestativo e Amigável", "Direto ao ponto", "Formal e Profissional",
-    "Bem-humorado", "Técnico e Detalhista", "Mentor paciente", "Neutro",
+    "Prestativo e Amigável",
+    "Direto ao ponto",
+    "Formal e Profissional",
+    "Bem-humorado",
+    "Técnico e Detalhista",
+    "Mentor paciente",
+    "Neutro",
 )
 _TONE_LABELS = (
-    "Natural", "Caloroso", "Sério", "Animado", "Calmo", "Enérgico",
+    "Natural",
+    "Caloroso",
+    "Sério",
+    "Animado",
+    "Calmo",
+    "Enérgico",
 )
 _ACCENT_LABELS = (
-    "Português (Brasil)", "Português (Portugal)", "Português neutro",
-    "Inglês (EUA)", "Espanhol (LatAm)",
+    "Português (Brasil)",
+    "Português (Portugal)",
+    "Português neutro",
+    "Inglês (EUA)",
+    "Espanhol (LatAm)",
 )
 AI_PROVIDER_NAMES = {value: key for key, value in AI_PROVIDER_LABELS.items()}
 AI_MODEL_SUGGESTIONS = {
@@ -155,11 +168,36 @@ GEMINI_TTS_MODELS = [
     "gemini-2.5-pro-preview-tts",
 ]
 GEMINI_VOICES = [
-    "Kore", "Aoede", "Puck", "Charon", "Fenrir", "Zephyr", "Leda", "Orus",
-    "Callirrhoe", "Autonoe", "Enceladus", "Iapetus", "Umbriel", "Algieba",
-    "Despina", "Erinome", "Algenib", "Rasalgethi", "Laomedeia", "Achernar",
-    "Alnilam", "Schedar", "Gacrux", "Pulcherrima", "Achird", "Zubenelgenubi",
-    "Vindemiatrix", "Sadachbia", "Sadaltager", "Sulafat",
+    "Kore",
+    "Aoede",
+    "Puck",
+    "Charon",
+    "Fenrir",
+    "Zephyr",
+    "Leda",
+    "Orus",
+    "Callirrhoe",
+    "Autonoe",
+    "Enceladus",
+    "Iapetus",
+    "Umbriel",
+    "Algieba",
+    "Despina",
+    "Erinome",
+    "Algenib",
+    "Rasalgethi",
+    "Laomedeia",
+    "Achernar",
+    "Alnilam",
+    "Schedar",
+    "Gacrux",
+    "Pulcherrima",
+    "Achird",
+    "Zubenelgenubi",
+    "Vindemiatrix",
+    "Sadachbia",
+    "Sadaltager",
+    "Sulafat",
 ]
 
 AI_AGENT_PROVIDERS = [
@@ -302,7 +340,6 @@ AI_AGENT_MODELS = {
 }
 
 
-
 class JarvisBackend(QObject):
     messageAdded = Signal(str, str, str)
     streamStarted = Signal(str)
@@ -349,10 +386,16 @@ class JarvisBackend(QObject):
     whatsappLogsChanged = Signal()  # novos logs/mensagens de WhatsApp
     whatsappDraftReady = Signal(str)  # texto redigido com IA pronto para envio
     aiAgentsChanged = Signal()  # lista de modelos/agentes de IA
-    aiAgentTestResult = Signal(bool, str)  # resultado do teste de modelo/chave (sucesso, mensagem)
-    communicationAgentsChanged = Signal()  # lista de agentes de atendimento da aba Comunicação
+    aiAgentTestResult = Signal(
+        bool, str
+    )  # resultado do teste de modelo/chave (sucesso, mensagem)
+    communicationAgentsChanged = (
+        Signal()
+    )  # lista de agentes de atendimento da aba Comunicação
     learnedMemoriesChanged = Signal()  # lista de memórias de longo prazo do usuário
-    behaviorProfileChanged = Signal()  # perfil e preferências comportamentais aprendidas
+    behaviorProfileChanged = (
+        Signal()
+    )  # perfil e preferências comportamentais aprendidas
     proactiveSuggestionsChanged = Signal()  # sugestões proativas dinâmicas
     personaChanged = Signal()  # personalização da identidade e voz do assistente
     mcpServersChanged = Signal()  # lista de servidores MCP registrados
@@ -388,13 +431,22 @@ class JarvisBackend(QObject):
         self._telemetry_stop = threading.Event()
         self._weather_wake = threading.Event()
         self._files_state: dict = {
-            "ok": True, "error": "", "path": filebrowser.home_path(),
-            "parent": "", "entries": [], "search": False,
+            "ok": True,
+            "error": "",
+            "path": filebrowser.home_path(),
+            "parent": "",
+            "entries": [],
+            "search": False,
         }
         self._files_busy = False
         self._toolbox_result: dict = {}
         self._toolbox_busy = False
-        self._specs: dict = {"available": False, "hardware": [], "system": [], "gpu": []}
+        self._specs: dict = {
+            "available": False,
+            "hardware": [],
+            "system": [],
+            "gpu": [],
+        }
         self._processes: list = []
         self._disks: dict = {"volumes": [], "temp": {}, "recycle": {}}
         self._power: dict = {"hasBattery": False, "plans": []}
@@ -467,7 +519,11 @@ class JarvisBackend(QObject):
     def _on_wake_status(self, message: str) -> None:
         """So erros serios do listener vao pro chat; nunca o que o usuário falou."""
         lowered = message.lower()
-        if "não consigo" in lowered or "indisponivel" in lowered or "ausentes" in lowered:
+        if (
+            "não consigo" in lowered
+            or "indisponivel" in lowered
+            or "ausentes" in lowered
+        ):
             self.messageAdded.emit("error", message, "PALAVRA DE ATIVACAO")
 
     @Slot()
@@ -676,8 +732,7 @@ class JarvisBackend(QObject):
     def routines(self) -> list[dict]:
         now = datetime.now()
         schedules = {
-            item.routine_id: item
-            for item in self._assistant.database.list_schedules()
+            item.routine_id: item for item in self._assistant.database.list_schedules()
         }
         result: list[dict] = []
         for item in self._assistant.database.list_routines():
@@ -834,9 +889,7 @@ class JarvisBackend(QObject):
         )
         self.agendaChanged.emit()
         self._set_status("COMPROMISSO SALVO")
-        self.messageAdded.emit(
-            "system", f'Compromisso "{title}" salvo.', "AGENDA"
-        )
+        self.messageAdded.emit("system", f'Compromisso "{title}" salvo.', "AGENDA")
 
     @Slot(int)
     def deleteAppointment(self, appointment_id: int) -> None:
@@ -1071,9 +1124,7 @@ class JarvisBackend(QObject):
             self._set_status("ATENÇÃO NECESSÁRIA")
             return
         if result.ok:
-            self.serverTested.emit(
-                server.alias, f"Conectou!\n{result.stdout or 'ok'}"
-            )
+            self.serverTested.emit(server.alias, f"Conectou!\n{result.stdout or 'ok'}")
             self._set_status("SISTEMA PRONTO")
         else:
             detail = result.stderr or result.stdout or "sem detalhes"
@@ -1248,8 +1299,12 @@ class JarvisBackend(QObject):
             }
         except Exception as exc:  # noqa: BLE001
             self._files_state = {
-                "ok": False, "error": f"Falha na busca: {exc}",
-                "path": base, "parent": base, "entries": [], "search": True,
+                "ok": False,
+                "error": f"Falha na busca: {exc}",
+                "path": base,
+                "parent": base,
+                "entries": [],
+                "search": True,
             }
         finally:
             self._files_busy = False
@@ -1347,24 +1402,36 @@ class JarvisBackend(QObject):
             return {"ok": False, "error": str(e)}
 
     @Slot(str, "QVariantList", str, result="QVariantMap")
-    def applyVisualPdfEdits(self, path: str, edits: list, output_path: str = "") -> dict:
+    def applyVisualPdfEdits(
+        self, path: str, edits: list, output_path: str = ""
+    ) -> dict:
         try:
             plain_edits = [dict(e) for e in edits]
-            return toolbox.apply_visual_pdf_edits(path, plain_edits, output_path=output_path)
+            return toolbox.apply_visual_pdf_edits(
+                path, plain_edits, output_path=output_path
+            )
         except Exception as e:
             return {"ok": False, "error": str(e)}
 
     @Slot(str, str, str, str, result="QVariantMap")
-    def findAndReplacePdfText(self, path: str, find_text: str, replace_text: str, output_path: str = "") -> dict:
+    def findAndReplacePdfText(
+        self, path: str, find_text: str, replace_text: str, output_path: str = ""
+    ) -> dict:
         try:
-            return toolbox.find_and_replace_pdf_text(path, find_text, replace_text, output_path=output_path)
+            return toolbox.find_and_replace_pdf_text(
+                path, find_text, replace_text, output_path=output_path
+            )
         except Exception as e:
             return {"ok": False, "error": str(e)}
 
     @Slot(str, int, int, str, result="QVariantMap")
-    def rotatePdfPage(self, path: str, page_index: int, angle: int = 90, output_path: str = "") -> dict:
+    def rotatePdfPage(
+        self, path: str, page_index: int, angle: int = 90, output_path: str = ""
+    ) -> dict:
         try:
-            return toolbox.rotate_pdf_page(path, page_index, angle=angle, output_path=output_path)
+            return toolbox.rotate_pdf_page(
+                path, page_index, angle=angle, output_path=output_path
+            )
         except Exception as e:
             return {"ok": False, "error": str(e)}
 
@@ -1383,9 +1450,13 @@ class JarvisBackend(QObject):
             return {"ok": False, "error": str(e)}
 
     @Slot(str, str, str, result="QVariantMap")
-    def exportPdfDocument(self, content: str, original_path: str = "", title: str = "") -> dict:
+    def exportPdfDocument(
+        self, content: str, original_path: str = "", title: str = ""
+    ) -> dict:
         try:
-            return toolbox.export_text_to_pdf(content, original_path=original_path, title=title)
+            return toolbox.export_text_to_pdf(
+                content, original_path=original_path, title=title
+            )
         except Exception as e:
             return {"ok": False, "error": str(e)}
 
@@ -1417,7 +1488,9 @@ class JarvisBackend(QObject):
                 "Use parágrafos (<p>) e formatação HTML. Responda apenas com o texto."
             ),
         }
-        system_prompt = prompts.get(prompt_type, "Melhore o texto mantendo a formatação HTML.")
+        system_prompt = prompts.get(
+            prompt_type, "Melhore o texto mantendo a formatação HTML."
+        )
         try:
             request = LLMRequest(
                 messages=(
@@ -1559,7 +1632,8 @@ class JarvisBackend(QObject):
             self._sys_message = result.get("message", "")
             self.messageAdded.emit(
                 "system" if result.get("ok") else "error",
-                self._sys_message, "SISTEMA / LIMPEZA",
+                self._sys_message,
+                "SISTEMA / LIMPEZA",
             )
             self.refreshDisks()
 
@@ -1572,7 +1646,8 @@ class JarvisBackend(QObject):
             self._sys_message = result.get("message", "")
             self.messageAdded.emit(
                 "system" if result.get("ok") else "error",
-                self._sys_message, "SISTEMA / LIMPEZA",
+                self._sys_message,
+                "SISTEMA / LIMPEZA",
             )
             self.refreshDisks()
 
@@ -1587,7 +1662,8 @@ class JarvisBackend(QObject):
             self.systemPanelChanged.emit()
             self.messageAdded.emit(
                 "system" if result.get("ok") else "error",
-                self._sys_message, "SISTEMA / ENERGIA",
+                self._sys_message,
+                "SISTEMA / ENERGIA",
             )
 
         self._sys_thread(work, "jarvis-power")
@@ -1600,7 +1676,8 @@ class JarvisBackend(QObject):
             if self._sys_message:
                 self.messageAdded.emit(
                     "system" if result.get("ok") else "error",
-                    self._sys_message, "SISTEMA / AÇÕES",
+                    self._sys_message,
+                    "SISTEMA / AÇÕES",
                 )
             self.systemPanelChanged.emit()
 
@@ -1616,14 +1693,10 @@ class JarvisBackend(QObject):
     ) -> None:
         name = (name or "").strip()
         if not name:
-            self.messageAdded.emit(
-                "error", "Dê um nome à rotina.", "AUTOMACAO"
-            )
+            self.messageAdded.emit("error", "Dê um nome à rotina.", "AUTOMACAO")
             return
         steps = tuple(
-            line.strip()
-            for line in (steps_text or "").splitlines()
-            if line.strip()
+            line.strip() for line in (steps_text or "").splitlines() if line.strip()
         )
         if not steps:
             self.messageAdded.emit(
@@ -1732,9 +1805,7 @@ class JarvisBackend(QObject):
                     async for delta in stream:
                         if not started:
                             started = True
-                            self.streamStarted.emit(
-                                f"ROTINA / {routine.name.upper()}"
-                            )
+                            self.streamStarted.emit(f"ROTINA / {routine.name.upper()}")
                         parts.append(delta)
                         self.streamDelta.emit(delta)
                     reply = self._assistant.last_stream
@@ -1764,9 +1835,7 @@ class JarvisBackend(QObject):
             self._set_status("ATENÇÃO NECESSÁRIA")
             self._set_voice_state("idle")
         except Exception as exc:  # noqa: BLE001
-            self.messageAdded.emit(
-                "error", f"Falha na rotina: {exc}", "AUTOMACAO"
-            )
+            self.messageAdded.emit("error", f"Falha na rotina: {exc}", "AUTOMACAO")
             self._set_status("ATENÇÃO NECESSÁRIA")
             self._set_voice_state("idle")
         finally:
@@ -1954,7 +2023,9 @@ class JarvisBackend(QObject):
         except visionmod.VisionError as exc:
             self.visionTested.emit("", str(exc))
             return
-        data_uri = "data:image/jpeg;base64," + _b64.b64encode(frame.jpeg).decode("ascii")
+        data_uri = "data:image/jpeg;base64," + _b64.b64encode(frame.jpeg).decode(
+            "ascii"
+        )
         try:
             provider = self._config.providers.get(self._config.default_provider)
             answer = (
@@ -2123,10 +2194,13 @@ class JarvisBackend(QObject):
     @Slot()
     def restartWhatsApp(self) -> None:
         self._whatsapp.stop_bridge()
+
         def _restart() -> None:
             import time
+
             time.sleep(1.0)
             self._whatsapp.start_bridge()
+
         threading.Thread(target=_restart, daemon=True).start()
 
     @Slot(str, str)
@@ -2134,20 +2208,26 @@ class JarvisBackend(QObject):
         clean_to = (to or "").strip()
         clean_text = (text or "").strip()
         if not clean_to or not clean_text:
-            self.messageAdded.emit("error", "Informe o destinatário e o texto da mensagem.", "WHATSAPP")
+            self.messageAdded.emit(
+                "error", "Informe o destinatário e o texto da mensagem.", "WHATSAPP"
+            )
             return
 
         def _send() -> None:
             res = self._whatsapp.send_message(clean_to, clean_text)
             if res.get("success"):
                 self.messageAdded.emit(
-                    "system", f"Mensagem enviada com sucesso para {clean_to}!", "WHATSAPP"
+                    "system",
+                    f"Mensagem enviada com sucesso para {clean_to}!",
+                    "WHATSAPP",
                 )
                 self._whatsapp_state = self._whatsapp.get_status()
                 self.whatsappLogsChanged.emit()
             else:
                 err = res.get("error", "Erro desconhecido")
-                self.messageAdded.emit("error", f"Falha ao enviar mensagem: {err}", "WHATSAPP")
+                self.messageAdded.emit(
+                    "error", f"Falha ao enviar mensagem: {err}", "WHATSAPP"
+                )
 
         threading.Thread(target=_send, daemon=True).start()
 
@@ -2157,7 +2237,11 @@ class JarvisBackend(QObject):
     ) -> None:
         clean_instr = (instruction or "").strip()
         if not clean_instr:
-            self.messageAdded.emit("error", "Informe as instruções para a IA redigir a mensagem.", "WHATSAPP")
+            self.messageAdded.emit(
+                "error",
+                "Informe as instruções para a IA redigir a mensagem.",
+                "WHATSAPP",
+            )
             return
 
         def _draft() -> None:
@@ -2172,7 +2256,10 @@ class JarvisBackend(QObject):
             try:
                 req = LLMRequest(
                     messages=[
-                        Message(role="system", content=f"Você é {self.systemName}, um assistente inteligente."),
+                        Message(
+                            role="system",
+                            content=f"Você é {self.systemName}, um assistente inteligente.",
+                        ),
                         Message(role="user", content=prompt),
                     ],
                     temperature=0.7,
@@ -2184,10 +2271,14 @@ class JarvisBackend(QObject):
                     self.whatsappDraftReady.emit(response_text)
                     self._set_status("MENSAGEM REDIGIDA")
                 else:
-                    self.messageAdded.emit("error", "A IA não retornou texto para a mensagem.", "WHATSAPP")
+                    self.messageAdded.emit(
+                        "error", "A IA não retornou texto para a mensagem.", "WHATSAPP"
+                    )
                     self._set_status("SISTEMA PRONTO")
             except Exception as exc:
-                self.messageAdded.emit("error", f"Falha ao redigir mensagem com IA: {exc}", "WHATSAPP")
+                self.messageAdded.emit(
+                    "error", f"Falha ao redigir mensagem com IA: {exc}", "WHATSAPP"
+                )
                 self._set_status("SISTEMA PRONTO")
 
         threading.Thread(target=_draft, daemon=True).start()
@@ -2245,23 +2336,48 @@ class JarvisBackend(QObject):
         self._assistant.database.save_ai_agent(agent_data)
         self.aiAgentsChanged.emit()
         self.messageAdded.emit(
-            "system", f"Agente '{agent_data['name']}' salvo com sucesso.", "AGENTES DE IA"
+            "system",
+            f"Agente '{agent_data['name']}' salvo com sucesso.",
+            "AGENTES DE IA",
         )
 
     @Slot(int)
     def deleteAiAgent(self, agent_id: int) -> None:
         self._assistant.database.delete_ai_agent(agent_id)
         self.aiAgentsChanged.emit()
-        self.messageAdded.emit(
-            "system", "Modelo de IA removido.", "AGENTES DE IA"
-        )
+        self.messageAdded.emit("system", "Modelo de IA removido.", "AGENTES DE IA")
 
     # ---------------------------------------------- Agentes de Atendimento (Comunicação)
     @Property("QVariantList", notify=communicationAgentsChanged)
     def communicationAgents(self) -> list:
         return self._assistant.database.list_communication_agents()
 
-    @Slot(int, str, str, str, str, int, str, str, str, str, str, str, str, str, str, str, str, str, str, str, str, str, str, bool)
+    @Slot(
+        int,
+        str,
+        str,
+        str,
+        str,
+        int,
+        str,
+        str,
+        str,
+        str,
+        str,
+        str,
+        str,
+        str,
+        str,
+        str,
+        str,
+        str,
+        str,
+        str,
+        str,
+        str,
+        str,
+        bool,
+    )
     def saveCommunicationAgent(
         self,
         agent_id: int,
@@ -2319,16 +2435,16 @@ class JarvisBackend(QObject):
         self._assistant.database.save_communication_agent(agent_data)
         self.communicationAgentsChanged.emit()
         self.messageAdded.emit(
-            "system", f"Agente de IA '{agent_data['name']}' salvo com sucesso.", "COMUNICAÇÃO"
+            "system",
+            f"Agente de IA '{agent_data['name']}' salvo com sucesso.",
+            "COMUNICAÇÃO",
         )
 
     @Slot(int)
     def deleteCommunicationAgent(self, agent_id: int) -> None:
         self._assistant.database.delete_communication_agent(agent_id)
         self.communicationAgentsChanged.emit()
-        self.messageAdded.emit(
-            "system", "Agente de IA removido.", "COMUNICAÇÃO"
-        )
+        self.messageAdded.emit("system", "Agente de IA removido.", "COMUNICAÇÃO")
 
     # ---------------------------------------------- Cognição, Memória & Sugestões Proativas Globais
     @Property("QVariantList", notify=learnedMemoriesChanged)
@@ -2354,15 +2470,19 @@ class JarvisBackend(QObject):
         return self._assistant.database.list_mcp_servers()
 
     @Slot(int, str, str, str)
-    def saveLearnedMemory(self, memory_id: int, category: str, key: str, content: str) -> None:
-        self._assistant.database.save_user_memory({
-            "id": memory_id if memory_id > 0 else None,
-            "category": (category or "fato").strip(),
-            "key": (key or "").strip(),
-            "content": (content or "").strip(),
-            "confidence": 1.0,
-            "source": "manual",
-        })
+    def saveLearnedMemory(
+        self, memory_id: int, category: str, key: str, content: str
+    ) -> None:
+        self._assistant.database.save_user_memory(
+            {
+                "id": memory_id if memory_id > 0 else None,
+                "category": (category or "fato").strip(),
+                "key": (key or "").strip(),
+                "content": (content or "").strip(),
+                "confidence": 1.0,
+                "source": "manual",
+            }
+        )
         self.learnedMemoriesChanged.emit()
         self.messageAdded.emit(
             "system", "Memória salva no aprendizado contínuo do Jarvis.", "MEMÓRIA"
@@ -2372,9 +2492,7 @@ class JarvisBackend(QObject):
     def deleteLearnedMemory(self, memory_id: int) -> None:
         self._assistant.database.delete_user_memory(memory_id)
         self.learnedMemoriesChanged.emit()
-        self.messageAdded.emit(
-            "system", "Memória removida do aprendizado.", "MEMÓRIA"
-        )
+        self.messageAdded.emit("system", "Memória removida do aprendizado.", "MEMÓRIA")
 
     @Slot()
     def clearLearnedMemories(self) -> None:
@@ -2425,7 +2543,8 @@ class JarvisBackend(QObject):
             self._assistant.database.save_assistant_persona(
                 {
                     "name": name,
-                    "personality": (personality or "").strip() or "Prestativo e Amigável",
+                    "personality": (personality or "").strip()
+                    or "Prestativo e Amigável",
                     "tone": (tone or "").strip() or "Natural",
                     "accent": (accent or "").strip() or "Português (Brasil)",
                     "tts_voice": (tts_voice or "").strip(),
@@ -2435,7 +2554,9 @@ class JarvisBackend(QObject):
                 }
             )
         except Exception as exc:  # noqa: BLE001
-            self.messageAdded.emit("error", f"Não consegui salvar: {exc}", "PERSONALIZAÇÃO")
+            self.messageAdded.emit(
+                "error", f"Não consegui salvar: {exc}", "PERSONALIZAÇÃO"
+            )
             return
         # aplica a voz da persona no serviço de voz
         prefs = self._runtime_preferences()
@@ -2483,7 +2604,9 @@ class JarvisBackend(QObject):
             _json.loads(env_json)
         except ValueError:
             self.messageAdded.emit(
-                "error", "Args ou variáveis de ambiente em formato inválido (JSON).", "MCP"
+                "error",
+                "Args ou variáveis de ambiente em formato inválido (JSON).",
+                "MCP",
             )
             return
         try:
@@ -2525,9 +2648,7 @@ class JarvisBackend(QObject):
     def _mcp_test_worker(self, server: dict) -> None:
         result = self._assistant.mcp.probe(server)
         self.mcpTested.emit(result)
-        self._set_status(
-            "MCP CONECTADO" if result.get("ok") else "MCP FALHOU"
-        )
+        self._set_status("MCP CONECTADO" if result.get("ok") else "MCP FALHOU")
 
     @Slot(str)
     def executeProactiveSuggestion(self, action_text: str) -> None:
@@ -2541,32 +2662,38 @@ class JarvisBackend(QObject):
     @Slot()
     def mediaPlayPause(self) -> None:
         from jarvis.tools.media_control import VK_MEDIA_PLAY_PAUSE, _send_media_key
+
         _send_media_key(VK_MEDIA_PLAY_PAUSE)
 
     @Slot()
     def mediaNextTrack(self) -> None:
         from jarvis.tools.media_control import VK_MEDIA_NEXT_TRACK, _send_media_key
+
         _send_media_key(VK_MEDIA_NEXT_TRACK)
 
     @Slot()
     def mediaPrevTrack(self) -> None:
         from jarvis.tools.media_control import VK_MEDIA_PREV_TRACK, _send_media_key
+
         _send_media_key(VK_MEDIA_PREV_TRACK)
 
     @Slot()
     def mediaMute(self) -> None:
         from jarvis.tools.media_control import VK_VOLUME_MUTE, _send_media_key
+
         _send_media_key(VK_VOLUME_MUTE)
 
     @Slot()
     def volumeUp(self) -> None:
         from jarvis.tools.media_control import VK_VOLUME_UP, _send_media_key
+
         _send_media_key(VK_VOLUME_UP)
         _send_media_key(VK_VOLUME_UP)
 
     @Slot()
     def volumeDown(self) -> None:
         from jarvis.tools.media_control import VK_VOLUME_DOWN, _send_media_key
+
         _send_media_key(VK_VOLUME_DOWN)
         _send_media_key(VK_VOLUME_DOWN)
 
@@ -2587,78 +2714,103 @@ class JarvisBackend(QObject):
             try:
                 if clean_prov == "OpenAI":
                     if not clean_key:
-                        self.aiAgentTestResult.emit(False, "Chave de API da OpenAI não informada.")
+                        self.aiAgentTestResult.emit(
+                            False, "Chave de API da OpenAI não informada."
+                        )
                         return
                     req = urllib.request.Request(
                         "https://api.openai.com/v1/chat/completions",
-                        data=json.dumps({
-                            "model": clean_mod,
-                            "messages": [{"role": "user", "content": "ping"}],
-                            "max_tokens": 5
-                        }).encode("utf-8"),
+                        data=json.dumps(
+                            {
+                                "model": clean_mod,
+                                "messages": [{"role": "user", "content": "ping"}],
+                                "max_tokens": 5,
+                            }
+                        ).encode("utf-8"),
                         headers={
                             "Authorization": f"Bearer {clean_key}",
-                            "Content-Type": "application/json"
+                            "Content-Type": "application/json",
                         },
-                        method="POST"
+                        method="POST",
                     )
                     with urllib.request.urlopen(req, timeout=10.0) as resp:
                         res = json.loads(resp.read().decode("utf-8"))
                         if "choices" in res:
-                            self.aiAgentTestResult.emit(True, f"Conexão com OpenAI ({clean_mod}) bem sucedida!")
+                            self.aiAgentTestResult.emit(
+                                True, f"Conexão com OpenAI ({clean_mod}) bem sucedida!"
+                            )
                         else:
-                            self.aiAgentTestResult.emit(True, "Conexão estabelecida com sucesso.")
+                            self.aiAgentTestResult.emit(
+                                True, "Conexão estabelecida com sucesso."
+                            )
 
                 elif clean_prov == "Anthropic":
                     if not clean_key:
-                        self.aiAgentTestResult.emit(False, "Chave de API da Anthropic não informada.")
+                        self.aiAgentTestResult.emit(
+                            False, "Chave de API da Anthropic não informada."
+                        )
                         return
                     req = urllib.request.Request(
                         "https://api.anthropic.com/v1/messages",
-                        data=json.dumps({
-                            "model": clean_mod,
-                            "messages": [{"role": "user", "content": "ping"}],
-                            "max_tokens": 5
-                        }).encode("utf-8"),
+                        data=json.dumps(
+                            {
+                                "model": clean_mod,
+                                "messages": [{"role": "user", "content": "ping"}],
+                                "max_tokens": 5,
+                            }
+                        ).encode("utf-8"),
                         headers={
                             "x-api-key": clean_key,
                             "anthropic-version": "2023-06-01",
-                            "Content-Type": "application/json"
+                            "Content-Type": "application/json",
                         },
-                        method="POST"
+                        method="POST",
                     )
                     with urllib.request.urlopen(req, timeout=10.0) as resp:
                         res = json.loads(resp.read().decode("utf-8"))
                         if "content" in res:
-                            self.aiAgentTestResult.emit(True, f"Conexão com Anthropic ({clean_mod}) bem sucedida!")
+                            self.aiAgentTestResult.emit(
+                                True,
+                                f"Conexão com Anthropic ({clean_mod}) bem sucedida!",
+                            )
                         else:
-                            self.aiAgentTestResult.emit(True, "Conexão estabelecida com sucesso.")
+                            self.aiAgentTestResult.emit(
+                                True, "Conexão estabelecida com sucesso."
+                            )
 
                 elif clean_prov == "Gemini":
                     if not clean_key:
-                        self.aiAgentTestResult.emit(False, "Chave de API do Gemini não informada.")
+                        self.aiAgentTestResult.emit(
+                            False, "Chave de API do Gemini não informada."
+                        )
                         return
                     url = f"https://generativelanguage.googleapis.com/v1beta/models/{clean_mod}:generateContent?key={clean_key}"
                     req = urllib.request.Request(
                         url,
-                        data=json.dumps({
-                            "contents": [{"parts": [{"text": "ping"}]}]
-                        }).encode("utf-8"),
+                        data=json.dumps(
+                            {"contents": [{"parts": [{"text": "ping"}]}]}
+                        ).encode("utf-8"),
                         headers={"Content-Type": "application/json"},
-                        method="POST"
+                        method="POST",
                     )
                     with urllib.request.urlopen(req, timeout=10.0) as resp:
                         res = json.loads(resp.read().decode("utf-8"))
                         if "candidates" in res:
-                            self.aiAgentTestResult.emit(True, f"Conexão com Gemini ({clean_mod}) bem sucedida!")
+                            self.aiAgentTestResult.emit(
+                                True, f"Conexão com Gemini ({clean_mod}) bem sucedida!"
+                            )
                         else:
-                            self.aiAgentTestResult.emit(True, "Conexão estabelecida com sucesso.")
+                            self.aiAgentTestResult.emit(
+                                True, "Conexão estabelecida com sucesso."
+                            )
 
                 elif clean_prov in {"Groq", "OpenRouter", "LM Studio", "Ollama"}:
                     target_url = clean_url
                     if not target_url:
                         if clean_prov == "Groq":
-                            target_url = "https://api.groq.com/openai/v1/chat/completions"
+                            target_url = (
+                                "https://api.groq.com/openai/v1/chat/completions"
+                            )
                         elif clean_prov == "OpenRouter":
                             target_url = "https://openrouter.ai/api/v1/chat/completions"
                         elif clean_prov == "LM Studio":
@@ -2672,31 +2824,46 @@ class JarvisBackend(QObject):
 
                     req = urllib.request.Request(
                         target_url,
-                        data=json.dumps({
-                            "model": clean_mod,
-                            "messages": [{"role": "user", "content": "ping"}],
-                            "max_tokens": 5
-                        }).encode("utf-8"),
+                        data=json.dumps(
+                            {
+                                "model": clean_mod,
+                                "messages": [{"role": "user", "content": "ping"}],
+                                "max_tokens": 5,
+                            }
+                        ).encode("utf-8"),
                         headers=headers,
-                        method="POST"
+                        method="POST",
                     )
                     with urllib.request.urlopen(req, timeout=10.0) as resp:
                         res = json.loads(resp.read().decode("utf-8"))
                         if "choices" in res or "message" in res:
-                            self.aiAgentTestResult.emit(True, f"Conexão com {clean_prov} ({clean_mod}) bem sucedida!")
+                            self.aiAgentTestResult.emit(
+                                True,
+                                f"Conexão com {clean_prov} ({clean_mod}) bem sucedida!",
+                            )
                         else:
-                            self.aiAgentTestResult.emit(True, f"Conexão com {clean_prov} respondendo.")
+                            self.aiAgentTestResult.emit(
+                                True, f"Conexão com {clean_prov} respondendo."
+                            )
 
                 else:
-                    self.aiAgentTestResult.emit(True, f"Provedor {clean_prov} configurado.")
+                    self.aiAgentTestResult.emit(
+                        True, f"Provedor {clean_prov} configurado."
+                    )
 
             except urllib.error.HTTPError as err:
                 try:
                     err_msg = json.loads(err.read().decode("utf-8"))
-                    msg = err_msg.get("error", {}).get("message") or err_msg.get("message") or str(err_msg)
+                    msg = (
+                        err_msg.get("error", {}).get("message")
+                        or err_msg.get("message")
+                        or str(err_msg)
+                    )
                     self.aiAgentTestResult.emit(False, f"Erro HTTP {err.code}: {msg}")
                 except Exception:
-                    self.aiAgentTestResult.emit(False, f"Erro HTTP {err.code}: {err.reason}")
+                    self.aiAgentTestResult.emit(
+                        False, f"Erro HTTP {err.code}: {err.reason}"
+                    )
             except Exception as exc:
                 self.aiAgentTestResult.emit(False, f"Falha de conexão: {exc}")
 
@@ -2737,15 +2904,16 @@ class JarvisBackend(QObject):
     def _apply_profile(self, profile_id: str, *, folder: str | None) -> None:
         if self._busy or self._voice_state not in {"idle", "error"}:
             self.messageAdded.emit(
-                "error", "Aguarde a operação atual terminar para trocar de perfil.",
+                "error",
+                "Aguarde a operação atual terminar para trocar de perfil.",
                 "PERFIL",
             )
             return
         profile = profilesmod.get_profile(profile_id)
         prefs = self._runtime_preferences()
-        chosen_folder = folder if folder is not None else str(
-            prefs.get("dev_folder", "")
-        ).strip()
+        chosen_folder = (
+            folder if folder is not None else str(prefs.get("dev_folder", "")).strip()
+        )
 
         if profile.needs_folder:
             valid = bool(chosen_folder) and Path(chosen_folder).expanduser().is_dir()
@@ -2807,7 +2975,8 @@ class JarvisBackend(QObject):
     def setSector(self, sector_id: str) -> None:
         if self._busy or self._voice_state not in {"idle", "error"}:
             self.messageAdded.emit(
-                "error", "Aguarde a operação atual terminar para trocar de setor.",
+                "error",
+                "Aguarde a operação atual terminar para trocar de setor.",
                 "SETOR",
             )
             return
@@ -2881,11 +3050,13 @@ class JarvisBackend(QObject):
         out = []
         for r in rows:
             age = patientsmod.age_from(r.get("birthdate", ""))
-            out.append({
-                **r,
-                "age": age if age is not None else -1,
-                "ageLabel": f"{age} anos" if age is not None else "",
-            })
+            out.append(
+                {
+                    **r,
+                    "age": age if age is not None else -1,
+                    "ageLabel": f"{age} anos" if age is not None else "",
+                }
+            )
         return out
 
     @Slot("QVariantMap", result=int)
@@ -2893,12 +3064,16 @@ class JarvisBackend(QObject):
         d = {str(k): v for k, v in dict(data).items()}
         name = str(d.get("name", "")).strip()
         if not name:
-            self.messageAdded.emit("error", "O paciente precisa de um nome.", "PACIENTES")
+            self.messageAdded.emit(
+                "error", "O paciente precisa de um nome.", "PACIENTES"
+            )
             return 0
         pid = self._assistant.database.save_patient(d)
         self.patientsChanged.emit()
         self._set_status("PACIENTE SALVO")
-        self.messageAdded.emit("system", f'Paciente "{name}" salvo no cadastro.', "PACIENTES")
+        self.messageAdded.emit(
+            "system", f'Paciente "{name}" salvo no cadastro.', "PACIENTES"
+        )
         return pid
 
     @Slot(int)
@@ -2907,7 +3082,8 @@ class JarvisBackend(QObject):
         try:  # limpa os anexos daquele paciente do disco
             folder = (
                 Path(self._assistant.database.path).resolve().parent
-                / "patient_files" / str(int(patient_id))
+                / "patient_files"
+                / str(int(patient_id))
             )
             if folder.is_dir():
                 shutil.rmtree(folder, ignore_errors=True)
@@ -2915,7 +3091,9 @@ class JarvisBackend(QObject):
             pass
         self.patientsChanged.emit()
         self.patientRecordsChanged.emit()
-        self.messageAdded.emit("system", "Paciente e prontuário removidos.", "PACIENTES")
+        self.messageAdded.emit(
+            "system", "Paciente e prontuário removidos.", "PACIENTES"
+        )
 
     @Slot(int, result="QVariantMap")
     def patientDetail(self, patient_id: int) -> dict:
@@ -2923,29 +3101,39 @@ class JarvisBackend(QObject):
         if not p:
             return {}
         age = patientsmod.age_from(p.get("birthdate", ""))
-        return {**p, "age": age if age is not None else -1,
-                "ageLabel": f"{age} anos" if age is not None else ""}
+        return {
+            **p,
+            "age": age if age is not None else -1,
+            "ageLabel": f"{age} anos" if age is not None else "",
+        }
 
     # -------- registros do prontuário (timeline) --------
     @Slot(int, result="QVariantList")
     def patientRecords(self, patient_id: int) -> list:
         import json as _json
+
         out = []
         for r in self._assistant.database.list_patient_records(int(patient_id)):
             files = self._assistant.database.list_record_files(r["id"])
             risk = ""
             try:
-                risk = str(_json.loads(r.get("ai_json") or "{}").get("nivel_risco", "")).lower()
+                risk = str(
+                    _json.loads(r.get("ai_json") or "{}").get("nivel_risco", "")
+                ).lower()
             except (ValueError, AttributeError):
                 pass
-            out.append({
-                **r,
-                "kindLabel": patientsmod.kind_label(r.get("kind", "")),
-                "vitalsLabel": patientsmod.format_vitals(r.get("vitals", "")),
-                "fileCount": len(files),
-                "analyzed": bool((r.get("ai_summary") or "").strip()),
-                "risk": risk if risk in ("baixo", "moderado", "alto", "critico") else "",
-            })
+            out.append(
+                {
+                    **r,
+                    "kindLabel": patientsmod.kind_label(r.get("kind", "")),
+                    "vitalsLabel": patientsmod.format_vitals(r.get("vitals", "")),
+                    "fileCount": len(files),
+                    "analyzed": bool((r.get("ai_summary") or "").strip()),
+                    "risk": risk
+                    if risk in ("baixo", "moderado", "alto", "critico")
+                    else "",
+                }
+            )
         return out
 
     @Slot(int, result="QVariantMap")
@@ -2954,6 +3142,7 @@ class JarvisBackend(QObject):
         if not r:
             return {}
         import json as _json
+
         analysis = {}
         try:
             analysis = _json.loads(r.get("ai_json") or "{}")
@@ -2982,12 +3171,17 @@ class JarvisBackend(QObject):
     def recordFiles(self, record_id: int) -> list:
         out = []
         for f in self._assistant.database.list_record_files(int(record_id)):
-            out.append({
-                "id": f["id"], "name": f["name"], "mime": f["mime"],
-                "size": f["size"], "sizeLabel": attachmentsmod.human_size(f["size"]),
-                "hasText": bool((f.get("extracted_text") or "").strip()),
-                "path": f["path"],
-            })
+            out.append(
+                {
+                    "id": f["id"],
+                    "name": f["name"],
+                    "mime": f["mime"],
+                    "size": f["size"],
+                    "sizeLabel": attachmentsmod.human_size(f["size"]),
+                    "hasText": bool((f.get("extracted_text") or "").strip()),
+                    "path": f["path"],
+                }
+            )
         return out
 
     @Slot("QVariantMap", result=int)
@@ -2998,7 +3192,9 @@ class JarvisBackend(QObject):
         except (TypeError, ValueError):
             patient_id = 0
         if not d.get("id") and patient_id <= 0:
-            self.messageAdded.emit("error", "Escolha um paciente para o registro.", "PRONTUÁRIO")
+            self.messageAdded.emit(
+                "error", "Escolha um paciente para o registro.", "PRONTUÁRIO"
+            )
             return 0
         rid = self._assistant.database.save_patient_record(d)
         self.patientRecordsChanged.emit()
@@ -3012,36 +3208,45 @@ class JarvisBackend(QObject):
             self._remove_managed_file(f.get("path", ""))
         self._assistant.database.delete_patient_record(int(record_id))
         self.patientRecordsChanged.emit()
-        self.messageAdded.emit("system", "Registro removido do prontuário.", "PRONTUÁRIO")
+        self.messageAdded.emit(
+            "system", "Registro removido do prontuário.", "PRONTUÁRIO"
+        )
 
     @Slot(int, int, str)
     def attachToRecord(self, record_id: int, patient_id: int, file_path: str) -> None:
         raw = window_url_to_path(file_path)
         src = Path(raw).expanduser()
         if not src.is_file():
-            self.messageAdded.emit("error", f"Arquivo não encontrado: {raw}", "PRONTUÁRIO")
+            self.messageAdded.emit(
+                "error", f"Arquivo não encontrado: {raw}", "PRONTUÁRIO"
+            )
             return
         att = attachmentsmod.load_attachment(str(src))
         if not att.ok:
-            self.messageAdded.emit("error", f"Não consegui ler o anexo: {att.error}", "PRONTUÁRIO")
+            self.messageAdded.emit(
+                "error", f"Não consegui ler o anexo: {att.error}", "PRONTUÁRIO"
+            )
             return
         try:
             dest = self._managed_dir(patient_id) / f"{uuid.uuid4().hex[:8]}_{src.name}"
             shutil.copy2(src, dest)
         except Exception as exc:  # noqa: BLE001
-            self.messageAdded.emit("error", f"Falha ao guardar o anexo: {exc}", "PRONTUÁRIO")
+            self.messageAdded.emit(
+                "error", f"Falha ao guardar o anexo: {exc}", "PRONTUÁRIO"
+            )
             return
-        self._assistant.database.add_record_file({
-            "record_id": int(record_id),
-            "patient_id": int(patient_id),
-            "name": src.name,
-            "path": str(dest),
-            "mime": att.kind,
-            "size": att.size,
-            "extracted_text": att.text or (
-                f"[imagem anexada: {src.name}]" if att.kind == "image" else ""
-            ),
-        })
+        self._assistant.database.add_record_file(
+            {
+                "record_id": int(record_id),
+                "patient_id": int(patient_id),
+                "name": src.name,
+                "path": str(dest),
+                "mime": att.kind,
+                "size": att.size,
+                "extracted_text": att.text
+                or (f"[imagem anexada: {src.name}]" if att.kind == "image" else ""),
+            }
+        )
         self.patientRecordsChanged.emit()
         self._set_status("ANEXO ADICIONADO")
 
@@ -3071,7 +3276,9 @@ class JarvisBackend(QObject):
     @Slot(int)
     def analyzeRecord(self, record_id: int) -> None:
         if self._busy or self._voice_state not in {"idle", "error"}:
-            self.messageAdded.emit("error", "Aguarde a operação atual terminar.", "APOIO CLÍNICO")
+            self.messageAdded.emit(
+                "error", "Aguarde a operação atual terminar.", "APOIO CLÍNICO"
+            )
             return
         record = self._assistant.database.get_patient_record(int(record_id))
         if not record:
@@ -3092,8 +3299,8 @@ class JarvisBackend(QObject):
         self._set_status("SEGUNDO OLHAR DA IA")
         self.messageAdded.emit(
             "user",
-            f"🩺 Analisar {patientsmod.kind_label(record.get('kind',''))}: "
-            f"{record.get('title') or '(sem título)'} — {patient.get('name','paciente')}",
+            f"🩺 Analisar {patientsmod.kind_label(record.get('kind', ''))}: "
+            f"{record.get('title') or '(sem título)'} — {patient.get('name', 'paciente')}",
             "VOCÊ",
         )
         threading.Thread(
@@ -3103,7 +3310,9 @@ class JarvisBackend(QObject):
             name="jarvis-analyze-record",
         ).start()
 
-    def _analyze_record_worker(self, record_id, patient, history, record, texts) -> None:
+    def _analyze_record_worker(
+        self, record_id, patient, history, record, texts
+    ) -> None:
         system, user = patientsmod.analyze_record_prompt(
             patient, history, record, texts
         )
@@ -3124,13 +3333,16 @@ class JarvisBackend(QObject):
             self._set_status("ATENÇÃO NECESSÁRIA")
             return
         if not content:
-            self.messageAdded.emit("error", "A IA não retornou análise.", "APOIO CLÍNICO")
+            self.messageAdded.emit(
+                "error", "A IA não retornou análise.", "APOIO CLÍNICO"
+            )
             self._set_busy(False)
             self._set_status("ATENÇÃO NECESSÁRIA")
             return
         analysis = patientsmod.parse_analysis(content)
         full, resumo, flags = patientsmod.format_analysis(analysis)
         import json as _json
+
         self._assistant.database.set_record_ai(
             record_id, resumo or full, flags, _json.dumps(analysis, ensure_ascii=False)
         )
@@ -3175,8 +3387,13 @@ class JarvisBackend(QObject):
         except (KeyError, ValueError) as exc:
             self.messageAdded.emit("error", str(exc), "SEGURANÇA")
             return
-        alvo = (pdict.get("alvo") or pdict.get("ip") or pdict.get("dominio")
-                or pdict.get("url") or "")
+        alvo = (
+            pdict.get("alvo")
+            or pdict.get("ip")
+            or pdict.get("dominio")
+            or pdict.get("url")
+            or ""
+        )
         self.messageAdded.emit(
             "user",
             f"{action.icon} {action.label}" + (f": {alvo}" if alvo else ""),
@@ -3199,8 +3416,10 @@ class JarvisBackend(QObject):
             self._set_busy(False)
             self._set_status("ATENÇÃO NECESSÁRIA")
             return
-        shown = report if len(report) <= 1400 else (
-            report[:1400] + "\n… (resultado completo enviado para a análise)"
+        shown = (
+            report
+            if len(report) <= 1400
+            else (report[:1400] + "\n… (resultado completo enviado para a análise)")
         )
         self.messageAdded.emit("system", shown, f"RECON / {label.upper()}")
         prompt = (
@@ -3283,9 +3502,7 @@ class JarvisBackend(QObject):
     @Slot(str, result=bool)
     def apiKeyConfigured(self, provider_or_engine: str) -> bool:
         env_name = API_KEY_ENV_NAMES.get(provider_or_engine)
-        return bool(
-            env_name and secret_configured(self._assistant.database, env_name)
-        )
+        return bool(env_name and secret_configured(self._assistant.database, env_name))
 
     @Slot(str, str, str, str, str, str, str)
     def saveSettings(
@@ -3300,13 +3517,17 @@ class JarvisBackend(QObject):
     ) -> None:
         if self._busy or self._voice_state not in {"idle", "error"}:
             self.messageAdded.emit(
-                "error", "Aguarde a operação atual terminar antes de salvar.", "CONFIGURACOES"
+                "error",
+                "Aguarde a operação atual terminar antes de salvar.",
+                "CONFIGURACOES",
             )
             return
         provider_key = AI_PROVIDER_LABELS.get(provider_label)
         if provider_key not in self._config.providers or not ai_model.strip():
             self.messageAdded.emit(
-                "error", "Selecione um provedor e informe um modelo valido.", "CONFIGURACOES"
+                "error",
+                "Selecione um provedor e informe um modelo valido.",
+                "CONFIGURACOES",
             )
             return
         conversation_secret_name = API_KEY_ENV_NAMES.get(provider_label)
@@ -3660,7 +3881,9 @@ class JarvisBackend(QObject):
             "Descreva esta imagem em detalhes, em português do Brasil."
         )
         return visionmod.describe_scene(
-            ask, frame, provider,
+            ask,
+            frame,
+            provider,
             timeout_seconds=self._config.vision.timeout_seconds,
         )
 
@@ -3674,8 +3897,7 @@ class JarvisBackend(QObject):
                     {
                         "role": "user",
                         "meta": "ANEXO",
-                        "caption": att.name
-                        + ("" if att.ok else f"  ({att.error})"),
+                        "caption": att.name + ("" if att.ok else f"  ({att.error})"),
                         "kind": "file",
                         "uri": "",
                         "filePath": att.path,
@@ -3688,7 +3910,9 @@ class JarvisBackend(QObject):
         self.settingsChanged.emit()
 
     def _apply_runtime_preferences(self, preferences: dict[str, object]) -> None:
-        provider_key = str(preferences.get("ai_provider", self._config.default_provider))
+        provider_key = str(
+            preferences.get("ai_provider", self._config.default_provider)
+        )
         if provider_key not in self._config.providers:
             provider_key = self._config.default_provider
         providers = dict(self._config.providers)
@@ -3712,9 +3936,9 @@ class JarvisBackend(QObject):
             tts_model = "kokoro-v1.0"
             if tts_voice not in KOKORO_VOICES:
                 tts_voice = KOKORO_VOICES[0]
-        wake_phrase = str(
-            preferences.get("wake_word", old_voice.wake_word)
-        ).strip() or "jarvis"
+        wake_phrase = (
+            str(preferences.get("wake_word", old_voice.wake_word)).strip() or "jarvis"
+        )
         wake_required = bool(
             preferences.get("wake_word_required", old_voice.wake_word_required)
         )
@@ -3757,7 +3981,9 @@ class JarvisBackend(QObject):
             transcription_cloud_model=cloud_model,
         )
         old_agent = self._config.agent
-        raw_roots = preferences.get("agent_allowed_roots", list(old_agent.allowed_roots))
+        raw_roots = preferences.get(
+            "agent_allowed_roots", list(old_agent.allowed_roots)
+        )
         agent = replace(
             old_agent,
             enabled=bool(preferences.get("agent_enabled", old_agent.enabled)),
@@ -3771,9 +3997,7 @@ class JarvisBackend(QObject):
             browser=bool(preferences.get("agent_browser", old_agent.browser)),
             ssh=bool(preferences.get("agent_ssh", old_agent.ssh)),
             allowed_roots=tuple(
-                str(item).strip()
-                for item in (raw_roots or [])
-                if str(item).strip()
+                str(item).strip() for item in (raw_roots or []) if str(item).strip()
             ),
         )
         profile = profilesmod.get_profile(
@@ -3786,18 +4010,27 @@ class JarvisBackend(QObject):
         system_prompt = sectorsmod.apply_sector(
             system_prompt, str(preferences.get("sector", sectorsmod.DEFAULT_SECTOR))
         )
-        fallback = (provider_key, *(
-            name for name in self._config.fallback_order if name != provider_key
-        ))
-        weather_city = str(
-            preferences.get("weather_city", self._config.weather_city)
-        ).strip() or self._config.weather_city
+        fallback = (
+            provider_key,
+            *(name for name in self._config.fallback_order if name != provider_key),
+        )
+        weather_city = (
+            str(preferences.get("weather_city", self._config.weather_city)).strip()
+            or self._config.weather_city
+        )
         vision = replace(
             self._config.vision,
-            enabled=bool(preferences.get("vision_enabled", self._config.vision.enabled)),
-            camera_index=max(0, int(
-                preferences.get("vision_camera_index", self._config.vision.camera_index)
-            )),
+            enabled=bool(
+                preferences.get("vision_enabled", self._config.vision.enabled)
+            ),
+            camera_index=max(
+                0,
+                int(
+                    preferences.get(
+                        "vision_camera_index", self._config.vision.camera_index
+                    )
+                ),
+            ),
         )
         self._config = replace(
             self._config,
@@ -3922,9 +4155,7 @@ class JarvisBackend(QObject):
         self.messageAdded.emit("user", cleaned or "(anexo enviado)", "VOCE")
         self._announce_attachments(attachments)
         self._set_busy(True)
-        self._set_status(
-            "LENDO ANEXOS" if attachments else "PROCESSANDO SOLICITAÇÃO"
-        )
+        self._set_status("LENDO ANEXOS" if attachments else "PROCESSANDO SOLICITAÇÃO")
         threading.Thread(
             target=self._request_worker,
             args=(cleaned, requested_provider, speak_reply, attachments),
@@ -3943,7 +4174,9 @@ class JarvisBackend(QObject):
             )
             self._emit_chat_media(frame.jpeg, "image", "Foto da webcam")
             answer = visionmod.describe_scene(
-                question, frame, provider,
+                question,
+                frame,
+                provider,
                 timeout_seconds=self._config.vision.timeout_seconds,
             )
             self.streamStarted.emit("JARVIS // VISÃO")
@@ -3980,7 +4213,8 @@ class JarvisBackend(QObject):
             if attachments:
                 try:
                     prompt = attachmentsmod.compose_prompt(
-                        text, attachments,
+                        text,
+                        attachments,
                         describe=self._describe_attachment_image,
                     )
                 except Exception as exc:  # noqa: BLE001
@@ -4149,8 +4383,9 @@ class JarvisBackend(QObject):
             self._set_voice_state("error")
             self._set_status("VOZ INDISPONÍVEL")
             return
-        if self._config.voice.transcription_engine == "openai" and not secret_configured(
-            self._assistant.database, "OPENAI_API_KEY"
+        if (
+            self._config.voice.transcription_engine == "openai"
+            and not secret_configured(self._assistant.database, "OPENAI_API_KEY")
         ):
             self.messageAdded.emit(
                 "error",
@@ -4393,14 +4628,17 @@ def _install_tray(app, window, backend) -> object | None:
 
     def on_notification(info: dict) -> None:
         title = str(info.get("title", "Compromisso"))
-        body = " · ".join(
-            part
-            for part in (
-                str(info.get("whenText", "")),
-                str(info.get("location", "")),
+        body = (
+            " · ".join(
+                part
+                for part in (
+                    str(info.get("whenText", "")),
+                    str(info.get("location", "")),
+                )
+                if part
             )
-            if part
-        ) or "Você tem um compromisso agora."
+            or "Você tem um compromisso agora."
+        )
         tray.showMessage(
             f"Jarvis — {title}",
             body,

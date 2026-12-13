@@ -48,15 +48,11 @@ class OpenAIProvider(LLMProvider):
                             "type": "function_call",
                             "call_id": call.id,
                             "name": call.name,
-                            "arguments": json.dumps(
-                                call.arguments, ensure_ascii=False
-                            ),
+                            "arguments": json.dumps(call.arguments, ensure_ascii=False),
                         }
                     )
                 continue
-            input_messages.append(
-                {"role": message.role, "content": message.content}
-            )
+            input_messages.append({"role": message.role, "content": message.content})
         payload: dict[str, Any] = {
             "model": self.config.model,
             "input": input_messages,
@@ -141,7 +137,9 @@ class OpenAIProvider(LLMProvider):
                     )
                 )
         if not text_parts and not calls and data.get("status") == "failed":
-            raise ProviderError(f"A OpenAI não concluiu a resposta: {data.get('error')}")
+            raise ProviderError(
+                f"A OpenAI não concluiu a resposta: {data.get('error')}"
+            )
         usage_data = data.get("usage", {})
         usage = {
             key: int(value)
@@ -165,4 +163,3 @@ class OpenAIProvider(LLMProvider):
             timeout=min(self.config.timeout_seconds, 10),
         )
         return [str(item["id"]) for item in data.get("data", []) if "id" in item]
-

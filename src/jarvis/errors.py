@@ -30,4 +30,3 @@ class ToolError(JarvisError):
 
 class PermissionDenied(ToolError):
     """A ação está fora do que as permissões do agente autorizam."""
-

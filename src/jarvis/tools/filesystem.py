@@ -42,7 +42,9 @@ class ListarPasta(Tool):
                 size = item.stat().st_size if item.is_file() else 0
             except OSError:
                 size = 0
-            entries.append(f"{item.name}{marker}\t{size} B" if size else f"{item.name}{marker}")
+            entries.append(
+                f"{item.name}{marker}\t{size} B" if size else f"{item.name}{marker}"
+            )
         body = "\n".join(entries) or "(pasta vazia)"
         return ToolResult(
             ok=True,
@@ -80,7 +82,9 @@ class AbrirPasta(Tool):
                 subprocess.Popen(["xdg-open", str(path)])
         except OSError as exc:
             return ToolResult.failure(f"Não consegui abrir {path}: {exc}")
-        return ToolResult(ok=True, content=f"Abri {path} no Explorador.", display=f"abriu {path}")
+        return ToolResult(
+            ok=True, content=f"Abri {path} no Explorador.", display=f"abriu {path}"
+        )
 
 
 class LerArquivo(Tool):
@@ -150,7 +154,10 @@ class ProcurarTexto(Tool):
         "type": "object",
         "properties": {
             "pasta": {**_STR, "description": "Pasta base da busca."},
-            "texto": {**_STR, "description": "Texto a procurar (sem diferenciar maiuscula)."},
+            "texto": {
+                **_STR,
+                "description": "Texto a procurar (sem diferenciar maiuscula).",
+            },
         },
         "required": ["pasta", "texto"],
         "additionalProperties": False,
@@ -193,9 +200,7 @@ class ProcurarTexto(Tool):
 
 class EscreverArquivo(Tool):
     name = "escrever_arquivo"
-    description = (
-        "Cria ou substitui um arquivo de texto com o conteúdo informado."
-    )
+    description = "Cria ou substitui um arquivo de texto com o conteúdo informado."
     risk = Risk.WRITE
     parameters = {
         "type": "object",
@@ -257,7 +262,8 @@ class AnexarArquivo(Tool):
         except OSError as exc:
             return ToolResult.failure(f"Não consegui anexar em {path}: {exc}")
         return ToolResult(
-            ok=True, content=f"anexou {len(content)} caracteres em {path}",
+            ok=True,
+            content=f"anexou {len(content)} caracteres em {path}",
             display=f"anexou em {path.name}",
         )
 
@@ -279,7 +285,9 @@ class CriarPasta(Tool):
             path.mkdir(parents=True, exist_ok=True)
         except OSError as exc:
             return ToolResult.failure(f"Não consegui criar {path}: {exc}")
-        return ToolResult(ok=True, content=f"pasta pronta: {path}", display=f"criou {path.name}/")
+        return ToolResult(
+            ok=True, content=f"pasta pronta: {path}", display=f"criou {path.name}/"
+        )
 
 
 class Mover(Tool):
@@ -306,7 +314,11 @@ class Mover(Tool):
             shutil.move(str(source), str(target))
         except (OSError, shutil.Error) as exc:
             return ToolResult.failure(f"Não consegui mover: {exc}")
-        return ToolResult(ok=True, content=f"movido para {target}", display=f"moveu para {target.name}")
+        return ToolResult(
+            ok=True,
+            content=f"movido para {target}",
+            display=f"moveu para {target.name}",
+        )
 
     def confirm_message(self, args: dict[str, Any]) -> str:
         return f"mover {args.get('origem')} -> {args.get('destino')}"
@@ -334,7 +346,9 @@ class Apagar(Tool):
                 path.unlink()
         except OSError as exc:
             return ToolResult.failure(f"Não consegui apagar {path}: {exc}")
-        return ToolResult(ok=True, content=f"apagado: {path}", display=f"apagou {path.name}")
+        return ToolResult(
+            ok=True, content=f"apagado: {path}", display=f"apagou {path.name}"
+        )
 
     def confirm_message(self, args: dict[str, Any]) -> str:
         return f"APAGAR permanentemente: {args.get('caminho')}"

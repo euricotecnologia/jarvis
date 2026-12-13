@@ -88,7 +88,9 @@ class StreamingTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([text for text, _, _ in collected], ["oi ", "mundo"])
         self.assertEqual({name for _, name, _ in collected}, {"b"})
 
-    async def test_router_stream_falls_back_to_non_streaming_same_provider(self) -> None:
+    async def test_router_stream_falls_back_to_non_streaming_same_provider(
+        self,
+    ) -> None:
         config = SimpleNamespace(
             default_provider="a", fallback_order=("a",), providers={}
         )
@@ -141,12 +143,8 @@ class StreamingTests(unittest.IsolatedAsyncioTestCase):
                     for delta in ["Oi", ", ", "mundo"]:
                         yield delta, "fake", "modelo-x"
 
-            assistant = JarvisAssistant(
-                config, database=database, router=FakeRouter()
-            )
-            chunks = [
-                chunk async for chunk in assistant.ask_stream("bom dia")
-            ]
+            assistant = JarvisAssistant(config, database=database, router=FakeRouter())
+            chunks = [chunk async for chunk in assistant.ask_stream("bom dia")]
             stored = database.get_messages(assistant.active_conversation_id)
 
         self.assertEqual(chunks, ["Oi", ", ", "mundo"])
@@ -168,11 +166,15 @@ class StreamingTests(unittest.IsolatedAsyncioTestCase):
 
             assistant = JarvisAssistant(config, database=database, router=FakeRouter())
             spawned: list[int] = []
-            assistant._spawn_consolidation = lambda msgs, prov: spawned.append(len(msgs))
+            assistant._spawn_consolidation = lambda msgs, prov: spawned.append(
+                len(msgs)
+            )
 
             conv = None
             for i in range(6):
-                async for _ in assistant.ask_stream(f"mensagem {i}", conversation_id=conv):
+                async for _ in assistant.ask_stream(
+                    f"mensagem {i}", conversation_id=conv
+                ):
                     pass
                 conv = assistant.active_conversation_id
 

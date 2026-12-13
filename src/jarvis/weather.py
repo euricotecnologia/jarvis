@@ -132,9 +132,7 @@ def _fetch(city: str) -> WeatherReport:
     is_day = bool(current.get("is_day", 1))
     description, icon = describe_code(current.get("weather_code", 3), is_day)
     region = " / ".join(
-        piece
-        for piece in (place.get("admin1"), place.get("country_code"))
-        if piece
+        piece for piece in (place.get("admin1"), place.get("country_code")) if piece
     )
     return WeatherReport(
         city=place.get("name", name),

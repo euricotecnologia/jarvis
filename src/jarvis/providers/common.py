@@ -69,7 +69,9 @@ def openai_chat_tools(tools: tuple[ToolDefinition, ...]) -> list[dict[str, Any]]
     ]
 
 
-def parse_openai_chat_tool_calls(items: list[dict[str, Any]] | None) -> tuple[ToolCall, ...]:
+def parse_openai_chat_tool_calls(
+    items: list[dict[str, Any]] | None,
+) -> tuple[ToolCall, ...]:
     calls: list[ToolCall] = []
     for index, item in enumerate(items or []):
         function = item.get("function", {})
@@ -81,4 +83,3 @@ def parse_openai_chat_tool_calls(items: list[dict[str, Any]] | None) -> tuple[To
             )
         )
     return tuple(calls)
-

@@ -9,8 +9,8 @@ from unittest.mock import patch
 
 from jarvis.config import load_config
 from jarvis.voice import (
-    VoiceService,
     VoiceError,
+    VoiceService,
     extract_gemini_audio,
     iter_gemini_audio_chunks,
     prepare_speech_text,
@@ -27,12 +27,14 @@ class VoiceTests(unittest.TestCase):
         self.assertEqual(config.voice.compute_type, "int8")
 
     def test_speech_text_removes_markdown_and_limits_length(self) -> None:
-        result = prepare_speech_text("**Veja** [a pagina](https://example.com) `agora`", 30)
+        result = prepare_speech_text(
+            "**Veja** [a pagina](https://example.com) `agora`", 30
+        )
         self.assertEqual(result, "Veja a pagina agora")
 
     def test_speech_text_drops_urls_and_dangling_link_phrases(self) -> None:
         spoken = prepare_speech_text(
-            'Pronto, abri a pesquisa da Sofia no YouTube. Aqui esta o link: '
+            "Pronto, abri a pesquisa da Sofia no YouTube. Aqui esta o link: "
             "[https://www.youtube.com/results?search_query=Sofia]"
             "(https://www.youtube.com/results?search_query=Sofia)",
             800,
@@ -145,7 +147,10 @@ class VoiceTests(unittest.TestCase):
             attempts.append(1)
             if len(attempts) == 1:
                 raise urllib.error.HTTPError(
-                    request.full_url, 503, "overloaded", {},
+                    request.full_url,
+                    503,
+                    "overloaded",
+                    {},
                     io.BytesIO(b'{"error":{"status":"UNAVAILABLE"}}'),
                 )
             return Response()
@@ -179,11 +184,15 @@ class VoiceTests(unittest.TestCase):
             b"\n",
             b'data: {"index":0,"step":{"type":"model_output"},"event_type":"step.start"}\n',
             b"\n",
-            b'data: {"index":0,"delta":{"mime_type":"audio/l16","data":"AAA="},'
-            b'"event_type":"step.delta"}\n',
+            (
+                b'data: {"index":0,"delta":{"mime_type":"audio/l16","data":"AAA="},'
+                b'"event_type":"step.delta"}\n'
+            ),
             b"\n",
-            b'data: {"index":0,"delta":{"mime_type":"audio/l16","data":"//8="},'
-            b'"event_type":"step.delta"}\n',
+            (
+                b'data: {"index":0,"delta":{"mime_type":"audio/l16","data":"//8="},'
+                b'"event_type":"step.delta"}\n'
+            ),
             b"\n",
             b'data: {"event_type":"interaction.completed","interaction":{"status":"completed"}}\n',
             b"\n",
@@ -197,8 +206,10 @@ class VoiceTests(unittest.TestCase):
 
     def test_gemini_quota_error_is_reported(self) -> None:
         lines = [
-            b'data: {"event_type":"error","error":'
-            b'{"code":"resource_exhausted","message":"limit"}}\n',
+            (
+                b'data: {"event_type":"error","error":'
+                b'{"code":"resource_exhausted","message":"limit"}}\n'
+            ),
             b"\n",
         ]
         with self.assertRaisesRegex(VoiceError, "cota do Gemini TTS"):
@@ -206,8 +217,10 @@ class VoiceTests(unittest.TestCase):
 
     def test_gemini_failed_interaction_status_raises(self) -> None:
         lines = [
-            b'data: {"event_type":"interaction.completed",'
-            b'"interaction":{"status":"failed"}}\n',
+            (
+                b'data: {"event_type":"interaction.completed",'
+                b'"interaction":{"status":"failed"}}\n'
+            ),
             b"\n",
         ]
         with self.assertRaises(VoiceError):
@@ -277,23 +290,21 @@ class VoiceTests(unittest.TestCase):
             patch.dict("os.environ", {"OPENAI_API_KEY": "sk-test"}),
             patch("urllib.request.urlopen", return_value=Response()) as urlopen,
         ):
-            text = service._transcribe_openai(
-                np.zeros(16000, dtype="float32")
-            )
+            text = service._transcribe_openai(np.zeros(16000, dtype="float32"))
 
         self.assertEqual(text, "Bom dia, Jarvis.")
         request = urlopen.call_args.args[0]
         self.assertIn("audio/transcriptions", request.full_url)
-        self.assertTrue(request.headers["Content-type"].startswith("multipart/form-data"))
+        self.assertTrue(
+            request.headers["Content-type"].startswith("multipart/form-data")
+        )
         self.assertIn(b"gpt-4o-transcribe", request.data)
         self.assertIn(b"fala.wav", request.data)
 
     def test_transcribe_falls_back_to_local_when_openai_fails(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             config = load_config(Path(directory) / "missing.toml")
-        service = VoiceService(
-            replace(config.voice, transcription_engine="openai")
-        )
+        service = VoiceService(replace(config.voice, transcription_engine="openai"))
         with (
             patch.object(service, "assert_available"),
             patch.object(

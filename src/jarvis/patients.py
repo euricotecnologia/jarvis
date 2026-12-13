@@ -62,7 +62,8 @@ def _parse_date(text: str) -> date | None:
                 return None
             try:
                 y, m, d = (
-                    (int(parts[0]), int(parts[1]), int(parts[2])) if order == "ymd"
+                    (int(parts[0]), int(parts[1]), int(parts[2]))
+                    if order == "ymd"
                     else (int(parts[2]), int(parts[1]), int(parts[0]))
                 )
                 return date(y, m, d)
@@ -129,19 +130,29 @@ def clinical_context(
     # verificação local de interações entre os medicamentos do paciente
     inter = medknow.check_interactions(_med_list(patient))
     if inter:
-        lines.append("\n## INTERAÇÕES DETECTADAS NA BASE LOCAL (confirmar em fonte atualizada)")
+        lines.append(
+            "\n## INTERAÇÕES DETECTADAS NA BASE LOCAL (confirmar em fonte atualizada)"
+        )
         for r in inter:
             lines.append(
                 f"- [{r['gravidade'].upper()}] {r['medA']} × {r['medB']}: "
                 f"{r['descricao']} ({r['mecanismo']})"
             )
 
-    prev = [r for r in history_records if not focus_record or r.get("id") != focus_record.get("id")]
+    prev = [
+        r
+        for r in history_records
+        if not focus_record or r.get("id") != focus_record.get("id")
+    ]
     if prev:
-        lines.append(f"\n## HISTÓRICO NO PRONTUÁRIO (últimos {min(len(prev), 8)} registros)")
+        lines.append(
+            f"\n## HISTÓRICO NO PRONTUÁRIO (últimos {min(len(prev), 8)} registros)"
+        )
         for r in prev[:8]:
             when = (r.get("occurred_at") or "").strip() or "sem data"
-            lines.append(f"\n### {kind_label(r.get('kind', ''))} — {r.get('title') or '(sem título)'} ({when})")
+            lines.append(
+                f"\n### {kind_label(r.get('kind', ''))} — {r.get('title') or '(sem título)'} ({when})"
+            )
             body = (r.get("body") or "").strip()
             if body:
                 lines.append(body[:800])
@@ -154,17 +165,23 @@ def clinical_context(
     if focus_record:
         lines.append("\n## REGISTRO EM ANÁLISE AGORA")
         when = (focus_record.get("occurred_at") or "").strip() or "sem data"
-        lines.append(f"- Tipo: {kind_label(focus_record.get('kind', ''))} — "
-                     f"{focus_record.get('title') or '(sem título)'} ({when})")
+        lines.append(
+            f"- Tipo: {kind_label(focus_record.get('kind', ''))} — "
+            f"{focus_record.get('title') or '(sem título)'} ({when})"
+        )
         vit = format_vitals(focus_record.get("vitals", ""))
         if vit:
             lines.append(f"- Sinais vitais: {vit}")
         body = (focus_record.get("body") or "").strip()
         if body:
             lines.append(f"- Texto digitado:\n{body}")
-        anexos = "\n\n".join(t.strip() for t in (attachment_texts or []) if t and t.strip())
+        anexos = "\n\n".join(
+            t.strip() for t in (attachment_texts or []) if t and t.strip()
+        )
         if anexos:
-            lines.append(f"- Conteúdo dos anexos (extraído automaticamente):\n{anexos[:10000]}")
+            lines.append(
+                f"- Conteúdo dos anexos (extraído automaticamente):\n{anexos[:10000]}"
+            )
 
     return "\n".join(lines)
 
@@ -209,8 +226,14 @@ def analyze_record_prompt(
     today: date | None = None,
 ) -> tuple[str, str]:
     """Retorna (system_prompt, user_message) para a análise estruturada."""
-    ctx = clinical_context(patient, history_records, focus_record, attachment_texts, today=today)
-    q = f"\n\n## PERGUNTA DO PROFISSIONAL\n{doctor_question.strip()}" if doctor_question.strip() else ""
+    ctx = clinical_context(
+        patient, history_records, focus_record, attachment_texts, today=today
+    )
+    q = (
+        f"\n\n## PERGUNTA DO PROFISSIONAL\n{doctor_question.strip()}"
+        if doctor_question.strip()
+        else ""
+    )
     return _SYSTEM, f"{ctx}{q}\n\n{_JSON_SHAPE}"
 
 
@@ -241,7 +264,9 @@ def parse_analysis(raw: str) -> dict[str, Any]:
 
 def format_analysis(a: dict[str, Any]) -> tuple[str, str, str]:
     """(texto completo p/ chat, resumo curto, alertas) a partir do JSON."""
-    if not isinstance(a, dict) or (set(a) <= {"observacoes"} and not a.get("nivel_risco")):
+    if not isinstance(a, dict) or (
+        set(a) <= {"observacoes"} and not a.get("nivel_risco")
+    ):
         txt = str(a.get("observacoes", "")).strip() if isinstance(a, dict) else str(a)
         return txt, txt[:400], ""
 
@@ -285,7 +310,9 @@ def format_analysis(a: dict[str, Any]) -> tuple[str, str, str]:
         for it in inter:
             if isinstance(it, dict):
                 subs = ", ".join(it.get("substancias", []) or [])
-                L.append(f"- [{it.get('gravidade', '?').upper()}] {subs}: {it.get('descricao', '')}")
+                L.append(
+                    f"- [{it.get('gravidade', '?').upper()}] {subs}: {it.get('descricao', '')}"
+                )
 
     bullets("Conduta sugerida (opções para o profissional)", a.get("conduta_sugerida"))
     bullets("Exames recomendados", a.get("exames_recomendados"))
@@ -294,7 +321,9 @@ def format_analysis(a: dict[str, Any]) -> tuple[str, str, str]:
     if (a.get("observacoes") or "").strip():
         L.append(f"\n**Observações**\n{a['observacoes'].strip()}")
 
-    L.append("\n_Rascunho de apoio — confirme com avaliação clínica e diretriz atualizada antes de qualquer conduta._")
+    L.append(
+        "\n_Rascunho de apoio — confirme com avaliação clínica e diretriz atualizada antes de qualquer conduta._"
+    )
 
     full = "\n".join(L)
     resumo = (a.get("resumo") or "").strip() or (alertas[0] if alertas else full[:300])

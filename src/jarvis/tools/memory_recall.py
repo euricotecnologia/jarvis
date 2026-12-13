@@ -43,10 +43,14 @@ class ConsultarHistoricoConversas(Tool):
         if not results:
             return f"Nenhuma mensagem anterior encontrada contendo '{term}'."
 
-        lines = [f"Encontradas {len(results)} mensagem(ns) no histórico sobre '{term}':\n"]
+        lines = [
+            f"Encontradas {len(results)} mensagem(ns) no histórico sobre '{term}':\n"
+        ]
         for r in results:
             date_str = r.get("created_at", "")
-            title = r.get("conversation_title") or f"Conversa #{r.get('conversation_id')}"
+            title = (
+                r.get("conversation_title") or f"Conversa #{r.get('conversation_id')}"
+            )
             role = "USUÁRIO" if r.get("role") == "user" else "JARVIS"
             content = (r.get("content") or "").strip()
             if len(content) > 300:
@@ -90,7 +94,9 @@ class ConsultarMemoriaLongoPrazo(Tool):
             memories = context.database.list_user_memories(category=cat)
 
         if not memories:
-            return "Nenhuma memória consolidada encontrada para os critérios informados."
+            return (
+                "Nenhuma memória consolidada encontrada para os critérios informados."
+            )
 
         lines = [f"Memórias consolidadas ({len(memories)} itens):"]
         for m in memories:

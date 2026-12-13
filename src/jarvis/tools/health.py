@@ -32,7 +32,9 @@ class InteracoesMedicamentosas(Tool):
     }
 
     async def execute(self, args: dict[str, Any], ctx: ToolContext) -> ToolResult:
-        meds = [str(m).strip() for m in (args.get("medicamentos") or []) if str(m).strip()]
+        meds = [
+            str(m).strip() for m in (args.get("medicamentos") or []) if str(m).strip()
+        ]
         if len(meds) < 2:
             return ToolResult.failure("Informe pelo menos 2 medicamentos.")
         rows = medknow.check_interactions(meds)
@@ -64,7 +66,9 @@ class BuscarCID(Tool):
         q = str(args.get("consulta", "")).strip()
         res = medknow.cid_search(q, limit=20)
         if not res:
-            return ToolResult(ok=True, content=f"Nada encontrado para '{q}' na CID-10.", display="0")
+            return ToolResult(
+                ok=True, content=f"Nada encontrado para '{q}' na CID-10.", display="0"
+            )
         body = "\n".join(f"{r['code']}  {r['description']}" for r in res)
         return ToolResult(ok=True, content=body, display=f"{len(res)} códigos")
 
@@ -104,14 +108,17 @@ class CalculadoraClinica(Tool):
                 r = medknow.bmi(float(args["peso_kg"]), float(args["altura_cm"]))
             elif calc == "clearance":
                 r = medknow.cockcroft_gault(
-                    int(args["idade"]), float(args["peso_kg"]),
-                    float(args["creatinina"]), bool(args.get("sexo_feminino")),
+                    int(args["idade"]),
+                    float(args["peso_kg"]),
+                    float(args["creatinina"]),
+                    bool(args.get("sexo_feminino")),
                 )
             elif calc == "superficie_corporal":
                 r = medknow.bsa(float(args["peso_kg"]), float(args["altura_cm"]))
             elif calc == "dose_pediatrica":
                 r = medknow.pediatric_dose(
-                    float(args["dose_por_kg"]), float(args["peso_kg"]),
+                    float(args["dose_por_kg"]),
+                    float(args["peso_kg"]),
                     float(args["dose_maxima"]) if args.get("dose_maxima") else None,
                 )
             else:

@@ -221,7 +221,9 @@ def load_config(path: str | Path | None = None) -> AppConfig:
             with config_path.open("rb") as handle:
                 data = tomllib.load(handle)
         except (OSError, tomllib.TOMLDecodeError) as exc:
-            raise ConfigurationError(f"Não foi possível ler {config_path}: {exc}") from exc
+            raise ConfigurationError(
+                f"Não foi possível ler {config_path}: {exc}"
+            ) from exc
         base_dir = config_path.resolve().parent
     else:
         data = _default_data()
@@ -231,7 +233,9 @@ def load_config(path: str | Path | None = None) -> AppConfig:
     voice_data = data.get("voice", {})
     providers_data = data.get("providers", {})
     if not isinstance(providers_data, dict) or not providers_data:
-        raise ConfigurationError("A configuração precisa conter pelo menos um provedor.")
+        raise ConfigurationError(
+            "A configuração precisa conter pelo menos um provedor."
+        )
 
     providers: dict[str, ProviderConfig] = {}
     for name, item in providers_data.items():
@@ -280,9 +284,7 @@ def load_config(path: str | Path | None = None) -> AppConfig:
         tts_engine=str(voice_data.get("tts_engine", "windows")),
         tts_model=str(voice_data.get("tts_model", "sapi5")),
         tts_voice=str(
-            voice_data.get(
-                "tts_voice", "Microsoft Maria Desktop - Portuguese(Brazil)"
-            )
+            voice_data.get("tts_voice", "Microsoft Maria Desktop - Portuguese(Brazil)")
         ),
         tts_buffer_seconds=float(voice_data.get("tts_buffer_seconds", 0.4)),
         tts_stream=bool(voice_data.get("tts_stream", True)),
@@ -304,7 +306,9 @@ def load_config(path: str | Path | None = None) -> AppConfig:
     fallback_order = tuple(app_data.get("fallback_order", providers.keys()))
     unknown = [name for name in fallback_order if name not in providers]
     if unknown:
-        raise ConfigurationError(f"Provedores desconhecidos no fallback: {', '.join(unknown)}")
+        raise ConfigurationError(
+            f"Provedores desconhecidos no fallback: {', '.join(unknown)}"
+        )
 
     agent_data = data.get("agent", {})
     roots = agent_data.get("allowed_roots", [])
@@ -338,5 +342,6 @@ def load_config(path: str | Path | None = None) -> AppConfig:
         voice=voice,
         agent=agent,
         vision=vision,
-        weather_city=str(app_data.get("weather_city", "São Paulo")).strip() or "São Paulo",
+        weather_city=str(app_data.get("weather_city", "São Paulo")).strip()
+        or "São Paulo",
     )

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -43,8 +44,20 @@ class TestSystemAndMediaControl(unittest.IsolatedAsyncioTestCase):
 
     async def test_search_conversation_history(self) -> None:
         conv_id = self.db.create_conversation("Desenvolvimento Jarvis")
-        self.db.add_message(conv_id, Message(role="user", content="Precisamos implementar o controle de mídia e janelas."))
-        self.db.add_message(conv_id, Message(role="assistant", content="Perfeito, criaremos as ferramentas de sistema."))
+        self.db.add_message(
+            conv_id,
+            Message(
+                role="user",
+                content="Precisamos implementar o controle de mídia e janelas.",
+            ),
+        )
+        self.db.add_message(
+            conv_id,
+            Message(
+                role="assistant",
+                content="Perfeito, criaremos as ferramentas de sistema.",
+            ),
+        )
 
         # 1. Test database search
         results = self.db.search_conversation_messages("mídia")
@@ -53,59 +66,78 @@ class TestSystemAndMediaControl(unittest.IsolatedAsyncioTestCase):
 
         # 2. Test tool execution
         tool = ConsultarHistoricoConversas()
-        output = await tool.run({"termo_busca": "janelas"}, self.context)
-        self.assertIn("janelas", output)
-        self.assertIn("USUÁRIO", output)
+        result = await tool.run({"termo_busca": "janelas"}, self.context)
+        self.assertIn("janelas", result.content)
+        self.assertIn("USUÁRIO", result.content)
 
     async def test_memory_recall_tool(self) -> None:
-        self.db.save_user_memory({
-            "category": "regra",
-            "key": "regra_codigo",
-            "content": "Sempre escrever testes unitários para cada funcionalidade.",
-            "confidence": 1.0,
-        })
+        self.db.save_user_memory(
+            {
+                "category": "regra",
+                "key": "regra_codigo",
+                "content": "Sempre escrever testes unitários para cada funcionalidade.",
+                "confidence": 1.0,
+            }
+        )
         tool = ConsultarMemoriaLongoPrazo()
-        output = await tool.run({"categoria": "regra"}, self.context)
-        self.assertIn("Sempre escrever testes", output)
+        result = await tool.run({"categoria": "regra"}, self.context)
+        self.assertIn("Sempre escrever testes", result.content)
 
+    @unittest.skipUnless(sys.platform == "win32", "Windows only test for app launching")
     @patch("subprocess.Popen")
     @patch("os.startfile", create=True)
-    async def test_open_application(self, mock_startfile: MagicMock, mock_popen: MagicMock) -> None:
+    async def test_open_application(
+        self, mock_startfile: MagicMock, mock_popen: MagicMock
+    ) -> None:
         tool = AbrirAplicativo()
         res = await tool.run({"nome_aplicativo": "vscode"}, self.context)
-        self.assertIn("sucesso", res)
+        self.assertIn("sucesso", res.content)
 
+    @unittest.skipUnless(
+        sys.platform == "win32", "Windows only test for window management"
+    )
     @patch("os.system")
     async def test_window_management(self, mock_os_system: MagicMock) -> None:
         tool = GerenciarJanelas()
         res = await tool.run({"acao": "minimizar_tudo"}, self.context)
-        self.assertIn("minimizadas", res)
+        self.assertIn("minimizadas", res.content)
 
+    @unittest.skipUnless(
+        sys.platform == "win32", "Windows only test for system settings"
+    )
     @patch("os.system")
     async def test_system_settings_control(self, mock_os_system: MagicMock) -> None:
         tool = ControleConfiguracoesSistema()
         res = await tool.run({"comando": "abrir_configuracoes"}, self.context)
-        self.assertIn("Configurações", res)
+        self.assertIn("Configurações", res.content)
 
+    @unittest.skipUnless(sys.platform == "win32", "Windows only test for media control")
     @patch("jarvis.tools.media_control._send_media_key")
     async def test_media_playback_control(self, mock_send_key: MagicMock) -> None:
         tool = ControleReproducao()
         res = await tool.run({"acao": "play_pause"}, self.context)
-        self.assertIn("acionado", res)
+        self.assertIn("acionado", res.content)
         mock_send_key.assert_called()
 
+    @unittest.skipUnless(sys.platform == "win32", "Windows only test for media control")
     @patch("jarvis.tools.media_control._send_media_key")
     async def test_volume_adjustment(self, mock_send_key: MagicMock) -> None:
         tool = AjustarVolume()
         res = await tool.run({"acao": "aumentar_volume"}, self.context)
-        self.assertIn("aumentado", res)
+        self.assertIn("aumentado", res.content)
         mock_send_key.assert_called()
 
+    @unittest.skipUnless(
+        sys.platform == "win32", "Windows only test for media playback"
+    )
     @patch("os.system")
     async def test_play_music_youtube(self, mock_os_system: MagicMock) -> None:
         tool = TocarMusicaOuVideo()
-        res = await tool.run({"termo_busca": "Queen Bohemian Rhapsody", "plataforma": "youtube"}, self.context)
-        self.assertIn("YouTube", res)
+        res = await tool.run(
+            {"termo_busca": "Queen Bohemian Rhapsody", "plataforma": "youtube"},
+            self.context,
+        )
+        self.assertIn("YouTube", res.content)
 
     async def test_str_returning_tool_through_agent(self) -> None:
         """Ferramentas que devolvem str (não ToolResult) não podem quebrar o agente."""
@@ -116,19 +148,26 @@ class TestSystemAndMediaControl(unittest.IsolatedAsyncioTestCase):
             def __init__(self) -> None:
                 self.calls = 0
 
-            async def chat(self, request, provider_name=None):  # noqa: ANN001
+            async def chat(self, request, provider_name=None):
                 self.calls += 1
                 if self.calls == 1:
                     return LLMResponse(
-                        provider="fake", model="m", content="",
-                        tool_calls=[ToolCall(
-                            id="c1", name="abrir_aplicativo",
-                            arguments={"nome_aplicativo": "calculadora"},
-                        )],
+                        provider="fake",
+                        model="m",
+                        content="",
+                        tool_calls=[
+                            ToolCall(
+                                id="c1",
+                                name="abrir_aplicativo",
+                                arguments={"nome_aplicativo": "calculadora"},
+                            )
+                        ],
                     )
                 return LLMResponse(
-                    provider="fake", model="m",
-                    content="Pronto, abri a calculadora.", tool_calls=[],
+                    provider="fake",
+                    model="m",
+                    content="Pronto, abri a calculadora.",
+                    tool_calls=[],
                 )
 
         agent = ToolAgent(FakeRouter(), AgentConfig(enabled=True))

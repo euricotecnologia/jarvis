@@ -48,7 +48,9 @@ _EMOJI_RE = re.compile(
 
 def prepare_speech_text(text: str, max_chars: int) -> str:
     """Limpa o texto para ser LIDO em voz alta: sem markdown, sem URLs, sem código, sem emojis."""
-    cleaned = re.sub(r"```.*?```", " (ha um bloco de código na tela) ", text, flags=re.S)
+    cleaned = re.sub(
+        r"```.*?```", " (ha um bloco de código na tela) ", text, flags=re.S
+    )
     cleaned = re.sub(r"`([^`]+)`", r"\1", cleaned)
     # Links markdown: fica so o texto; se o texto também for uma URL, some.
     cleaned = re.sub(
@@ -152,7 +154,9 @@ class VoiceService:
                     if elapsed >= cfg.max_record_seconds:
                         break
                     if not heard_speech and elapsed >= cfg.no_speech_timeout_seconds:
-                        raise VoiceError("Não detectei fala. Tente novamente mais perto do microfone.")
+                        raise VoiceError(
+                            "Não detectei fala. Tente novamente mais perto do microfone."
+                        )
                     try:
                         block = blocks.get(timeout=0.25)
                     except queue.Empty:
@@ -162,11 +166,15 @@ class VoiceService:
                     recorded.append(block)
                     rms = float(np.sqrt(np.mean(np.square(block), dtype=np.float64)))
                     if level_callback:
-                        level_callback(min(1.0, rms / max(cfg.speech_rms_threshold * 5, 0.001)))
+                        level_callback(
+                            min(1.0, rms / max(cfg.speech_rms_threshold * 5, 0.001))
+                        )
                     if rms >= cfg.speech_rms_threshold:
                         heard_speech = True
                         last_speech_at = now
-                    elif heard_speech and now - last_speech_at >= max(cfg.silence_seconds, 2.5):
+                    elif heard_speech and now - last_speech_at >= max(
+                        cfg.silence_seconds, 2.5
+                    ):
                         break
         except VoiceError:
             raise
@@ -188,7 +196,9 @@ class VoiceService:
         if not heard_speech or not recorded:
             raise VoiceError("Nenhuma fala foi detectada.")
         audio = np.concatenate(recorded).astype(np.float32, copy=False)
-        return RecordingResult(audio=audio, duration_seconds=len(audio) / cfg.sample_rate)
+        return RecordingResult(
+            audio=audio, duration_seconds=len(audio) / cfg.sample_rate
+        )
 
     def _get_model(self):  # noqa: ANN202
         if self._model is not None:
@@ -259,8 +269,8 @@ class VoiceService:
                     condition_on_previous_text=False,
                     initial_prompt=(
                         f"O usuario chama o assistente pelo nome {name}. "
-                        f"Exemplos: \"{name}\". \"{name}, que horas sao?\". "
-                        f"\"Ei {name}, abre o YouTube.\""
+                        f'Exemplos: "{name}". "{name}, que horas sao?". '
+                        f'"Ei {name}, abre o YouTube."'
                     ),
                 )
             else:
@@ -272,7 +282,10 @@ class VoiceService:
                     beam_size=3,
                     best_of=3,
                     vad_filter=True,
-                    vad_parameters={"min_silence_duration_ms": 1200, "speech_pad_ms": 500},
+                    vad_parameters={
+                        "min_silence_duration_ms": 1200,
+                        "speech_pad_ms": 500,
+                    },
                     condition_on_previous_text=False,
                     initial_prompt=(
                         "Conversa em português do Brasil com pontuação, números, perguntas e vocabulário natural. "
@@ -449,7 +462,9 @@ class VoiceService:
                 self._speaker = None
         except Exception as exc:
             self._speaker = None
-            raise VoiceError("Não consegui reproduzir a resposta pela voz do Windows.") from exc
+            raise VoiceError(
+                "Não consegui reproduzir a resposta pela voz do Windows."
+            ) from exc
 
     def _select_windows_voice(self, engine) -> bool:  # noqa: ANN001
         preferred = self.config.tts_voice.lower().strip()
@@ -465,7 +480,11 @@ class VoiceService:
         for voice in engine.getProperty("voices"):
             languages = " ".join(str(item) for item in getattr(voice, "languages", ()))
             description = " ".join(
-                (str(getattr(voice, "id", "")), str(getattr(voice, "name", "")), languages)
+                (
+                    str(getattr(voice, "id", "")),
+                    str(getattr(voice, "name", "")),
+                    languages,
+                )
             ).lower()
             if any(term in description for term in terms):
                 engine.setProperty("voice", voice.id)
@@ -507,7 +526,7 @@ class VoiceService:
             except ImportError as exc:
                 raise VoiceError(
                     "Voz Kokoro ausente. Instale com: "
-                    '.\\.venv\\Scripts\\python.exe -m pip install kokoro-onnx'
+                    ".\\.venv\\Scripts\\python.exe -m pip install kokoro-onnx"
                 ) from exc
 
             model_path, voices_path = self._kokoro_paths()
@@ -570,9 +589,7 @@ class VoiceService:
             "model": model,
             "input": f"[calmly, warm] {spoken}",
             "response_format": {"type": "audio"},
-            "generation_config": {
-                "speech_config": [{"voice": self.config.tts_voice}]
-            },
+            "generation_config": {"speech_config": [{"voice": self.config.tts_voice}]},
         }
         streaming = self.config.tts_stream and not model.startswith("gemini-2.5")
         if streaming:
@@ -693,7 +710,9 @@ class VoiceService:
                     if buffered_bytes >= target_bytes:
                         start_output()
                 elif sample_rate != expected_rate or channels != expected_channels:
-                    raise VoiceError("O formato do audio Gemini mudou durante o streaming.")
+                    raise VoiceError(
+                        "O formato do audio Gemini mudou durante o streaming."
+                    )
                 else:
                     output.write(pcm)
                 chunks += 1
@@ -861,9 +880,9 @@ def iter_gemini_audio_chunks(lines: object) -> Iterator[tuple[bytes, int, int]]:
             _raise_gemini_error(event)
         if event_type == "interaction.completed":
             interaction = event.get("interaction")
-            if (
-                isinstance(interaction, dict)
-                and interaction.get("status") not in (None, "completed")
+            if isinstance(interaction, dict) and interaction.get("status") not in (
+                None,
+                "completed",
             ):
                 _raise_gemini_error(event)
             continue

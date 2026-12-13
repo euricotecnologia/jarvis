@@ -74,9 +74,7 @@ class WebToolTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("falhou", result.content)
 
     async def test_ler_pagina_web_rejects_non_http(self) -> None:
-        result = await LerPaginaWeb().run(
-            {"url": "file:///c:/x.txt"}, self._ctx()
-        )
+        result = await LerPaginaWeb().run({"url": "file:///c:/x.txt"}, self._ctx())
         self.assertFalse(result.ok)
 
 

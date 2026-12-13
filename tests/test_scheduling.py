@@ -50,9 +50,7 @@ class IsDueTests(unittest.TestCase):
         self.assertFalse(is_due(s, datetime(2026, 9, 1, 9, 0)))  # terca
 
     def test_disabled_never_due(self) -> None:
-        s = Schedule(
-            routine_id=1, kind="daily", time_of_day="08:00", enabled=False
-        )
+        s = Schedule(routine_id=1, kind="daily", time_of_day="08:00", enabled=False)
         self.assertFalse(is_due(s, datetime(2026, 8, 31, 8, 1)))
 
 
@@ -91,7 +89,9 @@ class BuildAndDescribeTests(unittest.TestCase):
 
     def test_describe(self) -> None:
         self.assertEqual(
-            describe_schedule(Schedule(routine_id=1, kind="daily", time_of_day="08:00")),
+            describe_schedule(
+                Schedule(routine_id=1, kind="daily", time_of_day="08:00")
+            ),
             "Todo dia às 08:00",
         )
         self.assertIn(
@@ -116,7 +116,9 @@ class ScheduleStoreTests(unittest.TestCase):
             self.assertEqual(db.get_schedule(rid).time_of_day, "09:15")
             self.assertEqual(len(db.list_schedules()), 1)
 
-            db.mark_schedule_ran(db.get_schedule(rid).id, "2026-08-31T09:15:00", disable=False)
+            db.mark_schedule_ran(
+                db.get_schedule(rid).id, "2026-08-31T09:15:00", disable=False
+            )
             self.assertEqual(db.get_schedule(rid).last_run_at, "2026-08-31T09:15:00")
 
             db.clear_schedule(rid)
