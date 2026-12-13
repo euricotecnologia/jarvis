@@ -24,8 +24,9 @@ class PortSpecTests(unittest.TestCase):
 
 class HelperTests(unittest.TestCase):
     def test_grab_first_group(self) -> None:
-        self.assertEqual(netscan._grab("Registrar: Foo Inc", r"Registrar:\s*(.+)"),
-                         "Foo Inc")
+        self.assertEqual(
+            netscan._grab("Registrar: Foo Inc", r"Registrar:\s*(.+)"), "Foo Inc"
+        )
         self.assertEqual(netscan._grab("nope", r"x:\s*(.+)"), "")
 
     def test_name_from_cert(self) -> None:

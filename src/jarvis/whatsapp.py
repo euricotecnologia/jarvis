@@ -92,7 +92,11 @@ class WhatsAppManager:
                 target=self._monitor_loop, daemon=True, name="WhatsAppBridgeMonitor"
             )
             self._monitor_thread.start()
-            logger.info("WhatsApp Bridge iniciada na porta %d (PID: %d)", self.port, self._process.pid)
+            logger.info(
+                "WhatsApp Bridge iniciada na porta %d (PID: %d)",
+                self.port,
+                self._process.pid,
+            )
             return True
         except Exception as exc:
             logger.exception("Falha ao iniciar WhatsApp Bridge: %s", exc)
@@ -120,13 +124,19 @@ class WhatsAppManager:
         }
 
     def _http_request(
-        self, endpoint: str, method: str = "GET", data: dict[str, Any] | None = None, timeout: float = 4.0
+        self,
+        endpoint: str,
+        method: str = "GET",
+        data: dict[str, Any] | None = None,
+        timeout: float = 4.0,
     ) -> dict[str, Any]:
         url = f"{self.base_url}{endpoint}"
         body_bytes = json.dumps(data).encode("utf-8") if data is not None else None
         headers = {"Content-Type": "application/json"} if data is not None else {}
 
-        req = urllib.request.Request(url, data=body_bytes, headers=headers, method=method)
+        req = urllib.request.Request(
+            url, data=body_bytes, headers=headers, method=method
+        )
         with urllib.request.urlopen(req, timeout=timeout) as response:
             res_data = response.read().decode("utf-8")
             return json.loads(res_data) if res_data else {}
@@ -160,7 +170,9 @@ class WhatsAppManager:
     def send_message(self, to: str, text: str) -> dict[str, Any]:
         """Envia mensagem para número de WhatsApp."""
         try:
-            return self._http_request("/send", method="POST", data={"to": to, "text": text}, timeout=10.0)
+            return self._http_request(
+                "/send", method="POST", data={"to": to, "text": text}, timeout=10.0
+            )
         except urllib.error.HTTPError as err:
             try:
                 err_body = err.read().decode("utf-8")
@@ -177,7 +189,9 @@ class WhatsAppManager:
             try:
                 if self._process and self._process.poll() is not None:
                     # Processo morreu inesperadamente
-                    logger.warning("WhatsApp bridge terminou com código %s", self._process.poll())
+                    logger.warning(
+                        "WhatsApp bridge terminou com código %s", self._process.poll()
+                    )
                     self._last_status = {
                         "status": "disconnected",
                         "qrCode": "",

@@ -42,7 +42,9 @@ class DataUtilitiesTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as directory:
             path = Path(directory) / "t.json"
             path.write_text('{\n  "a": 1\n}', encoding="utf-8")
-            result = run_utility("json_format", {"arquivo": str(path), "modo": "Minificar"})
+            result = run_utility(
+                "json_format", {"arquivo": str(path), "modo": "Minificar"}
+            )
             self.assertTrue(result["ok"])
             self.assertEqual(
                 Path(result["outputPath"]).read_text(encoding="utf-8"), '{"a":1}'
@@ -52,7 +54,9 @@ class DataUtilitiesTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as directory:
             path = Path(directory) / "bad.json"
             path.write_text("{nao e json}", encoding="utf-8")
-            result = run_utility("json_format", {"arquivo": str(path), "modo": "Formatar"})
+            result = run_utility(
+                "json_format", {"arquivo": str(path), "modo": "Formatar"}
+            )
         self.assertFalse(result["ok"])
         self.assertIn("invalido", result["message"].lower())
 
@@ -110,7 +114,9 @@ class AiUtilitiesTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as directory:
             path = Path(directory) / "doc.txt"
             path.write_text("um texto qualquer para resumir", encoding="utf-8")
-            result = run_utility("ai_summarize", {"arquivo": str(path)}, ai_runner=fake_ai)
+            result = run_utility(
+                "ai_summarize", {"arquivo": str(path)}, ai_runner=fake_ai
+            )
             self.assertTrue(result["ok"])
             self.assertEqual(result["text"], "RESUMO: ok")
             self.assertTrue(Path(result["outputPath"]).name.endswith("_resumo.md"))
@@ -126,7 +132,11 @@ class AiUtilitiesTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as directory:
             path = Path(directory) / "d.txt"
             path.write_text("ola", encoding="utf-8")
-            run_utility("ai_translate", {"arquivo": str(path), "idioma": "Espanhol"}, ai_runner=fake_ai)
+            run_utility(
+                "ai_translate",
+                {"arquivo": str(path), "idioma": "Espanhol"},
+                ai_runner=fake_ai,
+            )
         self.assertIn("Espanhol", seen["system"])
 
 

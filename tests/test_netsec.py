@@ -47,9 +47,16 @@ class RunActionTests(unittest.TestCase):
     def test_dispatches_to_netscan(self) -> None:
         from unittest.mock import patch
 
-        with patch("jarvis.netscan.ping",
-                   return_value={"host": "h", "reachable": True,
-                                 "loss_pct": "0", "avg_ms": "5", "raw": "pong"}):
+        with patch(
+            "jarvis.netscan.ping",
+            return_value={
+                "host": "h",
+                "reachable": True,
+                "loss_pct": "0",
+                "avg_ms": "5",
+                "raw": "pong",
+            },
+        ):
             out = netsec.run_action("ping", {"alvo": "h"})
         self.assertIn("latencia media: 5 ms", out)
         self.assertIn("pong", out)
@@ -57,9 +64,14 @@ class RunActionTests(unittest.TestCase):
     def test_scan_formatter(self) -> None:
         from unittest.mock import patch
 
-        fake = {"host": "h", "ip": "1.2.3.4", "checked": 47,
-                "open": [{"port": 3389, "service": "RDP", "banner": "",
-                          "risky_if_public": True}]}
+        fake = {
+            "host": "h",
+            "ip": "1.2.3.4",
+            "checked": 47,
+            "open": [
+                {"port": 3389, "service": "RDP", "banner": "", "risky_if_public": True}
+            ],
+        }
         with patch("jarvis.netscan.scan_ports", return_value=fake):
             out = netsec.run_action("portas", {"alvo": "h"})
         self.assertIn("3389/tcp  RDP", out)

@@ -38,7 +38,9 @@ def _resolve_date(text: str) -> date:
         if year < 100:
             year += 2000
         return date(year, month, day)
-    raise ValueError(f"Não entendi a data '{text}'. Use DD/MM/AAAA, 'hoje' ou 'amanha'.")
+    raise ValueError(
+        f"Não entendi a data '{text}'. Use DD/MM/AAAA, 'hoje' ou 'amanha'."
+    )
 
 
 class ConsultarAgenda(Tool):
@@ -99,15 +101,24 @@ class SalvarCompromisso(Tool):
         "type": "object",
         "properties": {
             "titulo": {"type": "string"},
-            "data": {"type": "string", "description": "DD/MM/AAAA, 'hoje' ou 'amanha'."},
+            "data": {
+                "type": "string",
+                "description": "DD/MM/AAAA, 'hoje' ou 'amanha'.",
+            },
             "hora": {"type": "string", "description": "HH:MM em 24h."},
-            "duracao_min": {"type": "integer", "description": "Duração em minutos (opcional)."},
+            "duracao_min": {
+                "type": "integer",
+                "description": "Duração em minutos (opcional).",
+            },
             "local": {"type": "string"},
             "lembrete_min": {
                 "type": "integer",
                 "description": "Minutos antes para avisar. -1 = sem lembrete. Padrão 15.",
             },
-            "contato": {"type": "string", "description": "Nome de um contato existente (opcional)."},
+            "contato": {
+                "type": "string",
+                "description": "Nome de um contato existente (opcional).",
+            },
         },
         "required": ["titulo", "data", "hora"],
         "additionalProperties": False,
@@ -179,13 +190,11 @@ class BuscarContato(Tool):
             return ToolResult.failure("Informe o que procurar.")
         found = database.find_contacts(term)
         if not found:
-            return ToolResult(ok=True, content=f"Nenhum contato para '{term}'.", display="0 contatos")
-        lines = [
-            "- " + ", ".join(
-                part
-                for part in (c.name, c.phone, c.email)
-                if part
+            return ToolResult(
+                ok=True, content=f"Nenhum contato para '{term}'.", display="0 contatos"
             )
+        lines = [
+            "- " + ", ".join(part for part in (c.name, c.phone, c.email) if part)
             for c in found
         ]
         return ToolResult(
@@ -203,7 +212,10 @@ class SalvarContato(Tool):
             "nome": {"type": "string"},
             "telefone": {"type": "string"},
             "email": {"type": "string"},
-            "aniversario": {"type": "string", "description": "DD/MM ou DD/MM/AAAA (opcional)."},
+            "aniversario": {
+                "type": "string",
+                "description": "DD/MM ou DD/MM/AAAA (opcional).",
+            },
             "notas": {"type": "string"},
         },
         "required": ["nome"],

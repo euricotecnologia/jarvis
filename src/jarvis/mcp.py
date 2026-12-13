@@ -240,7 +240,9 @@ class MCPClient:
 class DynamicMCPTool(Tool):
     """Uma ferramenta remota de um servidor MCP, exposta ao agente."""
 
-    def __init__(self, manager: "MCPManager", server: str, tool: dict[str, Any]) -> None:
+    def __init__(
+        self, manager: "MCPManager", server: str, tool: dict[str, Any]
+    ) -> None:
         self._manager = manager
         self.server_name = server
         self.remote_name = str(tool.get("name"))
@@ -272,7 +274,8 @@ class DynamicMCPTool(Tool):
             return ToolResult.failure(str(exc))
         limit = getattr(ctx.config, "max_output_chars", 12000)
         return ToolResult(
-            ok=True, content=text[:limit],
+            ok=True,
+            content=text[:limit],
             display=f"{self.server_name}:{self.remote_name}",
         )
 
@@ -311,7 +314,9 @@ class MCPManager:
                     client = self._client_for(server)
                     for meta in client.list_tools():
                         tools.append(DynamicMCPTool(self, name, meta))
-                    self._status[name] = f"ok ({sum(1 for t in tools if isinstance(t, DynamicMCPTool) and t.server_name == name)} ferramentas)"
+                    self._status[name] = (
+                        f"ok ({sum(1 for t in tools if isinstance(t, DynamicMCPTool) and t.server_name == name)} ferramentas)"
+                    )
                 except MCPError as exc:
                     self._status[name] = f"falhou: {exc}"
                 except Exception as exc:  # noqa: BLE001
@@ -424,7 +429,11 @@ def _parse_env(raw: Any) -> dict[str, str]:
         return {str(k): str(v) for k, v in raw.items()}
     try:
         value = json.loads(raw) if raw else {}
-        return {str(k): str(v) for k, v in value.items()} if isinstance(value, dict) else {}
+        return (
+            {str(k): str(v) for k, v in value.items()}
+            if isinstance(value, dict)
+            else {}
+        )
     except (json.JSONDecodeError, TypeError):
         return {}
 

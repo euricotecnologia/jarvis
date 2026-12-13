@@ -47,16 +47,36 @@ class AnalisarRepositorio(Tool):
 
         # 1. Detecta arquivos de configuração chave
         key_configs = [
-            "pyproject.toml", "requirements.txt", "setup.py", "package.json",
-            "tsconfig.json", "Cargo.toml", "go.mod", "pom.xml", "build.gradle",
-            "Dockerfile", "docker-compose.yml", "Makefile", "CMakeLists.txt",
-            ".env.example", "README.md"
+            "pyproject.toml",
+            "requirements.txt",
+            "setup.py",
+            "package.json",
+            "tsconfig.json",
+            "Cargo.toml",
+            "go.mod",
+            "pom.xml",
+            "build.gradle",
+            "Dockerfile",
+            "docker-compose.yml",
+            "Makefile",
+            "CMakeLists.txt",
+            ".env.example",
+            "README.md",
         ]
         found_configs = [c for c in key_configs if (folder / c).exists()]
 
         # 2. Estatísticas por extensão
         ext_counts: dict[str, int] = {}
-        ignored = {".git", ".venv", "node_modules", "__pycache__", ".idea", ".vscode", "dist", "build"}
+        ignored = {
+            ".git",
+            ".venv",
+            "node_modules",
+            "__pycache__",
+            ".idea",
+            ".vscode",
+            "dist",
+            "build",
+        }
         tree_lines: list[str] = [f"📁 {folder.name}/"]
 
         for root, dirs, files in os.walk(str(folder)):
@@ -130,7 +150,9 @@ class DiagnosticarBug(Tool):
                 target = context.resolve_readable(file_hint)
                 if target.is_file():
                     content = target.read_text(encoding="utf-8", errors="ignore")[:3000]
-                    context_info.append(f"Conteúdo do arquivo '{target.name}':\n```\n{content}\n```")
+                    context_info.append(
+                        f"Conteúdo do arquivo '{target.name}':\n```\n{content}\n```"
+                    )
             except Exception:
                 pass
 
@@ -140,7 +162,9 @@ class DiagnosticarBug(Tool):
         ]
         if context_info:
             res.extend(context_info)
-        res.append("Recomendações preliminares verificadas. O assistente analisará o código e fornecerá a correção detalhada.")
+        res.append(
+            "Recomendações preliminares verificadas. O assistente analisará o código e fornecerá a correção detalhada."
+        )
         return "\n".join(res)
 
 

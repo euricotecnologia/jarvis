@@ -25,67 +25,373 @@ _DATA = Path(__file__).resolve().parent / "data"
 _SEV_ORDER = {"contraindicado": 0, "grave": 1, "moderada": 2, "leve": 3}
 
 DRUG_INTERACTIONS: tuple[tuple[str, str, str, str, str], ...] = (
-    ("Warfarina", "AAS", "grave", "Risco aumentado de sangramento grave.", "Inibição plaquetária + anticoagulação sinérgica."),
-    ("Warfarina", "Ibuprofeno", "grave", "Risco aumentado de sangramento grave.", "AINEs inibem COX-1 e deslocam a varfarina de proteínas plasmáticas."),
-    ("Warfarina", "Naproxeno", "grave", "Risco aumentado de sangramento grave.", "AINEs inibem COX-1 e deslocam a varfarina de proteínas plasmáticas."),
-    ("Warfarina", "Diclofenaco", "grave", "Risco aumentado de sangramento grave.", "AINEs inibem COX-1 e deslocam a varfarina de proteínas plasmáticas."),
-    ("Warfarina", "Fluconazol", "grave", "Aumento significativo do efeito anticoagulante; risco de sangramento.", "Fluconazol inibe CYP2C9, reduzindo o metabolismo da varfarina."),
-    ("Warfarina", "Amiodarona", "grave", "Potencialização do efeito anticoagulante; risco de sangramento grave.", "Amiodarona inibe CYP2C9 e CYP3A4."),
-    ("Warfarina", "Rifampicina", "grave", "Redução drástica do efeito anticoagulante; risco de trombose.", "Rifampicina é potente indutor de CYP2C9 e CYP3A4."),
-    ("Warfarina", "Fenitoína", "moderada", "Interação complexa: pode aumentar ou reduzir o efeito anticoagulante.", "Fenitoína inicialmente inibe e depois induz a CYP2C9."),
-    ("Fluoxetina", "Tramadol", "grave", "Risco de síndrome serotoninérgica: agitação, hipertermia, convulsão.", "Somatória de efeito serotoninérgico central."),
-    ("Sertralina", "Tramadol", "grave", "Risco de síndrome serotoninérgica: agitação, hipertermia, convulsão.", "Somatória de efeito serotoninérgico central."),
-    ("Paroxetina", "Tramadol", "grave", "Risco de síndrome serotoninérgica e redução da analgesia do tramadol.", "Paroxetina inibe CYP2D6, bloqueando a ativação do tramadol."),
-    ("Fluoxetina", "IMAO", "contraindicado", "Síndrome serotoninérgica grave com risco de morte. USO CONTRAINDICADO.", "Inibição da MAO + ISRS causa acúmulo massivo de serotonina."),
-    ("Sertralina", "IMAO", "contraindicado", "Síndrome serotoninérgica grave com risco de morte. USO CONTRAINDICADO.", "Inibição da MAO + ISRS causa acúmulo massivo de serotonina."),
-    ("Venlafaxina", "IMAO", "contraindicado", "Síndrome serotoninérgica grave com risco de morte. USO CONTRAINDICADO.", "Inibição da MAO + IRSN causa acúmulo massivo de serotonina."),
-    ("Tramadol", "IMAO", "contraindicado", "Risco de síndrome serotoninérgica e crise hipertensiva graves. CONTRAINDICADO.", "Tramadol inibe a recaptação de serotonina; IMAO inibe sua degradação."),
-    ("Digoxina", "Amiodarona", "grave", "Aumento dos níveis de digoxina; risco de toxicidade digitálica.", "Amiodarona inibe a glicoproteína-P e reduz o clearance renal da digoxina."),
-    ("Digoxina", "Claritromicina", "grave", "Toxicidade digitálica: arritmias, náuseas, distúrbios visuais.", "Claritromicina inibe CYP3A4 e glicoproteína-P."),
-    ("Digoxina", "Eritromicina", "moderada", "Aumento dos níveis de digoxina; monitorar toxicidade.", "Inibição da flora intestinal que metaboliza a digoxina."),
-    ("Sinvastatina", "Claritromicina", "grave", "Risco de miopatia e rabdomiólise.", "Claritromicina inibe CYP3A4, elevando a concentração de sinvastatina."),
-    ("Sinvastatina", "Amiodarona", "grave", "Risco de miopatia e rabdomiólise; limitar a dose de sinvastatina.", "Amiodarona inibe CYP3A4."),
-    ("Sinvastatina", "Cetoconazol", "grave", "Risco de rabdomiólise; uso concomitante contraindicado.", "Cetoconazol é potente inibidor de CYP3A4."),
-    ("Atorvastatina", "Claritromicina", "moderada", "Aumento dos níveis de atorvastatina; risco de miopatia.", "Claritromicina inibe CYP3A4."),
-    ("Captopril", "Espironolactona", "moderada", "Risco de hipercalemia, sobretudo na insuficiência renal.", "Ambos reduzem a excreção de potássio."),
-    ("Enalapril", "Espironolactona", "moderada", "Risco de hipercalemia, sobretudo na insuficiência renal.", "IECA reduz aldosterona; espironolactona é antagonista da aldosterona."),
-    ("Losartana", "Espironolactona", "moderada", "Risco de hipercalemia, sobretudo na insuficiência renal.", "BRA + antialdosterônico: dupla redução da excreção de potássio."),
-    ("Morfina", "Benzodiazepínico", "grave", "Depressão respiratória grave com risco de apneia e morte.", "Sinergismo de depressão do SNC e do drive respiratório."),
-    ("Tramadol", "Benzodiazepínico", "grave", "Depressão respiratória grave com risco de apneia.", "Sinergismo de depressão do SNC."),
-    ("Codeína", "Benzodiazepínico", "grave", "Depressão respiratória com risco de apneia.", "Sinergismo de depressão do SNC."),
-    ("Álcool", "Benzodiazepínico", "grave", "Depressão intensa do SNC; risco de coma e depressão respiratória.", "Potencialização GABAérgica sinérgica."),
-    ("Metronidazol", "Álcool", "grave", "Reação tipo dissulfiram: rubor, taquicardia, náuseas intensas, hipotensão.", "Metronidazol inibe a acetaldeído desidrogenase."),
-    ("Tinidazol", "Álcool", "grave", "Reação tipo dissulfiram: rubor, taquicardia, náuseas intensas.", "Inibição da acetaldeído desidrogenase."),
-    ("Metformina", "Álcool", "moderada", "Risco aumentado de acidose lática, sobretudo em uso excessivo.", "Álcool potencia o efeito da metformina sobre o metabolismo do lactato."),
-    ("Glibenclamida", "Fluconazol", "moderada", "Hipoglicemia grave.", "Fluconazol inibe CYP2C9, reduzindo o metabolismo da sulfonilureia."),
-    ("Lítio", "Ibuprofeno", "grave", "Aumento da toxicidade do lítio: tremores, confusão, convulsões.", "AINEs reduzem a excreção renal de lítio."),
-    ("Lítio", "Diclofenaco", "grave", "Aumento da toxicidade do lítio: tremores, confusão, convulsões.", "AINEs reduzem a excreção renal de lítio."),
-    ("Lítio", "Captopril", "moderada", "Risco de toxicidade do lítio por redução da excreção renal.", "IECA reduz o fluxo renal e pode aumentar a reabsorção de lítio."),
-    ("Sildenafila", "Nitrato", "contraindicado", "Hipotensão grave e refratária com risco de morte. USO CONTRAINDICADO.", "Vasodilatação sinérgica extrema via GMPc."),
-    ("Tadalafila", "Nitrato", "contraindicado", "Hipotensão grave e refratária com risco de morte. USO CONTRAINDICADO.", "Vasodilatação sinérgica extrema via GMPc."),
-    ("Vardenafila", "Nitrato", "contraindicado", "Hipotensão grave e refratária com risco de morte. USO CONTRAINDICADO.", "Vasodilatação sinérgica extrema via GMPc."),
-    ("Azatioprina", "Alopurinol", "grave", "Toxicidade grave da azatioprina: mielossupressão intensa.", "Alopurinol inibe a xantina oxidase, que metaboliza a azatioprina."),
-    ("Metotrexato", "Ibuprofeno", "grave", "Toxicidade do metotrexato: leucopenia, mucosite, toxicidade renal.", "AINEs reduzem a excreção renal do metotrexato."),
-    ("Metotrexato", "AAS", "grave", "Toxicidade do metotrexato: leucopenia, mucosite, toxicidade renal.", "AAS compete com o metotrexato pela secreção tubular renal."),
-    ("Rifampicina", "Anticoncepcional oral", "grave", "Falha contraceptiva; usar método adicional durante e por 1 mês após.", "Rifampicina induz CYP3A4 e reduz a biodisponibilidade dos hormônios."),
-    ("Ciprofloxacino", "Antiácido", "leve", "Redução de até 90% na absorção do ciprofloxacino; espaçar 2h.", "Quelação de cátions metálicos do antiácido com o antibiótico."),
-    ("AAS", "Ibuprofeno", "moderada", "Ibuprofeno pode antagonizar o efeito cardioprotetor do AAS.", "Competição pelo sítio de acetilação da COX-1 plaquetária."),
-    ("Claritromicina", "Amiodarona", "grave", "Prolongamento do QT e risco de torsades de pointes.", "Efeito aditivo no bloqueio de canais de potássio cardíacos."),
-    ("Ondansetrona", "Amiodarona", "grave", "Prolongamento do QT e risco de arritmia.", "Efeito aditivo no intervalo QT."),
-    ("Espironolactona", "Cloreto de potássio", "grave", "Hipercalemia grave.", "Soma de retenção de potássio."),
-    ("Enalapril", "Cloreto de potássio", "grave", "Hipercalemia grave.", "IECA reduz a excreção de potássio."),
+    (
+        "Warfarina",
+        "AAS",
+        "grave",
+        "Risco aumentado de sangramento grave.",
+        "Inibição plaquetária + anticoagulação sinérgica.",
+    ),
+    (
+        "Warfarina",
+        "Ibuprofeno",
+        "grave",
+        "Risco aumentado de sangramento grave.",
+        "AINEs inibem COX-1 e deslocam a varfarina de proteínas plasmáticas.",
+    ),
+    (
+        "Warfarina",
+        "Naproxeno",
+        "grave",
+        "Risco aumentado de sangramento grave.",
+        "AINEs inibem COX-1 e deslocam a varfarina de proteínas plasmáticas.",
+    ),
+    (
+        "Warfarina",
+        "Diclofenaco",
+        "grave",
+        "Risco aumentado de sangramento grave.",
+        "AINEs inibem COX-1 e deslocam a varfarina de proteínas plasmáticas.",
+    ),
+    (
+        "Warfarina",
+        "Fluconazol",
+        "grave",
+        "Aumento significativo do efeito anticoagulante; risco de sangramento.",
+        "Fluconazol inibe CYP2C9, reduzindo o metabolismo da varfarina.",
+    ),
+    (
+        "Warfarina",
+        "Amiodarona",
+        "grave",
+        "Potencialização do efeito anticoagulante; risco de sangramento grave.",
+        "Amiodarona inibe CYP2C9 e CYP3A4.",
+    ),
+    (
+        "Warfarina",
+        "Rifampicina",
+        "grave",
+        "Redução drástica do efeito anticoagulante; risco de trombose.",
+        "Rifampicina é potente indutor de CYP2C9 e CYP3A4.",
+    ),
+    (
+        "Warfarina",
+        "Fenitoína",
+        "moderada",
+        "Interação complexa: pode aumentar ou reduzir o efeito anticoagulante.",
+        "Fenitoína inicialmente inibe e depois induz a CYP2C9.",
+    ),
+    (
+        "Fluoxetina",
+        "Tramadol",
+        "grave",
+        "Risco de síndrome serotoninérgica: agitação, hipertermia, convulsão.",
+        "Somatória de efeito serotoninérgico central.",
+    ),
+    (
+        "Sertralina",
+        "Tramadol",
+        "grave",
+        "Risco de síndrome serotoninérgica: agitação, hipertermia, convulsão.",
+        "Somatória de efeito serotoninérgico central.",
+    ),
+    (
+        "Paroxetina",
+        "Tramadol",
+        "grave",
+        "Risco de síndrome serotoninérgica e redução da analgesia do tramadol.",
+        "Paroxetina inibe CYP2D6, bloqueando a ativação do tramadol.",
+    ),
+    (
+        "Fluoxetina",
+        "IMAO",
+        "contraindicado",
+        "Síndrome serotoninérgica grave com risco de morte. USO CONTRAINDICADO.",
+        "Inibição da MAO + ISRS causa acúmulo massivo de serotonina.",
+    ),
+    (
+        "Sertralina",
+        "IMAO",
+        "contraindicado",
+        "Síndrome serotoninérgica grave com risco de morte. USO CONTRAINDICADO.",
+        "Inibição da MAO + ISRS causa acúmulo massivo de serotonina.",
+    ),
+    (
+        "Venlafaxina",
+        "IMAO",
+        "contraindicado",
+        "Síndrome serotoninérgica grave com risco de morte. USO CONTRAINDICADO.",
+        "Inibição da MAO + IRSN causa acúmulo massivo de serotonina.",
+    ),
+    (
+        "Tramadol",
+        "IMAO",
+        "contraindicado",
+        "Risco de síndrome serotoninérgica e crise hipertensiva graves. CONTRAINDICADO.",
+        "Tramadol inibe a recaptação de serotonina; IMAO inibe sua degradação.",
+    ),
+    (
+        "Digoxina",
+        "Amiodarona",
+        "grave",
+        "Aumento dos níveis de digoxina; risco de toxicidade digitálica.",
+        "Amiodarona inibe a glicoproteína-P e reduz o clearance renal da digoxina.",
+    ),
+    (
+        "Digoxina",
+        "Claritromicina",
+        "grave",
+        "Toxicidade digitálica: arritmias, náuseas, distúrbios visuais.",
+        "Claritromicina inibe CYP3A4 e glicoproteína-P.",
+    ),
+    (
+        "Digoxina",
+        "Eritromicina",
+        "moderada",
+        "Aumento dos níveis de digoxina; monitorar toxicidade.",
+        "Inibição da flora intestinal que metaboliza a digoxina.",
+    ),
+    (
+        "Sinvastatina",
+        "Claritromicina",
+        "grave",
+        "Risco de miopatia e rabdomiólise.",
+        "Claritromicina inibe CYP3A4, elevando a concentração de sinvastatina.",
+    ),
+    (
+        "Sinvastatina",
+        "Amiodarona",
+        "grave",
+        "Risco de miopatia e rabdomiólise; limitar a dose de sinvastatina.",
+        "Amiodarona inibe CYP3A4.",
+    ),
+    (
+        "Sinvastatina",
+        "Cetoconazol",
+        "grave",
+        "Risco de rabdomiólise; uso concomitante contraindicado.",
+        "Cetoconazol é potente inibidor de CYP3A4.",
+    ),
+    (
+        "Atorvastatina",
+        "Claritromicina",
+        "moderada",
+        "Aumento dos níveis de atorvastatina; risco de miopatia.",
+        "Claritromicina inibe CYP3A4.",
+    ),
+    (
+        "Captopril",
+        "Espironolactona",
+        "moderada",
+        "Risco de hipercalemia, sobretudo na insuficiência renal.",
+        "Ambos reduzem a excreção de potássio.",
+    ),
+    (
+        "Enalapril",
+        "Espironolactona",
+        "moderada",
+        "Risco de hipercalemia, sobretudo na insuficiência renal.",
+        "IECA reduz aldosterona; espironolactona é antagonista da aldosterona.",
+    ),
+    (
+        "Losartana",
+        "Espironolactona",
+        "moderada",
+        "Risco de hipercalemia, sobretudo na insuficiência renal.",
+        "BRA + antialdosterônico: dupla redução da excreção de potássio.",
+    ),
+    (
+        "Morfina",
+        "Benzodiazepínico",
+        "grave",
+        "Depressão respiratória grave com risco de apneia e morte.",
+        "Sinergismo de depressão do SNC e do drive respiratório.",
+    ),
+    (
+        "Tramadol",
+        "Benzodiazepínico",
+        "grave",
+        "Depressão respiratória grave com risco de apneia.",
+        "Sinergismo de depressão do SNC.",
+    ),
+    (
+        "Codeína",
+        "Benzodiazepínico",
+        "grave",
+        "Depressão respiratória com risco de apneia.",
+        "Sinergismo de depressão do SNC.",
+    ),
+    (
+        "Álcool",
+        "Benzodiazepínico",
+        "grave",
+        "Depressão intensa do SNC; risco de coma e depressão respiratória.",
+        "Potencialização GABAérgica sinérgica.",
+    ),
+    (
+        "Metronidazol",
+        "Álcool",
+        "grave",
+        "Reação tipo dissulfiram: rubor, taquicardia, náuseas intensas, hipotensão.",
+        "Metronidazol inibe a acetaldeído desidrogenase.",
+    ),
+    (
+        "Tinidazol",
+        "Álcool",
+        "grave",
+        "Reação tipo dissulfiram: rubor, taquicardia, náuseas intensas.",
+        "Inibição da acetaldeído desidrogenase.",
+    ),
+    (
+        "Metformina",
+        "Álcool",
+        "moderada",
+        "Risco aumentado de acidose lática, sobretudo em uso excessivo.",
+        "Álcool potencia o efeito da metformina sobre o metabolismo do lactato.",
+    ),
+    (
+        "Glibenclamida",
+        "Fluconazol",
+        "moderada",
+        "Hipoglicemia grave.",
+        "Fluconazol inibe CYP2C9, reduzindo o metabolismo da sulfonilureia.",
+    ),
+    (
+        "Lítio",
+        "Ibuprofeno",
+        "grave",
+        "Aumento da toxicidade do lítio: tremores, confusão, convulsões.",
+        "AINEs reduzem a excreção renal de lítio.",
+    ),
+    (
+        "Lítio",
+        "Diclofenaco",
+        "grave",
+        "Aumento da toxicidade do lítio: tremores, confusão, convulsões.",
+        "AINEs reduzem a excreção renal de lítio.",
+    ),
+    (
+        "Lítio",
+        "Captopril",
+        "moderada",
+        "Risco de toxicidade do lítio por redução da excreção renal.",
+        "IECA reduz o fluxo renal e pode aumentar a reabsorção de lítio.",
+    ),
+    (
+        "Sildenafila",
+        "Nitrato",
+        "contraindicado",
+        "Hipotensão grave e refratária com risco de morte. USO CONTRAINDICADO.",
+        "Vasodilatação sinérgica extrema via GMPc.",
+    ),
+    (
+        "Tadalafila",
+        "Nitrato",
+        "contraindicado",
+        "Hipotensão grave e refratária com risco de morte. USO CONTRAINDICADO.",
+        "Vasodilatação sinérgica extrema via GMPc.",
+    ),
+    (
+        "Vardenafila",
+        "Nitrato",
+        "contraindicado",
+        "Hipotensão grave e refratária com risco de morte. USO CONTRAINDICADO.",
+        "Vasodilatação sinérgica extrema via GMPc.",
+    ),
+    (
+        "Azatioprina",
+        "Alopurinol",
+        "grave",
+        "Toxicidade grave da azatioprina: mielossupressão intensa.",
+        "Alopurinol inibe a xantina oxidase, que metaboliza a azatioprina.",
+    ),
+    (
+        "Metotrexato",
+        "Ibuprofeno",
+        "grave",
+        "Toxicidade do metotrexato: leucopenia, mucosite, toxicidade renal.",
+        "AINEs reduzem a excreção renal do metotrexato.",
+    ),
+    (
+        "Metotrexato",
+        "AAS",
+        "grave",
+        "Toxicidade do metotrexato: leucopenia, mucosite, toxicidade renal.",
+        "AAS compete com o metotrexato pela secreção tubular renal.",
+    ),
+    (
+        "Rifampicina",
+        "Anticoncepcional oral",
+        "grave",
+        "Falha contraceptiva; usar método adicional durante e por 1 mês após.",
+        "Rifampicina induz CYP3A4 e reduz a biodisponibilidade dos hormônios.",
+    ),
+    (
+        "Ciprofloxacino",
+        "Antiácido",
+        "leve",
+        "Redução de até 90% na absorção do ciprofloxacino; espaçar 2h.",
+        "Quelação de cátions metálicos do antiácido com o antibiótico.",
+    ),
+    (
+        "AAS",
+        "Ibuprofeno",
+        "moderada",
+        "Ibuprofeno pode antagonizar o efeito cardioprotetor do AAS.",
+        "Competição pelo sítio de acetilação da COX-1 plaquetária.",
+    ),
+    (
+        "Claritromicina",
+        "Amiodarona",
+        "grave",
+        "Prolongamento do QT e risco de torsades de pointes.",
+        "Efeito aditivo no bloqueio de canais de potássio cardíacos.",
+    ),
+    (
+        "Ondansetrona",
+        "Amiodarona",
+        "grave",
+        "Prolongamento do QT e risco de arritmia.",
+        "Efeito aditivo no intervalo QT.",
+    ),
+    (
+        "Espironolactona",
+        "Cloreto de potássio",
+        "grave",
+        "Hipercalemia grave.",
+        "Soma de retenção de potássio.",
+    ),
+    (
+        "Enalapril",
+        "Cloreto de potássio",
+        "grave",
+        "Hipercalemia grave.",
+        "IECA reduz a excreção de potássio.",
+    ),
 )
 
 _ALIASES = {
-    "aspirina": "aas", "acido acetilsalicilico": "aas", "ácido acetilsalicílico": "aas",
-    "varfarina": "warfarina", "coumadin": "warfarina", "marevan": "warfarina",
-    "clonazepam": "benzodiazepínico", "diazepam": "benzodiazepínico",
-    "alprazolam": "benzodiazepínico", "lorazepam": "benzodiazepínico",
-    "bromazepam": "benzodiazepínico", "midazolam": "benzodiazepínico",
-    "isossorbida": "nitrato", "mononitrato de isossorbida": "nitrato",
-    "propatilnitrato": "nitrato", "nitroglicerina": "nitrato",
-    "viagra": "sildenafila", "cialis": "tadalafila",
-    "selegilina": "imao", "tranilcipromina": "imao", "moclobemida": "imao",
+    "aspirina": "aas",
+    "acido acetilsalicilico": "aas",
+    "ácido acetilsalicílico": "aas",
+    "varfarina": "warfarina",
+    "coumadin": "warfarina",
+    "marevan": "warfarina",
+    "clonazepam": "benzodiazepínico",
+    "diazepam": "benzodiazepínico",
+    "alprazolam": "benzodiazepínico",
+    "lorazepam": "benzodiazepínico",
+    "bromazepam": "benzodiazepínico",
+    "midazolam": "benzodiazepínico",
+    "isossorbida": "nitrato",
+    "mononitrato de isossorbida": "nitrato",
+    "propatilnitrato": "nitrato",
+    "nitroglicerina": "nitrato",
+    "viagra": "sildenafila",
+    "cialis": "tadalafila",
+    "selegilina": "imao",
+    "tranilcipromina": "imao",
+    "moclobemida": "imao",
 }
 
 
@@ -114,9 +420,7 @@ def check_interactions(medications: list[str]) -> list[dict[str, str]]:
                 continue
             for sa, sb, sev, desc, mech in DRUG_INTERACTIONS:
                 na, nb = _norm(sa), _norm(sb)
-                hit = (
-                    (na in a or a in na) and (nb in b or b in nb)
-                ) or (
+                hit = ((na in a or a in na) and (nb in b or b in nb)) or (
                     (na in b or b in na) and (nb in a or a in nb)
                 )
                 if hit:
@@ -124,10 +428,15 @@ def check_interactions(medications: list[str]) -> list[dict[str, str]]:
                     if key in seen:
                         continue
                     seen.add(key)
-                    out.append({
-                        "medA": names[i], "medB": names[j],
-                        "gravidade": sev, "descricao": desc, "mecanismo": mech,
-                    })
+                    out.append(
+                        {
+                            "medA": names[i],
+                            "medB": names[j],
+                            "gravidade": sev,
+                            "descricao": desc,
+                            "mecanismo": mech,
+                        }
+                    )
                     break
     out.sort(key=lambda r: _SEV_ORDER.get(r["gravidade"], 9))
     return out
@@ -170,7 +479,8 @@ def cid_search(query: str, limit: int = 20) -> list[dict[str, str]]:
     qcode = q.replace(".", "").upper()
     exact = [
         {"code": _fmt_cid(c), "description": d}
-        for c, d in data if c.upper() == qcode or c.upper().startswith(qcode)
+        for c, d in data
+        if c.upper() == qcode or c.upper().startswith(qcode)
     ]
     if exact and q[0].isalpha() and any(ch.isdigit() for ch in q):
         return exact[:limit]
@@ -211,11 +521,17 @@ def bmi(weight_kg: float, height_m: float) -> dict[str, object]:
         cat = "obesidade grau II"
     else:
         cat = "obesidade grau III"
-    return {"valor": round(val, 1), "unidade": "kg/m²", "categoria": cat,
-            "formula": "peso ÷ altura²"}
+    return {
+        "valor": round(val, 1),
+        "unidade": "kg/m²",
+        "categoria": cat,
+        "formula": "peso ÷ altura²",
+    }
 
 
-def cockcroft_gault(age: int, weight_kg: float, creatinine: float, female: bool) -> dict[str, object]:
+def cockcroft_gault(
+    age: int, weight_kg: float, creatinine: float, female: bool
+) -> dict[str, object]:
     if min(age, weight_kg, creatinine) <= 0:
         raise ValueError("idade, peso e creatinina devem ser positivos")
     val = ((140 - age) * weight_kg) / (72 * creatinine)
@@ -233,25 +549,38 @@ def cockcroft_gault(age: int, weight_kg: float, creatinine: float, female: bool)
         stage = "15–29 (G4)"
     else:
         stage = "<15 (G5)"
-    return {"valor": round(val, 1), "unidade": "mL/min", "categoria": stage,
-            "formula": "[(140−idade) × peso ÷ (72 × creatinina)] × (0,85 se mulher)"}
+    return {
+        "valor": round(val, 1),
+        "unidade": "mL/min",
+        "categoria": stage,
+        "formula": "[(140−idade) × peso ÷ (72 × creatinina)] × (0,85 se mulher)",
+    }
 
 
 def bsa(weight_kg: float, height_cm: float) -> dict[str, object]:
     if weight_kg <= 0 or height_cm <= 0:
         raise ValueError("peso e altura devem ser positivos")
     val = math.sqrt((weight_kg * height_cm) / 3600)
-    return {"valor": round(val, 2), "unidade": "m²", "categoria": "",
-            "formula": "raiz(peso × altura ÷ 3600) — Mosteller"}
+    return {
+        "valor": round(val, 2),
+        "unidade": "m²",
+        "categoria": "",
+        "formula": "raiz(peso × altura ÷ 3600) — Mosteller",
+    }
 
 
-def pediatric_dose(dose_per_kg: float, weight_kg: float, max_dose: float | None = None) -> dict[str, object]:
+def pediatric_dose(
+    dose_per_kg: float, weight_kg: float, max_dose: float | None = None
+) -> dict[str, object]:
     if dose_per_kg <= 0 or weight_kg <= 0:
         raise ValueError("dose/kg e peso devem ser positivos")
     val = dose_per_kg * weight_kg
     capped = max_dose is not None and val > max_dose
     if capped:
         val = float(max_dose)
-    return {"valor": round(val, 2), "unidade": "por administração",
-            "categoria": "limitada à dose máxima do adulto" if capped else "",
-            "formula": "dose/kg × peso" + ("  (com teto)" if max_dose else "")}
+    return {
+        "valor": round(val, 2),
+        "unidade": "por administração",
+        "categoria": "limitada à dose máxima do adulto" if capped else "",
+        "formula": "dose/kg × peso" + ("  (com teto)" if max_dose else ""),
+    }

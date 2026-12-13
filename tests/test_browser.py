@@ -13,9 +13,7 @@ class NormalizeUrlTests(unittest.TestCase):
         self.assertEqual(
             _normalize_url("https://example.com/x"), "https://example.com/x"
         )
-        self.assertEqual(
-            _normalize_url("youtube.com/feed"), "https://youtube.com/feed"
-        )
+        self.assertEqual(_normalize_url("youtube.com/feed"), "https://youtube.com/feed")
 
     def test_rejects_non_web_schemes_and_garbage(self) -> None:
         self.assertIsNone(_normalize_url("file:///etc/passwd"))

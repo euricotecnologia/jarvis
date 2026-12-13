@@ -11,7 +11,9 @@ _STR = {"type": "string"}
 
 def _db(ctx: ToolContext):
     if ctx.database is None:
-        raise RuntimeError("banco de dados indisponível para as ferramentas de servidor")
+        raise RuntimeError(
+            "banco de dados indisponível para as ferramentas de servidor"
+        )
     return ctx.database
 
 

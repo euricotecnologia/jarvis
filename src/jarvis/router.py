@@ -108,4 +108,3 @@ class ModelRouter:
 
         detail = "; ".join(failures) or "nenhum provedor habilitado"
         raise NoProviderAvailable(f"Nenhum provedor respondeu. {detail}")
-

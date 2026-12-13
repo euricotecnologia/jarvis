@@ -76,7 +76,9 @@ class SystemStats:
 def _fmt_bytes(num: float) -> str:
     for unit in ("B", "KB", "MB", "GB", "TB", "PB"):
         if abs(num) < 1024.0:
-            return f"{num:.1f} {unit}" if unit not in ("B", "KB") else f"{num:.0f} {unit}"
+            return (
+                f"{num:.1f} {unit}" if unit not in ("B", "KB") else f"{num:.0f} {unit}"
+            )
         num /= 1024.0
     return f"{num:.1f} EB"
 
@@ -184,12 +186,16 @@ class SystemMonitor:
         self._last_net = (now, sent, recv)
         # 0-100% relativo a uma linha de 200 Mbps para animar a barra.
         percent = min(100.0, max(down, up) / 200.0 * 100.0)
-        return Metric(
-            percent=percent,
-            primary=f"\u2193 {down:.1f} Mbps",
-            secondary=f"\u2191 {up:.1f} Mbps",
-            label="REDE",
-        ), down, up
+        return (
+            Metric(
+                percent=percent,
+                primary=f"\u2193 {down:.1f} Mbps",
+                secondary=f"\u2191 {up:.1f} Mbps",
+                label="REDE",
+            ),
+            down,
+            up,
+        )
 
     # -- gpu (cache de 3s) ------------------------------------------------
     def _gpu(self) -> Metric:
@@ -208,7 +214,10 @@ class SystemMonitor:
             active = _firewall_active()
             if active is None:
                 self._security_cache = Metric(
-                    percent=100.0, primary="ATIVA", secondary="Sistema local", label="SEGURANCA"
+                    percent=100.0,
+                    primary="ATIVA",
+                    secondary="Sistema local",
+                    label="SEGURANCA",
                 )
             elif active:
                 self._security_cache = Metric(

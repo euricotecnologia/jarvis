@@ -16,8 +16,15 @@ class ProfileCatalogTests(unittest.TestCase):
         for choice in profiles.profile_choices():
             self.assertEqual(
                 set(choice),
-                {"id", "name", "icon", "tagline", "description",
-                 "needsFolder", "capabilities"},
+                {
+                    "id",
+                    "name",
+                    "icon",
+                    "tagline",
+                    "description",
+                    "needsFolder",
+                    "capabilities",
+                },
             )
 
 
@@ -46,14 +53,16 @@ class PermissionBundleTests(unittest.TestCase):
         self.assertTrue(prefs["agent_shell"])
         self.assertTrue(prefs["agent_ssh"])
         self.assertEqual(prefs["agent_allowed_roots"], ["D:/proj"])
-        self.assertEqual(
-            profile.permission_prefs(folder="")["agent_allowed_roots"], []
-        )
+        self.assertEqual(profile.permission_prefs(folder="")["agent_allowed_roots"], [])
 
     def test_only_dev_enables_ssh(self) -> None:
         self.assertFalse(profiles.get_profile("normal").permission_prefs()["agent_ssh"])
-        self.assertFalse(profiles.get_profile("seguranca").permission_prefs()["agent_ssh"])
-        self.assertTrue(profiles.get_profile("desenvolvimento").permission_prefs()["agent_ssh"])
+        self.assertFalse(
+            profiles.get_profile("seguranca").permission_prefs()["agent_ssh"]
+        )
+        self.assertTrue(
+            profiles.get_profile("desenvolvimento").permission_prefs()["agent_ssh"]
+        )
 
 
 class SystemPromptTests(unittest.TestCase):

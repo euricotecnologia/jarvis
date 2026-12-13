@@ -71,7 +71,7 @@ class Sector:
 _GERAL = Sector(
     id="geral",
     name="Geral",
-    icon="\U0001F310",  # 🌐
+    icon="\U0001f310",  # 🌐
     tagline="Sem especialização — todas as telas",
     description=(
         "Assistente de uso geral, sem foco em um ramo específico. Todas as "
@@ -85,7 +85,7 @@ _GERAL = Sector(
 _SAUDE = Sector(
     id="saude",
     name="Saúde",
-    icon="\U0001FA7A",  # 🩺
+    icon="\U0001fa7a",  # 🩺
     tagline="Apoio ao profissional de saúde",
     description=(
         "Transforma o assistente numa ferramenta de apoio para o PROFISSIONAL "
@@ -125,13 +125,11 @@ _SAUDE = Sector(
         "- Não invente referências, doses ou valores. Se não souber, diga."
     ),
     hidden_views=("sistema", "analises", "arquivos"),
-    view_labels=(
-        ("comunicacao", "ATENDIMENTO"),
-    ),
+    view_labels=(("comunicacao", "ATENDIMENTO"),),
     hidden_profiles=("seguranca", "desenvolvimento"),
     extra_nav=(
         ("pacientes", "⚕", "PACIENTES", "hub"),
-        ("laudos", "\U0001F5C2", "EXAMES & DOCS", "pacientes"),
+        ("laudos", "\U0001f5c2", "EXAMES & DOCS", "pacientes"),
     ),
     capabilities=(
         "Cadastro de pacientes com histórico, alergias e medicações",
@@ -177,7 +175,7 @@ _JURIDICO = Sector(
 _MARKETING = Sector(
     id="marketing",
     name="Marketing",
-    icon="\U0001F4E3",  # 📣
+    icon="\U0001f4e3",  # 📣
     tagline="Conteúdo, campanhas e análise",
     description=(
         "Apoio a marketing e comunicação: ideação de campanhas, calendário e "
@@ -204,7 +202,7 @@ _MARKETING = Sector(
 _FINANCEIRO = Sector(
     id="financeiro",
     name="Financeiro",
-    icon="\U0001F4B0",  # 💰
+    icon="\U0001f4b0",  # 💰
     tagline="Análise, fluxo de caixa e relatórios",
     description=(
         "Apoio a finanças corporativas e pessoais: análise de demonstrativos, "
@@ -233,7 +231,7 @@ _FINANCEIRO = Sector(
 _VAREJO = Sector(
     id="varejo",
     name="Varejo",
-    icon="\U0001F6D2",  # 🛒
+    icon="\U0001f6d2",  # 🛒
     tagline="Estoque, vendas e atendimento",
     description=(
         "Apoio a lojas e e-commerce: controle de estoque e curva ABC, "
@@ -259,7 +257,7 @@ _VAREJO = Sector(
 _EDUCACAO = Sector(
     id="educacao",
     name="Educação",
-    icon="\U0001F393",  # 🎓
+    icon="\U0001f393",  # 🎓
     tagline="Planos de aula, material e avaliação",
     description=(
         "Apoio a professores e coordenação: planos de aula alinhados à BNCC, "
@@ -286,7 +284,7 @@ _EDUCACAO = Sector(
 _AGRO = Sector(
     id="agronegocio",
     name="Agronegócio",
-    icon="\U0001F33E",  # 🌾
+    icon="\U0001f33e",  # 🌾
     tagline="Safra, manejo e custos no campo",
     description=(
         "Apoio à produção rural: planejamento de safra, manejo e insumos, "
@@ -315,7 +313,7 @@ _AGRO = Sector(
 _IMOBILIARIO = Sector(
     id="imobiliario",
     name="Imobiliário",
-    icon="\U0001F3E1",  # 🏡
+    icon="\U0001f3e1",  # 🏡
     tagline="Captação, anúncios e negociação",
     description=(
         "Apoio a corretores e imobiliárias: descrição e anúncio de imóveis, "
@@ -343,7 +341,7 @@ _IMOBILIARIO = Sector(
 _CONTABILIDADE = Sector(
     id="contabilidade",
     name="Contabilidade",
-    icon="\U0001F4D0",  # 📐
+    icon="\U0001f4d0",  # 📐
     tagline="Apuração, obrigações e conciliação",
     description=(
         "Apoio ao escritório contábil: enquadramento tributário, cálculo de "
@@ -373,7 +371,7 @@ _CONTABILIDADE = Sector(
 _CONSULTORIA = Sector(
     id="consultoria",
     name="Consultoria",
-    icon="\U0001F4CA",  # 📊
+    icon="\U0001f4ca",  # 📊
     tagline="Diagnóstico, estratégia e apresentações",
     description=(
         "Apoio ao consultor: diagnóstico de negócio, frameworks de análise, "
@@ -400,7 +398,7 @@ _CONSULTORIA = Sector(
 _PROGRAMACAO = Sector(
     id="programacao",
     name="Programação",
-    icon="\U0001F4BB",  # 💻
+    icon="\U0001f4bb",  # 💻
     tagline="Código, revisão e arquitetura",
     description=(
         "Apoio ao desenvolvimento de software: leitura e explicação de código, "
@@ -427,15 +425,33 @@ _PROGRAMACAO = Sector(
 SECTORS: dict[str, Sector] = {
     s.id: s
     for s in (
-        _GERAL, _SAUDE, _JURIDICO, _MARKETING, _FINANCEIRO, _VAREJO,
-        _EDUCACAO, _AGRO, _IMOBILIARIO, _CONTABILIDADE, _CONSULTORIA,
+        _GERAL,
+        _SAUDE,
+        _JURIDICO,
+        _MARKETING,
+        _FINANCEIRO,
+        _VAREJO,
+        _EDUCACAO,
+        _AGRO,
+        _IMOBILIARIO,
+        _CONTABILIDADE,
+        _CONSULTORIA,
         _PROGRAMACAO,
     )
 }
 DEFAULT_SECTOR = _GERAL.id
 ORDER = (
-    "geral", "saude", "juridico", "marketing", "financeiro", "varejo",
-    "educacao", "agronegocio", "imobiliario", "contabilidade", "consultoria",
+    "geral",
+    "saude",
+    "juridico",
+    "marketing",
+    "financeiro",
+    "varejo",
+    "educacao",
+    "agronegocio",
+    "imobiliario",
+    "contabilidade",
+    "consultoria",
     "programacao",
 )
 

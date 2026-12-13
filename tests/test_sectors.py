@@ -7,9 +7,18 @@ class SectorTests(unittest.TestCase):
     def test_all_industries_present(self) -> None:
         ids = {s["id"] for s in sectors.sector_choices()}
         for expected in (
-            "geral", "saude", "juridico", "marketing", "financeiro", "varejo",
-            "educacao", "agronegocio", "imobiliario", "contabilidade",
-            "consultoria", "programacao",
+            "geral",
+            "saude",
+            "juridico",
+            "marketing",
+            "financeiro",
+            "varejo",
+            "educacao",
+            "agronegocio",
+            "imobiliario",
+            "contabilidade",
+            "consultoria",
+            "programacao",
         ):
             self.assertIn(expected, ids)
 

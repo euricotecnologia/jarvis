@@ -16,7 +16,9 @@ _WEEKDAYS = (
     "sabado",
     "domingo",
 )
-_WEEKDAYS_LONG = tuple(f"{name}-feira" if i < 5 else name for i, name in enumerate(_WEEKDAYS))
+_WEEKDAYS_LONG = tuple(
+    f"{name}-feira" if i < 5 else name for i, name in enumerate(_WEEKDAYS)
+)
 
 REMINDER_CHOICES = (
     (-1, "Sem lembrete"),

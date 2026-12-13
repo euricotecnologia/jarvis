@@ -118,7 +118,14 @@ class GerenciarJanelas(Tool):
         "properties": {
             "acao": {
                 "type": "string",
-                "enum": ["minimizar_tudo", "restaurar_tudo", "minimizar_ativa", "maximizar_ativa", "restaurar_ativa", "fechar_ativa"],
+                "enum": [
+                    "minimizar_tudo",
+                    "restaurar_tudo",
+                    "minimizar_ativa",
+                    "maximizar_ativa",
+                    "restaurar_ativa",
+                    "fechar_ativa",
+                ],
                 "description": "Ação a executar nas janelas do sistema.",
             },
         },
@@ -135,11 +142,15 @@ class GerenciarJanelas(Tool):
 
         if action == "minimizar_tudo":
             # Mostra área de trabalho (Win + D / MinimizeAll)
-            os.system('powershell -command "(New-Object -ComObject Shell.Application).MinimizeAll()"')
+            os.system(
+                'powershell -command "(New-Object -ComObject Shell.Application).MinimizeAll()"'
+            )
             return "Todas as janelas foram minimizadas (Área de Trabalho)."
 
         elif action == "restaurar_tudo":
-            os.system('powershell -command "(New-Object -ComObject Shell.Application).UndoMinimizeAll()"')
+            os.system(
+                'powershell -command "(New-Object -ComObject Shell.Application).UndoMinimizeAll()"'
+            )
             return "Todas as janelas minimizadas foram restauradas."
 
         hwnd = user32.GetForegroundWindow()
@@ -176,7 +187,13 @@ class ControleConfiguracoesSistema(Tool):
         "properties": {
             "comando": {
                 "type": "string",
-                "enum": ["bloquear_tela", "abrir_configuracoes", "status_bateria", "desligar_tela", "gerenciador_tarefas"],
+                "enum": [
+                    "bloquear_tela",
+                    "abrir_configuracoes",
+                    "status_bateria",
+                    "desligar_tela",
+                    "gerenciador_tarefas",
+                ],
                 "description": "Comando de configuração do sistema a executar.",
             },
         },
@@ -210,10 +227,13 @@ class ControleConfiguracoesSistema(Tool):
         elif cmd == "status_bateria":
             try:
                 import psutil
+
                 battery = psutil.sensors_battery()
                 if battery is None:
                     return "Este computador não possui bateria (computador desktop conectado à tomada)."
-                plugged = "conectado à tomada" if battery.power_plugged else "na bateria"
+                plugged = (
+                    "conectado à tomada" if battery.power_plugged else "na bateria"
+                )
                 return f"Bateria em {battery.percent:.0f}% ({plugged})."
             except Exception as exc:
                 return f"Não foi possível consultar o status da bateria: {exc}"

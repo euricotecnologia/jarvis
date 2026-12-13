@@ -43,7 +43,9 @@ class ExecutarNoServidorTests(unittest.IsolatedAsyncioTestCase):
     def test_always_confirms(self) -> None:
         tool = ExecutarNoServidor()
         self.assertTrue(tool.is_destructive({"servidor": "x", "comando": "ls"}, None))
-        self.assertIn("SSH em 'x'", tool.confirm_message({"servidor": "x", "comando": "ls"}))
+        self.assertIn(
+            "SSH em 'x'", tool.confirm_message({"servidor": "x", "comando": "ls"})
+        )
 
     async def test_unknown_server(self) -> None:
         db = FakeDB([Server(alias="vps", host="h", user="root")])

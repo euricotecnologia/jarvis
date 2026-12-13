@@ -52,7 +52,9 @@ class SystemContextTests(unittest.TestCase):
 
 class ToolRegistryTests(unittest.TestCase):
     def test_toggles_control_available_tools(self) -> None:
-        read_only = {t.name for t in build_tools(AgentConfig(enabled=True, filesystem_read=True))}
+        read_only = {
+            t.name for t in build_tools(AgentConfig(enabled=True, filesystem_read=True))
+        }
         self.assertIn("ler_arquivo", read_only)
         self.assertNotIn("escrever_arquivo", read_only)
 
@@ -78,8 +80,7 @@ class ToolRegistryTests(unittest.TestCase):
         self.assertNotIn("listar_servidores", read_only)
 
         with_ssh = {
-            t.name
-            for t in build_tools(AgentConfig(enabled=True, shell=True, ssh=True))
+            t.name for t in build_tools(AgentConfig(enabled=True, shell=True, ssh=True))
         }
         self.assertIn("executar_no_servidor", with_ssh)
         self.assertIn("listar_servidores", with_ssh)
@@ -95,8 +96,12 @@ class ShellGuardTests(unittest.IsolatedAsyncioTestCase):
         )
 
     async def test_ssh_command_redirects_to_server_tool(self) -> None:
-        for command in ("ssh root@1.2.3.4 ls", "scp a root@h:/tmp",
-                        "winget install Microsoft.OpenSSH", "putty -ssh host"):
+        for command in (
+            "ssh root@1.2.3.4 ls",
+            "scp a root@h:/tmp",
+            "winget install Microsoft.OpenSSH",
+            "putty -ssh host",
+        ):
             result = await self._run(command)
             self.assertFalse(result.ok, command)
             self.assertIn("executar_no_servidor", result.content)

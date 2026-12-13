@@ -45,7 +45,9 @@ class RouterTests(unittest.IsolatedAsyncioTestCase):
                 providers=configs,
             )
             providers = {
-                "first": StubProvider(configs["first"], error=ProviderUnavailable("offline")),
+                "first": StubProvider(
+                    configs["first"], error=ProviderUnavailable("offline")
+                ),
                 "second": StubProvider(
                     configs["second"],
                     response=LLMResponse(
@@ -88,4 +90,3 @@ class RouterTests(unittest.IsolatedAsyncioTestCase):
                 LLMRequest(messages=(Message(role="user", content="oi"),)),
                 provider_name="first",
             )
-

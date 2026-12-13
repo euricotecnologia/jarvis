@@ -123,7 +123,10 @@ class ComposePromptTests(unittest.TestCase):
 
     def test_errored_attachment_is_noted(self) -> None:
         bad = attachments.Attachment(
-            path="b.pdf", name="b.pdf", kind="document", size=0,
+            path="b.pdf",
+            name="b.pdf",
+            kind="document",
+            size=0,
             error="arquivo nao encontrado",
         )
         out = attachments.compose_prompt("leia", [bad])

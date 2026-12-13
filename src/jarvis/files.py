@@ -16,14 +16,59 @@ from pathlib import Path
 from typing import Any
 
 _TEXT_EXT = {
-    ".txt", ".md", ".markdown", ".rst", ".log", ".csv", ".tsv", ".ini", ".cfg",
-    ".conf", ".toml", ".yaml", ".yml", ".json", ".xml", ".env", ".gitignore",
+    ".txt",
+    ".md",
+    ".markdown",
+    ".rst",
+    ".log",
+    ".csv",
+    ".tsv",
+    ".ini",
+    ".cfg",
+    ".conf",
+    ".toml",
+    ".yaml",
+    ".yml",
+    ".json",
+    ".xml",
+    ".env",
+    ".gitignore",
 }
 _CODE_EXT = {
-    ".py", ".js", ".ts", ".jsx", ".tsx", ".c", ".h", ".cpp", ".hpp", ".cc",
-    ".cs", ".java", ".go", ".rs", ".rb", ".php", ".sh", ".ps1", ".bat", ".sql",
-    ".qml", ".html", ".css", ".scss", ".sass", ".vue", ".lua", ".r", ".kt",
-    ".swift", ".dart", ".pl", ".m", ".mm",
+    ".py",
+    ".js",
+    ".ts",
+    ".jsx",
+    ".tsx",
+    ".c",
+    ".h",
+    ".cpp",
+    ".hpp",
+    ".cc",
+    ".cs",
+    ".java",
+    ".go",
+    ".rs",
+    ".rb",
+    ".php",
+    ".sh",
+    ".ps1",
+    ".bat",
+    ".sql",
+    ".qml",
+    ".html",
+    ".css",
+    ".scss",
+    ".sass",
+    ".vue",
+    ".lua",
+    ".r",
+    ".kt",
+    ".swift",
+    ".dart",
+    ".pl",
+    ".m",
+    ".mm",
 }
 _IMAGE_EXT = {".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp", ".ico", ".tiff", ".svg"}
 _PDF_EXT = {".pdf"}
@@ -33,8 +78,15 @@ _VIDEO_EXT = {".mp4", ".mkv", ".avi", ".mov", ".webm", ".wmv", ".flv"}
 
 _SCAN_DIR_LIMIT = 6000
 _SEARCH_SKIP_DIRS = {
-    "node_modules", ".git", "__pycache__", ".venv", "venv", "$RECYCLE.BIN",
-    "System Volume Information", ".cache", "AppData",
+    "node_modules",
+    ".git",
+    "__pycache__",
+    ".venv",
+    "venv",
+    "$RECYCLE.BIN",
+    "System Volume Information",
+    ".cache",
+    "AppData",
 }
 
 
@@ -125,16 +177,31 @@ def _resolve(raw: str) -> Path:
 def list_directory(raw: str) -> dict[str, Any]:
     path = _resolve(raw)
     if not path.exists():
-        return {"ok": False, "error": "Pasta não encontrada.", "path": str(path),
-                "parent": "", "entries": []}
+        return {
+            "ok": False,
+            "error": "Pasta não encontrada.",
+            "path": str(path),
+            "parent": "",
+            "entries": [],
+        }
     if not path.is_dir():
-        return {"ok": False, "error": "Não e uma pasta.", "path": str(path.parent),
-                "parent": "", "entries": []}
+        return {
+            "ok": False,
+            "error": "Não e uma pasta.",
+            "path": str(path.parent),
+            "parent": "",
+            "entries": [],
+        }
     try:
         children = list(path.iterdir())
     except OSError as exc:
-        return {"ok": False, "error": f"Sem acesso a esta pasta ({exc}).",
-                "path": str(path), "parent": str(path.parent), "entries": []}
+        return {
+            "ok": False,
+            "error": f"Sem acesso a esta pasta ({exc}).",
+            "path": str(path),
+            "parent": str(path.parent),
+            "entries": [],
+        }
 
     entries: list[FileEntry] = []
     for child in children:
@@ -174,8 +241,9 @@ def _iter_tree(base: Path, deadline: float):
                 continue
 
 
-def search_by_name(root: str, query: str, *, limit: int = 300,
-                   budget_seconds: float = 6.0) -> dict[str, Any]:
+def search_by_name(
+    root: str, query: str, *, limit: int = 300, budget_seconds: float = 6.0
+) -> dict[str, Any]:
     base = _resolve(root)
     needle = query.strip().lower()
     if not needle:
@@ -200,9 +268,14 @@ def search_by_name(root: str, query: str, *, limit: int = 300,
     }
 
 
-def search_in_files(root: str, query: str, *, limit: int = 200,
-                    max_file_bytes: int = 1_200_000,
-                    budget_seconds: float = 8.0) -> dict[str, Any]:
+def search_in_files(
+    root: str,
+    query: str,
+    *,
+    limit: int = 200,
+    max_file_bytes: int = 1_200_000,
+    budget_seconds: float = 8.0,
+) -> dict[str, Any]:
     base = _resolve(root)
     needle = query.strip().lower()
     if not needle:
@@ -222,12 +295,14 @@ def search_in_files(root: str, query: str, *, limit: int = 200,
             with child.open("r", encoding="utf-8", errors="ignore") as handle:
                 for number, line in enumerate(handle, 1):
                     if needle in line.lower():
-                        matches.append({
-                            "path": str(child),
-                            "name": child.name,
-                            "line": number,
-                            "text": line.strip()[:240],
-                        })
+                        matches.append(
+                            {
+                                "path": str(child),
+                                "name": child.name,
+                                "line": number,
+                                "text": line.strip()[:240],
+                            }
+                        )
                         if len(matches) >= limit:
                             break
         except OSError:

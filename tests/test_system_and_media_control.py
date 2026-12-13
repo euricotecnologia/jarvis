@@ -44,8 +44,20 @@ class TestSystemAndMediaControl(unittest.IsolatedAsyncioTestCase):
 
     async def test_search_conversation_history(self) -> None:
         conv_id = self.db.create_conversation("Desenvolvimento Jarvis")
-        self.db.add_message(conv_id, Message(role="user", content="Precisamos implementar o controle de mídia e janelas."))
-        self.db.add_message(conv_id, Message(role="assistant", content="Perfeito, criaremos as ferramentas de sistema."))
+        self.db.add_message(
+            conv_id,
+            Message(
+                role="user",
+                content="Precisamos implementar o controle de mídia e janelas.",
+            ),
+        )
+        self.db.add_message(
+            conv_id,
+            Message(
+                role="assistant",
+                content="Perfeito, criaremos as ferramentas de sistema.",
+            ),
+        )
 
         # 1. Test database search
         results = self.db.search_conversation_messages("mídia")
@@ -59,12 +71,14 @@ class TestSystemAndMediaControl(unittest.IsolatedAsyncioTestCase):
         self.assertIn("USUÁRIO", result.content)
 
     async def test_memory_recall_tool(self) -> None:
-        self.db.save_user_memory({
-            "category": "regra",
-            "key": "regra_codigo",
-            "content": "Sempre escrever testes unitários para cada funcionalidade.",
-            "confidence": 1.0,
-        })
+        self.db.save_user_memory(
+            {
+                "category": "regra",
+                "key": "regra_codigo",
+                "content": "Sempre escrever testes unitários para cada funcionalidade.",
+                "confidence": 1.0,
+            }
+        )
         tool = ConsultarMemoriaLongoPrazo()
         result = await tool.run({"categoria": "regra"}, self.context)
         self.assertIn("Sempre escrever testes", result.content)
@@ -72,19 +86,25 @@ class TestSystemAndMediaControl(unittest.IsolatedAsyncioTestCase):
     @unittest.skipUnless(sys.platform == "win32", "Windows only test for app launching")
     @patch("subprocess.Popen")
     @patch("os.startfile", create=True)
-    async def test_open_application(self, mock_startfile: MagicMock, mock_popen: MagicMock) -> None:
+    async def test_open_application(
+        self, mock_startfile: MagicMock, mock_popen: MagicMock
+    ) -> None:
         tool = AbrirAplicativo()
         res = await tool.run({"nome_aplicativo": "vscode"}, self.context)
         self.assertIn("sucesso", res.content)
 
-    @unittest.skipUnless(sys.platform == "win32", "Windows only test for window management")
+    @unittest.skipUnless(
+        sys.platform == "win32", "Windows only test for window management"
+    )
     @patch("os.system")
     async def test_window_management(self, mock_os_system: MagicMock) -> None:
         tool = GerenciarJanelas()
         res = await tool.run({"acao": "minimizar_tudo"}, self.context)
         self.assertIn("minimizadas", res.content)
 
-    @unittest.skipUnless(sys.platform == "win32", "Windows only test for system settings")
+    @unittest.skipUnless(
+        sys.platform == "win32", "Windows only test for system settings"
+    )
     @patch("os.system")
     async def test_system_settings_control(self, mock_os_system: MagicMock) -> None:
         tool = ControleConfiguracoesSistema()
@@ -107,11 +127,16 @@ class TestSystemAndMediaControl(unittest.IsolatedAsyncioTestCase):
         self.assertIn("aumentado", res.content)
         mock_send_key.assert_called()
 
-    @unittest.skipUnless(sys.platform == "win32", "Windows only test for media playback")
+    @unittest.skipUnless(
+        sys.platform == "win32", "Windows only test for media playback"
+    )
     @patch("os.system")
     async def test_play_music_youtube(self, mock_os_system: MagicMock) -> None:
         tool = TocarMusicaOuVideo()
-        res = await tool.run({"termo_busca": "Queen Bohemian Rhapsody", "plataforma": "youtube"}, self.context)
+        res = await tool.run(
+            {"termo_busca": "Queen Bohemian Rhapsody", "plataforma": "youtube"},
+            self.context,
+        )
         self.assertIn("YouTube", res.content)
 
     async def test_str_returning_tool_through_agent(self) -> None:
@@ -127,15 +152,22 @@ class TestSystemAndMediaControl(unittest.IsolatedAsyncioTestCase):
                 self.calls += 1
                 if self.calls == 1:
                     return LLMResponse(
-                        provider="fake", model="m", content="",
-                        tool_calls=[ToolCall(
-                            id="c1", name="abrir_aplicativo",
-                            arguments={"nome_aplicativo": "calculadora"},
-                        )],
+                        provider="fake",
+                        model="m",
+                        content="",
+                        tool_calls=[
+                            ToolCall(
+                                id="c1",
+                                name="abrir_aplicativo",
+                                arguments={"nome_aplicativo": "calculadora"},
+                            )
+                        ],
                     )
                 return LLMResponse(
-                    provider="fake", model="m",
-                    content="Pronto, abri a calculadora.", tool_calls=[],
+                    provider="fake",
+                    model="m",
+                    content="Pronto, abri a calculadora.",
+                    tool_calls=[],
                 )
 
         agent = ToolAgent(FakeRouter(), AgentConfig(enabled=True))

@@ -84,7 +84,12 @@ class AjustarVolume(Tool):
         "properties": {
             "acao": {
                 "type": "string",
-                "enum": ["definir_volume", "aumentar_volume", "diminuir_volume", "mutar_desmutar"],
+                "enum": [
+                    "definir_volume",
+                    "aumentar_volume",
+                    "diminuir_volume",
+                    "mutar_desmutar",
+                ],
                 "description": "Ação de volume desejada.",
             },
             "nivel": {
